@@ -10,6 +10,7 @@ ID3D11VertexShader* pVS;
 ID3D11PixelShader* pPS;
 ID3D11Buffer *pVBuffer;
 ID3D11InputLayout *pLayout;
+ID3D11RasterizerState* pRS;
 
 void InitPipeline() {
     ID3D10Blob *VS, *PS, *errorBlob;
@@ -59,6 +60,20 @@ void InitPipeline() {
 
     dev->CreateInputLayout(ied, 2, VS->GetBufferPointer(), VS->GetBufferSize(), &pLayout);
     deviceContext->IASetInputLayout(pLayout);
+}
+
+void InitRasterizer()
+{
+    D3D11_RASTERIZER_DESC rd;
+    ZeroMemory(&rd, sizeof(rd));
+
+    rd.FillMode = D3D11_FILL_SOLID;
+    rd.CullMode = D3D11_CULL_BACK;
+    rd.FrontCounterClockwise = false;
+    rd.DepthClipEnable = true;
+
+    dev->CreateRasterizerState(&rd, &pRS);
+    deviceContext->RSSetState(pRS);
 }
 
 void InitGraphics() {

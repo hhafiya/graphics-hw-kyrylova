@@ -6,6 +6,10 @@
 # JetBrains IDE settings
 .idea/
 
+# CMake build output
+cmake-build-debug/
+cmake-build-release/
+
 # User-specific files
 *.rsuser
 *.suo

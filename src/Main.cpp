@@ -55,6 +55,7 @@ int WINAPI WinMain(HINSTANCE hInstance,
 
     InitD3D(hWnd);
     InitPipeline();
+    InitRasterizer();
     InitGraphics();
 
     MSG msg = {0};
