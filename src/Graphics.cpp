@@ -1,6 +1,7 @@
 #include <d3d11.h>
 #include <windows.h>
 #include "Graphics.h"
+#include "Pipeline.h"
 
 #pragma comment(lib, "d3d11.lib")
 
@@ -59,6 +60,13 @@ void InitD3D(HWND hWnd) {
 void RenderFrame() {
     const float clearColor[4] = {1.0f, 0.85f, 0.88f, 1.0f};
     deviceContext->ClearRenderTargetView(backbuffer, clearColor);
+    UINT stride = sizeof(Vertex);
+    UINT offset = 0;
+    deviceContext->IASetVertexBuffers(0, 1, &pVBuffer, &stride, &offset);
+
+    deviceContext->IASetPrimitiveTopology(D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+    deviceContext->Draw(3, 0);
     swapChain->Present(0, 0);
 }
 

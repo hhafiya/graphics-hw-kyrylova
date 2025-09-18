@@ -1,5 +1,6 @@
 #include <windows.h>
 #include "Graphics.h"
+#include "Pipeline.h"
 #include <dwmapi.h>
 #pragma comment(lib, "dwmapi.lib")
 
@@ -38,7 +39,7 @@ int WINAPI WinMain(HINSTANCE hInstance,
 
     hWnd = CreateWindowEx(NULL,
                           "WindowClass1",
-                          "Triangle",
+                          "Windowed Program",
                           WS_OVERLAPPEDWINDOW,
                            posX, posY,
                           wr.right - wr.left,
@@ -53,6 +54,8 @@ int WINAPI WinMain(HINSTANCE hInstance,
     ShowWindow(hWnd, nCmdShow);
 
     InitD3D(hWnd);
+    InitPipeline();
+    InitGraphics();
 
     MSG msg = {0};
     while (TRUE) {
