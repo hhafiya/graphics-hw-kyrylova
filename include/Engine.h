@@ -14,6 +14,8 @@ public:
 
     void Update();
 
+    void Render();
+
 private:
     RenderWindow render_window;
 };

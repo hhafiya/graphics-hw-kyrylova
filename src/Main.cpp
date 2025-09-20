@@ -8,6 +8,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance,
     engine.Initialize(hInstance, "Window", "MyWindow class", 800, 600);
     while (engine.ProcessMessages()) {
         engine.Update();
+        engine.Render();
     }
     return 0;
 }

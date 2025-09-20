@@ -21,6 +21,11 @@ bool Engine::ProcessMessages() {
     return this->render_window.ProcessMessages();
 }
 
+void Engine::Render() {
+    render_window.GetGraphics().Render();
+}
+
+
 void Engine::Update() {
     while (!render_window.GetKeyboard().CharBufferIsEmpty()) {
         unsigned char ch = render_window.GetKeyboard().ReadChar();

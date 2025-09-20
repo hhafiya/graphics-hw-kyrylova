@@ -6,7 +6,7 @@
 class Graphics {
 public:
     bool Initialize(HWND hWnd, int width, int height);
-
+    void Render();
 private:
   bool InitializeDirectX(HWND hWnd, int width, int height);
 
