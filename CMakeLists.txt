@@ -20,4 +20,8 @@ add_executable(graphics-hw-kyrylova WIN32
         src/keyboard/KeyboardEvent.cpp
         include/keyboard/KeyboardClass.h
         src/keyboard/KeyboardClass.cpp
+        include/mouse/MouseClass.h
+        src/mouse/MouseClass.cpp
+        include/mouse/MouseEvent.h
+        src/mouse/MouseEvent.cpp
 )

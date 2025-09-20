@@ -57,8 +57,7 @@ RenderWindow::~RenderWindow() {
 }
 
 bool RenderWindow::ProcessMessages() {
-    MSG message;
-    ZeroMemory(&message, sizeof(MSG));
+    MSG message = {};
 
     while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
         TranslateMessage(&message);
@@ -72,8 +71,7 @@ bool RenderWindow::ProcessMessages() {
 }
 
 void RenderWindow::RegisterWindowClass() {
-    WNDCLASSEX wc;
-    ZeroMemory(&wc, sizeof(WNDCLASSEX));
+    WNDCLASSEX wc = {};
 
     wc.cbSize = sizeof(WNDCLASSEX);
     wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
@@ -112,6 +110,7 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
             PostQuitMessage(0);
             return 0;
         }
+        //Keyboard Messages
         case WM_CHAR: {
             unsigned char ch = static_cast<unsigned char>(wParam);
             if (keyboard.IsCharsAutoRepeat()) {
@@ -139,6 +138,60 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
         case WM_KEYUP: {
             unsigned char keycode = static_cast<unsigned char>(wParam);
             keyboard.OnKeyReleased(keycode);
+            return 0;
+        }
+
+        //Mouse messages
+        case WM_MOUSEMOVE: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnMouseMove(x, y);
+            return 0;
+        }
+        case WM_LBUTTONDOWN: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnLeftPressed(x, y);
+            return 0;
+        }
+        case WM_RBUTTONDOWN: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnRightPressed(x, y);
+            return 0;
+        }
+        case WM_MBUTTONDOWN: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnMiddlePressed(x, y);
+            return 0;
+        }
+        case WM_LBUTTONUP: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnLeftReleased(x, y);
+            return 0;
+        }
+        case WM_RBUTTONUP: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnRightReleased(x, y);
+            return 0;
+        }
+        case WM_MBUTTONUP: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            mouse.OnMiddleReleased(x, y);
+            return 0;
+        }
+        case WM_MOUSEWHEEL: {
+            int x = LOWORD(lParam);
+            int y = HIWORD(lParam);
+            if (GET_WHEEL_DELTA_WPARAM(wParam) > 0) {
+                mouse.OnWheelUp(x, y);
+            } else if (GET_WHEEL_DELTA_WPARAM(wParam) < 0) {
+                mouse.OnWheelDown(x, y);
+            }
             return 0;
         }
     }

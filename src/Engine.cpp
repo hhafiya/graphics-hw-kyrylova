@@ -22,4 +22,13 @@ void Engine::Update() {
         KeyboardEvent keyboard_event = render_window.GetKeyboard().ReadKey();
         unsigned char keycode = keyboard_event.GetKeyCode();
     }
+    while (!render_window.GetMouse().EventBufferIsEmpty()) {
+        MouseEvent me = render_window.GetMouse().ReadEvent();
+        if (me.GetType() == MouseEvent::EventType::WheelUp) {
+            ErrorLogger::Log("wHEEL UP");
+        }
+        if (me.GetType() == MouseEvent::EventType::WheelDown) {
+            ErrorLogger::Log("wHEEL DOWN");
+        }
+    }
 }

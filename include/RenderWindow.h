@@ -3,6 +3,7 @@
 
 #include "ErrorLogger.h"
 #include "keyboard/KeyboardClass.h"
+#include "mouse/MouseClass.h"
 
 class RenderWindow {
 public:
@@ -17,6 +18,7 @@ public:
 
     HWND GetHWND() const { return handle; }
     KeyboardClass &GetKeyboard() { return keyboard; }
+    MouseClass &GetMouse() { return mouse; }
 
 private:
     void RegisterWindowClass();
@@ -36,6 +38,7 @@ private:
 
 protected:
     KeyboardClass keyboard;
+    MouseClass mouse;
 };
 
 #endif // RENDERWINDOW_H
