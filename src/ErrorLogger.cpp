@@ -11,9 +11,9 @@ void ErrorLogger::Log(HRESULT hr, std::string message) {
     _com_error error(hr);
     std::wstringstream ws;
     ws << L"Error: "
-       << StringConverter::StringToWide(message)
-       << L"\n"
-       << error.ErrorMessage();
+            << StringConverter::StringToWide(message)
+            << L"\n"
+            << error.ErrorMessage();
     std::wstring error_message = ws.str();
 
     MessageBoxW(NULL, error_message.c_str(), L"Error", MB_ICONERROR);

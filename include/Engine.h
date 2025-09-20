@@ -6,11 +6,13 @@
 class Engine {
 public:
     bool Initialize(HINSTANCE hInstance,
-        std::string window_title,
-        std::string window_class,
-        int width, int height);
+                    std::string window_title,
+                    std::string window_class,
+                    int width, int height);
 
     bool ProcessMessages();
+
+    void Update();
 
 private:
     RenderWindow render_window;

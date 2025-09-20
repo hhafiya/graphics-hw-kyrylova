@@ -2,14 +2,13 @@
 #include <d3d11.h>
 
 int APIENTRY wWinMain(HINSTANCE hInstance,
-    HINSTANCE hPrevInstance,
-    LPWSTR lpCmdLine,
-    int nCmdShow)
-{
+                      HINSTANCE hPrevInstance,
+                      LPWSTR lpCmdLine,
+                      int nCmdShow) {
     Engine engine;
     engine.Initialize(hInstance, "Window", "MyWindow class", 800, 600);
     while (engine.ProcessMessages()) {
-
+        engine.Update();
     }
     return 0;
 }

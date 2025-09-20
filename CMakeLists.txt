@@ -16,4 +16,8 @@ add_executable(graphics-hw-kyrylova WIN32
         src/RenderWindow.cpp
         include/Engine.h
         src/Engine.cpp
+        include/keyboard/KeyboardEvent.h
+        src/keyboard/KeyboardEvent.cpp
+        include/keyboard/KeyboardClass.h
+        src/keyboard/KeyboardClass.cpp
 )

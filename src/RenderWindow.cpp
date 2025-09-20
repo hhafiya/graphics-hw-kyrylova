@@ -2,10 +2,9 @@
 #include "StringConverter.h"
 
 bool RenderWindow::Initialize(HINSTANCE hInstance,
-    std::string window_title,
-    std::string window_class,
-    int width, int height)
-{
+                              std::string window_title,
+                              std::string window_class,
+                              int width, int height) {
     this->hInstance = hInstance;
     this->window_title = window_title;
     this->window_class = window_class;
@@ -16,7 +15,7 @@ bool RenderWindow::Initialize(HINSTANCE hInstance,
 
     RegisterWindowClass();
 
-    RECT wr = { 0, 0, width, height };
+    RECT wr = {0, 0, width, height};
     AdjustWindowRect(&wr, WS_OVERLAPPEDWINDOW, FALSE);
 
     int screenWidth = GetSystemMetrics(SM_CXSCREEN);
@@ -36,7 +35,7 @@ bool RenderWindow::Initialize(HINSTANCE hInstance,
         NULL,
         NULL,
         hInstance,
-        NULL);
+        this);
 
     if (handle == NULL) {
         ErrorLogger::Log(GetLastError(), "CreateWindowEx failed for window: " + window_title);
@@ -87,14 +86,61 @@ void RenderWindow::RegisterWindowClass() {
 }
 
 LRESULT CALLBACK RenderWindow::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
-    switch (uMsg) {
-    case WM_CLOSE:
-        DestroyWindow(hwnd);
-        return 0;
-    case WM_DESTROY:
-        PostQuitMessage(0);
-        return 0;
-    default:
-        return DefWindowProc(hwnd, uMsg, wParam, lParam);
+    RenderWindow *pThis = nullptr;
+
+    if (uMsg == WM_NCCREATE) {
+        CREATESTRUCT *cs = reinterpret_cast<CREATESTRUCT *>(lParam);
+        pThis = reinterpret_cast<RenderWindow *>(cs->lpCreateParams);
+        SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(pThis));
+    } else {
+        pThis = reinterpret_cast<RenderWindow *>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
     }
+
+    if (pThis)
+        return pThis->HandleMessage(hwnd, uMsg, wParam, lParam);
+    else
+        return DefWindowProc(hwnd, uMsg, wParam, lParam);
+}
+
+LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+    switch (uMsg) {
+        case WM_CLOSE: {
+            DestroyWindow(handle);
+            return 0;
+        }
+        case WM_DESTROY: {
+            PostQuitMessage(0);
+            return 0;
+        }
+        case WM_CHAR: {
+            unsigned char ch = static_cast<unsigned char>(wParam);
+            if (keyboard.IsCharsAutoRepeat()) {
+                keyboard.OnChar(ch);
+            } else {
+                const bool wasPressed = lParam & 0x40000000;
+                if (!wasPressed) {
+                    keyboard.OnChar(ch);
+                }
+            }
+            return 0;
+        }
+        case WM_KEYDOWN: {
+            unsigned char keycode = static_cast<unsigned char>(wParam);
+            if (keyboard.IsKeysAutoRepeat()) {
+                keyboard.OnKeyPressed(keycode);
+            } else {
+                const bool wasPressed = lParam & 0x40000000;
+                if (!wasPressed) {
+                    keyboard.OnKeyPressed(keycode);
+                }
+            }
+            return 0;
+        }
+        case WM_KEYUP: {
+            unsigned char keycode = static_cast<unsigned char>(wParam);
+            keyboard.OnKeyReleased(keycode);
+            return 0;
+        }
+    }
+    return DefWindowProc(hwnd, uMsg, wParam, lParam);
 }
