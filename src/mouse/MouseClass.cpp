@@ -45,6 +45,10 @@ void MouseClass::OnMouseMove(int x, int y) {
     eventBuffer.push(MouseEvent(MouseEvent::EventType::Move, x, y));
 }
 
+void MouseClass::OnMouseMoveRaw(int x, int y) {
+    eventBuffer.push(MouseEvent(MouseEvent::EventType::RAW_MOVE, x, y));
+}
+
 bool MouseClass::IsLeftDown() {
     return leftIsDown;
 }

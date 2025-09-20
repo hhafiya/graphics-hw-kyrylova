@@ -24,11 +24,6 @@ void Engine::Update() {
     }
     while (!render_window.GetMouse().EventBufferIsEmpty()) {
         MouseEvent me = render_window.GetMouse().ReadEvent();
-        if (me.GetType() == MouseEvent::EventType::WheelUp) {
-            ErrorLogger::Log("wHEEL UP");
-        }
-        if (me.GetType() == MouseEvent::EventType::WheelDown) {
-            ErrorLogger::Log("wHEEL DOWN");
-        }
     }
+
 }

@@ -24,6 +24,8 @@ public:
 
     void OnMouseMove(int x, int y);
 
+    void OnMouseMoveRaw(int x, int y);
+
     bool IsLeftDown();
 
     bool IsMiddleDown();
