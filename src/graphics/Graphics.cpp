@@ -73,6 +73,17 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
     }
 
     this->deviceContext->OMSetRenderTargets(1, renderTargetView.GetAddressOf(), NULL);
+
+    D3D11_VIEWPORT viewport;
+    ZeroMemory(&viewport, sizeof(D3D11_VIEWPORT));
+
+    viewport.TopLeftX = 0;
+    viewport.TopLeftY = 0;
+    viewport.Width = width;
+    viewport.Height = height;
+
+    this->deviceContext->RSSetViewports(1, &viewport);
+
     return true;
 }
 
@@ -85,14 +96,11 @@ bool Graphics::InitializeShaders() {
         0
     };
     UINT numElements = ARRAYSIZE(layout);
-    HRESULT hr = this->device->CreateInputLayout(layout,
-        numElements,
-        vertex_shader_buffer->GetBufferPointer(),
-        vertex_shader_buffer->GetBufferSize(),
-        this->inputLayout.GetAddressOf());
-    if (FAILED(hr)) {
-        ErrorLogger::Log("Failed to create input layout.");
+
+    if (!vertexShader.Initialize(this->device, L"shaders/shader_vs.cso", layout, numElements))
         return false;
-    }
+
+    if (!pixelShader.Initialize(this->device, L"shaders/shader_ps.cso"))
+        return false;
     return true;
 }

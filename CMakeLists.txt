@@ -32,6 +32,8 @@ add_executable(graphics-hw-kyrylova WIN32
         src/mouse/MouseEvent.cpp
         src/graphics/Graphics.cpp
         src/graphics/AdapterReader.cpp
+        include/graphics/Shaders.h
+        src/graphics/Shaders.cpp
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE
@@ -49,4 +51,39 @@ target_link_libraries(graphics-hw-kyrylova
         dxguid.lib
         d3dcompiler.lib
         "${DXTK_LIB}"
+)
+
+# -------------------------------
+# Vertex Shader
+# -------------------------------
+set(SHADER_VS_SOURCE ${CMAKE_SOURCE_DIR}/shaders/Vshader.hlsl)
+set(SHADER_VS_OUTPUT ${CMAKE_BINARY_DIR}/shaders/shader_vs.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_VS_OUTPUT}
+        COMMAND fxc.exe /T vs_5_0 /E main /Fo ${SHADER_VS_OUTPUT} ${SHADER_VS_SOURCE}
+        DEPENDS ${SHADER_VS_SOURCE}
+        COMMENT "Compiling vertex shader"
+)
+
+# -------------------------------
+# Pixel Shader
+# -------------------------------
+set(SHADER_PS_SOURCE ${CMAKE_SOURCE_DIR}/shaders/Pshader.hlsl)
+set(SHADER_PS_OUTPUT ${CMAKE_BINARY_DIR}/shaders/shader_ps.cso)
+add_custom_command(
+        OUTPUT ${SHADER_PS_OUTPUT}
+        COMMAND fxc.exe /T ps_5_0 /E main /Fo ${SHADER_PS_OUTPUT} ${SHADER_PS_SOURCE}
+        DEPENDS ${SHADER_PS_SOURCE}
+        COMMENT "Compiling pixel shader"
+ )
+
+add_custom_target(compile_shaders ALL DEPENDS ${SHADER_VS_OUTPUT} ${SHADER_PS_OUTPUT})
+
+add_dependencies(graphics-hw-kyrylova compile_shaders)
+
+add_custom_command(TARGET graphics-hw-kyrylova POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_PS_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
 )
