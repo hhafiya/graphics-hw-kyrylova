@@ -3,6 +3,7 @@
 
 #include "Shaders.h"
 #include "AdapterReader.h"
+#include "Vertex.h"
 
 class Graphics {
 public:
@@ -12,7 +13,10 @@ public:
 
 private:
     bool InitializeDirectX(HWND hWnd, int width, int height);
+
     bool InitializeShaders();
+
+    bool InitializeScene();
 
     Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> deviceContext;
@@ -22,5 +26,8 @@ private:
     VertexShader vertexShader;
     PixelShader pixelShader;
 
+    Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
+
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
 };
 #endif //GRAPHICS_H

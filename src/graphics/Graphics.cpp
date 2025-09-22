@@ -8,12 +8,28 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
     if (!InitializeShaders()) {
         return false;
     }
+    if (!InitializeScene()) {
+        return false;
+    }
     return true;
 }
 
 void Graphics::Render() {
-    float bgcolor[4] = { 0.4f, 0.2f, 0.5f, 1.0f };
+    float bgcolor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     this->deviceContext->ClearRenderTargetView(this->renderTargetView.Get(), bgcolor);
+
+    this->deviceContext->IASetInputLayout(this->vertexShader.GetInputLayout());
+    this->deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    this->deviceContext->RSSetState(rasterizerState.Get());
+
+    this->deviceContext->VSSetShader(vertexShader.GetShader(), NULL, 0);
+    this->deviceContext->PSSetShader(pixelShader.GetShader(), NULL, 0);
+
+    UINT stride = sizeof(Vertex);
+    UINT offset = 0;
+    this->deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), &stride, &offset);
+
+    this->deviceContext->Draw(3, 0);
     this->swapChain->Present(1, 0);
 }
 
@@ -48,19 +64,19 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
 
     HRESULT hr;
     hr = D3D11CreateDeviceAndSwapChain(adapters[0].pAdapter,
-                                  D3D_DRIVER_TYPE_UNKNOWN,
-                                  NULL, NULL, NULL, 0,
-                                  D3D11_SDK_VERSION,
-                                  &scd, this->swapChain.GetAddressOf(),
-                                  this->device.GetAddressOf(),
-                                  NULL, this->deviceContext.GetAddressOf());
+                                       D3D_DRIVER_TYPE_UNKNOWN,
+                                       NULL, NULL, NULL, 0,
+                                       D3D11_SDK_VERSION,
+                                       &scd, this->swapChain.GetAddressOf(),
+                                       this->device.GetAddressOf(),
+                                       NULL, this->deviceContext.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log("Failed to create swap chain.");
         return false;
     }
 
     Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
-    hr = this->swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(backBuffer.GetAddressOf()));
+    hr = this->swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(backBuffer.GetAddressOf()));
     if (FAILED(hr)) {
         ErrorLogger::Log("GetBuffer failed.");
         return false;
@@ -84,17 +100,33 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
 
     this->deviceContext->RSSetViewports(1, &viewport);
 
+    D3D11_RASTERIZER_DESC rasterizerDesc;
+    ZeroMemory(&rasterizerDesc, sizeof(D3D11_RASTERIZER_DESC));
+
+    rasterizerDesc.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
+    rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_BACK;
+    hr = this->device->CreateRasterizerState(&rasterizerDesc, this->rasterizerState.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create rasterizer state.");
+        return false;
+    }
+
     return true;
 }
 
 bool Graphics::InitializeShaders() {
-    D3D11_INPUT_ELEMENT_DESC layout[] = {
-        "POSITION",
-        0,
-        DXGI_FORMAT_R32G32_FLOAT, 0, 0,
-        D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA,
-        0
+    D3D11_INPUT_ELEMENT_DESC layout[] =
+    {
+        {
+            "POSITION", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32_FLOAT, 0, 0,
+            D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "COLOR", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+            D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
     };
+
     UINT numElements = ARRAYSIZE(layout);
 
     if (!vertexShader.Initialize(this->device, L"shaders/shader_vs.cso", layout, numElements))
@@ -102,5 +134,35 @@ bool Graphics::InitializeShaders() {
 
     if (!pixelShader.Initialize(this->device, L"shaders/shader_ps.cso"))
         return false;
+    return true;
+}
+
+bool Graphics::InitializeScene() {
+    Vertex v[] =
+    {
+        Vertex(-0.5f, -0.5f, 1.0f, 0.0f, 0.0f),
+        Vertex(0.0f, 0.5f, 0.0f, 1.0f, 0.0f),
+        Vertex(0.5f, -0.5f, 0.0f, 0.0f, 1.0f),
+    };
+
+    D3D11_BUFFER_DESC vertexBufferDesc;
+    ZeroMemory(&vertexBufferDesc, sizeof(vertexBufferDesc));
+
+    vertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
+    vertexBufferDesc.ByteWidth = sizeof(Vertex) * ARRAYSIZE(v);
+    vertexBufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+    vertexBufferDesc.CPUAccessFlags = 0;
+    vertexBufferDesc.MiscFlags = 0;
+
+    D3D11_SUBRESOURCE_DATA vertexBufferData;
+    ZeroMemory(&vertexBufferData, sizeof(vertexBufferData));
+    vertexBufferData.pSysMem = v;
+
+    HRESULT hr = this->device->CreateBuffer(&vertexBufferDesc, &vertexBufferData, this->vertexBuffer.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create vertex buffer.");
+        return false;
+    }
+
     return true;
 }
