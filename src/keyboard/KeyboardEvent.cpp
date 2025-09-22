@@ -1,4 +1,4 @@
-#include "keyboard/KeyboardEvent.h"
+#include "KeyboardEvent.h"
 
 KeyboardEvent::KeyboardEvent()
     : type(EventType::Invalid),

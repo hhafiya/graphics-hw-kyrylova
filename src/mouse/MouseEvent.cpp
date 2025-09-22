@@ -1,4 +1,4 @@
-#include "mouse/MouseEvent.h"
+#include "MouseEvent.h"
 
 MouseEvent::MouseEvent()
     : type(EventType::Invalid),

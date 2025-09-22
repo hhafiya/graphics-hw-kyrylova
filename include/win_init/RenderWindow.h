@@ -2,9 +2,9 @@
 #define RENDERWINDOW_H
 
 #include "ErrorLogger.h"
-#include "../keyboard/KeyboardClass.h"
-#include "../mouse/MouseClass.h"
-#include "../graphics/Graphics.h"
+#include "KeyboardClass.h"
+#include "MouseClass.h"
+#include "Graphics.h"
 
 class RenderWindow {
 public:

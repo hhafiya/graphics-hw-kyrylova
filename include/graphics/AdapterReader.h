@@ -1,7 +1,7 @@
 #ifndef ADAPTERREADER_H
 #define ADAPTERREADER_H
 
-#include "../win_init/ErrorLogger.h"
+#include "ErrorLogger.h"
 #include <d3d11.h>
 #include <wrl/client.h>
 #include <vector>

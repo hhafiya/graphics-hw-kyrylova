@@ -1,4 +1,4 @@
-#include "../../include/win_init/StringConverter.h"
+#include "StringConverter.h"
 
 std::wstring StringConverter::StringToWide(std::string str) {
     std::wstring wide_string(str.begin(), str.end());

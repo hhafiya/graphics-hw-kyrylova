@@ -1,4 +1,4 @@
-#include "../../include/win_init/ErrorLogger.h"
+#include "ErrorLogger.h"
 #include <comdef.h>
 #include <sstream>
 

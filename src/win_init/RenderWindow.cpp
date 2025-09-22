@@ -1,5 +1,5 @@
-#include "../../include/win_init/RenderWindow.h"
-#include "../../include/win_init/StringConverter.h"
+#include "RenderWindow.h"
+#include "StringConverter.h"
 #include <memory>
 
 bool RenderWindow::Initialize(HINSTANCE hInstance,

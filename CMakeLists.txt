@@ -4,13 +4,21 @@ project(graphics-hw-kyrylova)
 set(CMAKE_CXX_STANDARD 20)
 add_definitions(-DUNICODE -D_UNICODE)
 
-include_directories(${CMAKE_SOURCE_DIR}/external/directxtk/Inc)
+set(DIRECTXTK_ROOT "${CMAKE_SOURCE_DIR}/external/DirectXTK")
 
-file(GLOB DIRECTXTk_SOURCES
-        ${CMAKE_SOURCE_DIR}/external/directxtk/Src/*.cpp
-)
+if (CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(DXTK_ARCH "x64")
+else()
+    set(DXTK_ARCH "Win32")
+endif()
 
-include_directories(${CMAKE_SOURCE_DIR}/include)
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug)
+endif()
+set(DXTK_CFG "${CMAKE_BUILD_TYPE}")
+
+set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/${DXTK_CFG}/DirectXTK.lib")
+
 
 add_executable(graphics-hw-kyrylova WIN32
         src/Main.cpp
@@ -23,15 +31,22 @@ add_executable(graphics-hw-kyrylova WIN32
         src/mouse/MouseClass.cpp
         src/mouse/MouseEvent.cpp
         src/graphics/Graphics.cpp
-        include/graphics/Graphics.h
-        include/Engine.h
         src/graphics/AdapterReader.cpp
-        include/graphics/AdapterReader.h
+)
+
+target_include_directories(graphics-hw-kyrylova PRIVATE
+        ${CMAKE_SOURCE_DIR}/include
+        ${CMAKE_SOURCE_DIR}/include/graphics
+        ${CMAKE_SOURCE_DIR}/include/keyboard
+        ${CMAKE_SOURCE_DIR}/include/mouse
+        ${CMAKE_SOURCE_DIR}/include/win_init
+        ${DIRECTXTK_ROOT}/Includes
 )
 
 target_link_libraries(graphics-hw-kyrylova
-        d3d11
-        dxgi
-        dxguid
-        d3dcompiler
+        d3d11.lib
+        dxgi.lib
+        dxguid.lib
+        d3dcompiler.lib
+        "${DXTK_LIB}"
 )
