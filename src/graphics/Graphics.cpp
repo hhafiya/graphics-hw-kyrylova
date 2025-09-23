@@ -17,7 +17,8 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 void Graphics::Render() {
     float bgcolor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     this->deviceContext->ClearRenderTargetView(this->renderTargetView.Get(), bgcolor);
-    this->deviceContext->ClearDepthStencilView(this->depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+    this->deviceContext->ClearDepthStencilView(this->depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
+                                               1.0f, 0);
 
     this->deviceContext->IASetInputLayout(this->vertexShader.GetInputLayout());
     this->deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -28,12 +29,22 @@ void Graphics::Render() {
     this->deviceContext->VSSetShader(vertexShader.GetShader(), NULL, 0);
     this->deviceContext->PSSetShader(pixelShader.GetShader(), NULL, 0);
 
-    UINT stride = sizeof(Vertex);
     UINT offset = 0;
 
-    this->deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), &stride, &offset);
+    //Update Constant Buffer
+    // static float yOffset = 0.5f;
+    // yOffset -= 0.01f;
+    constantBuffer.data.xOffset = 0.0f;
+    constantBuffer.data.yOffset = 0.4f;
+
+    if (!constantBuffer.ApplyChanges()) {
+        return;
+    }
+    this->deviceContext->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
+
+    this->deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
     this->deviceContext->IASetIndexBuffer(indicesBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-    this->deviceContext->DrawIndexed(6, 0, 0);
+    this->deviceContext->DrawIndexed(indicesBuffer.BufferSize(), 0, 0);
 
     this->swapChain->Present(1, 0);
 }
@@ -107,15 +118,14 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
     depthStencilDesc.MiscFlags = 0;
 
     hr = this->device->CreateTexture2D(&depthStencilDesc, NULL, this->depthStencilBuffer.GetAddressOf());
-    if (FAILED(hr))
-    {
+    if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create depth stencil buffer.");
         return false;
     }
 
-    hr = this->device->CreateDepthStencilView(this->depthStencilBuffer.Get(), NULL, this->depthStencilView.GetAddressOf());
-    if (FAILED(hr))
-    {
+    hr = this->device->CreateDepthStencilView(this->depthStencilBuffer.Get(), NULL,
+                                              this->depthStencilView.GetAddressOf());
+    if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create depth stencil view.");
         return false;
     }
@@ -130,8 +140,7 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
     depthstencildesc.DepthFunc = D3D11_COMPARISON_FUNC::D3D11_COMPARISON_LESS_EQUAL;
 
     hr = this->device->CreateDepthStencilState(&depthstencildesc, this->depthStencilState.GetAddressOf());
-    if (FAILED(hr))
-    {
+    if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create depth stencil state.");
         return false;
     }
@@ -194,47 +203,29 @@ bool Graphics::InitializeScene() {
         Vertex(0.5f, -0.5f, 1.0f, 1.0f, 1.0f, 1.0f),
     };
 
-    DWORD indices[] = {
-        0, 1, 2,
-        0, 2, 3
-    };
-
-    D3D11_BUFFER_DESC vertexBufferDesc;
-    ZeroMemory(&vertexBufferDesc, sizeof(vertexBufferDesc));
-
-    vertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-    vertexBufferDesc.ByteWidth = sizeof(Vertex) * ARRAYSIZE(v);
-    vertexBufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-    vertexBufferDesc.CPUAccessFlags = 0;
-    vertexBufferDesc.MiscFlags = 0;
-
-    D3D11_SUBRESOURCE_DATA vertexBufferData;
-    ZeroMemory(&vertexBufferData, sizeof(vertexBufferData));
-    vertexBufferData.pSysMem = v;
-
-    HRESULT hr = this->device->CreateBuffer(&vertexBufferDesc, &vertexBufferData, this->vertexBuffer.GetAddressOf());
+    HRESULT hr = this->vertexBuffer.Initialize(this->device.Get(), v, ARRAYSIZE(v));
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create vertex buffer.");
         return false;
     }
 
-    D3D11_BUFFER_DESC indexBufferDesc;
-    ZeroMemory(&indexBufferDesc, sizeof(indexBufferDesc));
-    indexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-    indexBufferDesc.ByteWidth = sizeof(DWORD)*ARRAYSIZE(indices);
-    indexBufferDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
-    indexBufferDesc.CPUAccessFlags = 0;
-    indexBufferDesc.MiscFlags = 0;
+    DWORD indices[] = {
+        0, 1, 2,
+        0, 2, 3
+    };
 
-    D3D11_SUBRESOURCE_DATA indexBufferData;
-    indexBufferData.pSysMem = indices;
-    hr = device->CreateBuffer(&indexBufferDesc, &indexBufferData, indicesBuffer.GetAddressOf());
-    if (FAILED(hr))
-    {
+    hr = this->indicesBuffer.Initialize(this->device.Get(), indices, ARRAYSIZE(indices));
+    if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create indices buffer.");
         return hr;
     }
 
+    hr= this->constantBuffer.Initialize(this->device.Get(), this->deviceContext.Get());
+
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to initialize constant buffer.");
+        return false;
+    }
 
     return true;
 }

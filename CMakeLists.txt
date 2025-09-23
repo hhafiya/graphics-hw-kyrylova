@@ -34,6 +34,10 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/AdapterReader.cpp
         include/graphics/Shaders.h
         src/graphics/Shaders.cpp
+        include/graphics/VertexBuffer.h
+        include/graphics/IndexBuffer.h
+        include/graphics/ConstantBufferTypes.h
+        include/graphics/ConstantBuffer.h
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE

@@ -4,6 +4,10 @@
 #include "Shaders.h"
 #include "AdapterReader.h"
 #include "Vertex.h"
+#include "VertexBuffer.h"
+#include "IndexBuffer.h"
+#include "ConstantBufferTypes.h"
+#include "ConstantBuffer.h"
 
 class Graphics {
 public:
@@ -25,9 +29,10 @@ private:
 
     VertexShader vertexShader;
     PixelShader pixelShader;
+    ConstantBuffer<CB_VS_vertexshader> constantBuffer;
 
-    Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
-    Microsoft::WRL::ComPtr<ID3D11Buffer> indicesBuffer;
+    VertexBuffer<Vertex> vertexBuffer;
+    IndexBuffer indicesBuffer;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
 
