@@ -2,6 +2,7 @@
 #define ENGINE_H
 
 #include "win_init/RenderWindow.h"
+#include "Timer.h"
 
 class Engine {
 public:
@@ -18,6 +19,7 @@ public:
 
 private:
     RenderWindow render_window;
+    Timer timer;
 };
 
 #endif // ENGINE_H

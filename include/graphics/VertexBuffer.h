@@ -2,7 +2,7 @@
 #define VERTEXBUFFER_H
 #include <d3d11.h>
 #include <wrl/client.h>
-#include <memory>#include <memory>
+#include <memory>
 
 template<class T>
 class VertexBuffer {
@@ -40,13 +40,13 @@ public:
 
     HRESULT Initialize(ID3D11Device *device, T *data, UINT numVertices) {
         this->bufferSize = numVertices;
-        this->stride = std::make_unique<UINT>(sizeof(T));
+        this->stride = std::make_unique<UINT>(static_cast<UINT>(sizeof(T)));
 
         D3D11_BUFFER_DESC vertexBufferDesc;
         ZeroMemory(&vertexBufferDesc, sizeof(vertexBufferDesc));
 
         vertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-        vertexBufferDesc.ByteWidth = sizeof(T) * numVertices;
+        vertexBufferDesc.ByteWidth = static_cast<UINT>(sizeof(T) * numVertices);
         vertexBufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
         vertexBufferDesc.CPUAccessFlags = 0;
         vertexBufferDesc.MiscFlags = 0;

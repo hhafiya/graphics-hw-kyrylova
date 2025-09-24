@@ -8,6 +8,7 @@
 #include "IndexBuffer.h"
 #include "ConstantBufferTypes.h"
 #include "ConstantBuffer.h"
+#include "Camera.h"
 
 class Graphics {
 public:
@@ -15,8 +16,10 @@ public:
 
     void Render();
 
+    Camera camera;
+
 private:
-    bool InitializeDirectX(HWND hWnd, int width, int height);
+    bool InitializeDirectX(HWND hWnd);
 
     bool InitializeShaders();
 
@@ -39,5 +42,9 @@ private:
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> depthStencilBuffer;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthStencilState;
+
+    int windowWidth = 0;
+    int windowHeight = 0;
+
 };
 #endif //GRAPHICS_H

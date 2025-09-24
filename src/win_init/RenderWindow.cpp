@@ -143,23 +143,36 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
             return 0;
         }
         case WM_KEYDOWN: {
-            unsigned char keycode = static_cast<unsigned char>(wParam);
-            if (keyboard.IsKeysAutoRepeat()) {
-                keyboard.OnKeyPressed(keycode);
-            } else {
-                const bool wasPressed = lParam & 0x40000000;
-                if (!wasPressed) {
-                    keyboard.OnKeyPressed(keycode);
-                }
+            UINT vk = static_cast<UINT>(wParam);
+            const UINT sc = (lParam >> 16) & 0xFF; // scan code
+            const bool wasPressed = (lParam & 0x40000000) != 0;
+
+            if (vk == VK_SHIFT) {
+                const UINT lsc = MapVirtualKey(VK_LSHIFT, MAPVK_VK_TO_VSC);
+                const UINT rsc = MapVirtualKey(VK_RSHIFT, MAPVK_VK_TO_VSC);
+                if (sc == lsc) vk = VK_LSHIFT;
+                else if (sc == rsc) vk = VK_RSHIFT;
+            }
+
+            if (keyboard.IsKeysAutoRepeat() || !wasPressed) {
+                keyboard.OnKeyPressed(static_cast<unsigned char>(vk));
             }
             return 0;
         }
         case WM_KEYUP: {
-            unsigned char keycode = static_cast<unsigned char>(wParam);
-            keyboard.OnKeyReleased(keycode);
+            UINT vk = static_cast<UINT>(wParam);
+            const UINT sc = (lParam >> 16) & 0xFF;
+
+            if (vk == VK_SHIFT) {
+                const UINT lsc = MapVirtualKey(VK_LSHIFT, MAPVK_VK_TO_VSC);
+                const UINT rsc = MapVirtualKey(VK_RSHIFT, MAPVK_VK_TO_VSC);
+                if (sc == lsc) vk = VK_LSHIFT;
+                else if (sc == rsc) vk = VK_RSHIFT;
+            }
+
+            keyboard.OnKeyReleased(static_cast<unsigned char>(vk));
             return 0;
         }
-
         //Mouse messages
         case WM_MOUSEMOVE: {
             int x = LOWORD(lParam);

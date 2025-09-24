@@ -2,7 +2,9 @@
 #include "Vertex.h"
 
 bool Graphics::Initialize(HWND hwnd, int width, int height) {
-    if (!InitializeDirectX(hwnd, width, height)) {
+    windowWidth = width;
+    windowHeight = height;
+    if (!InitializeDirectX(hwnd)) {
         return false;
     };
     if (!InitializeShaders()) {
@@ -16,40 +18,39 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 
 void Graphics::Render() {
     float bgcolor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-    this->deviceContext->ClearRenderTargetView(this->renderTargetView.Get(), bgcolor);
-    this->deviceContext->ClearDepthStencilView(this->depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
-                                               1.0f, 0);
+    deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
+    deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
+                                         1.0f, 0);
 
-    this->deviceContext->IASetInputLayout(this->vertexShader.GetInputLayout());
-    this->deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    this->deviceContext->RSSetState(rasterizerState.Get());
+    deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
+    deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    deviceContext->RSSetState(rasterizerState.Get());
 
-    this->deviceContext->OMSetDepthStencilState(this->depthStencilState.Get(), 0);
+    deviceContext->OMSetDepthStencilState(depthStencilState.Get(), 0);
 
-    this->deviceContext->VSSetShader(vertexShader.GetShader(), NULL, 0);
-    this->deviceContext->PSSetShader(pixelShader.GetShader(), NULL, 0);
+    deviceContext->VSSetShader(vertexShader.GetShader(), NULL, 0);
+    deviceContext->PSSetShader(pixelShader.GetShader(), NULL, 0);
 
     UINT offset = 0;
 
     //Update Constant Buffer
-    // static float yOffset = 0.5f;
-    // yOffset -= 0.01f;
-    constantBuffer.data.xOffset = 0.0f;
-    constantBuffer.data.yOffset = 0.4f;
+    XMMATRIX worldMatr = XMMatrixIdentity();
 
+    constantBuffer.data.matr = worldMatr * camera.getViewMatrix() * camera.getProjectionMatrix();
+    constantBuffer.data.matr = XMMatrixTranspose(constantBuffer.data.matr);
     if (!constantBuffer.ApplyChanges()) {
         return;
     }
-    this->deviceContext->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
+    deviceContext->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
 
-    this->deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
-    this->deviceContext->IASetIndexBuffer(indicesBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-    this->deviceContext->DrawIndexed(indicesBuffer.BufferSize(), 0, 0);
+    deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
+    deviceContext->IASetIndexBuffer(indicesBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
+    deviceContext->DrawIndexed(indicesBuffer.BufferSize(), 0, 0);
 
-    this->swapChain->Present(1, 0);
+    swapChain->Present(1, 0);
 }
 
-bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
+bool Graphics::InitializeDirectX(HWND hwnd) {
     std::vector<AdapterData> adapters = AdapterReader::GetAdapters();
 
     if (adapters.size() < 1) {
@@ -59,8 +60,8 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
 
     DXGI_SWAP_CHAIN_DESC scd;
     ZeroMemory(&scd, sizeof(scd));
-    scd.BufferDesc.Width = width;
-    scd.BufferDesc.Height = height;
+    scd.BufferDesc.Width = windowWidth;
+    scd.BufferDesc.Height = windowHeight;
     scd.BufferDesc.RefreshRate.Numerator = 60;
     scd.BufferDesc.RefreshRate.Denominator = 1;
     scd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -84,29 +85,29 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
                                        NULL, NULL, NULL, 0,
                                        D3D11_SDK_VERSION,
                                        &scd, this->swapChain.GetAddressOf(),
-                                       this->device.GetAddressOf(),
-                                       NULL, this->deviceContext.GetAddressOf());
+                                       device.GetAddressOf(),
+                                       NULL, deviceContext.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log("Failed to create swap chain.");
         return false;
     }
 
     Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
-    hr = this->swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(backBuffer.GetAddressOf()));
+    hr = swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(backBuffer.GetAddressOf()));
     if (FAILED(hr)) {
         ErrorLogger::Log("GetBuffer failed.");
         return false;
     }
 
-    hr = this->device->CreateRenderTargetView(backBuffer.Get(), NULL, renderTargetView.GetAddressOf());
+    hr = device->CreateRenderTargetView(backBuffer.Get(), NULL, renderTargetView.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log("Failed to create render target view.");
         return false;
     }
 
     D3D11_TEXTURE2D_DESC depthStencilDesc;
-    depthStencilDesc.Width = width;
-    depthStencilDesc.Height = height;
+    depthStencilDesc.Width = windowWidth;
+    depthStencilDesc.Height = windowHeight;
     depthStencilDesc.MipLevels = 1;
     depthStencilDesc.ArraySize = 1;
     depthStencilDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
@@ -117,20 +118,20 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
     depthStencilDesc.CPUAccessFlags = 0;
     depthStencilDesc.MiscFlags = 0;
 
-    hr = this->device->CreateTexture2D(&depthStencilDesc, NULL, this->depthStencilBuffer.GetAddressOf());
+    hr = device->CreateTexture2D(&depthStencilDesc, NULL, depthStencilBuffer.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create depth stencil buffer.");
         return false;
     }
 
-    hr = this->device->CreateDepthStencilView(this->depthStencilBuffer.Get(), NULL,
-                                              this->depthStencilView.GetAddressOf());
+    hr = device->CreateDepthStencilView(depthStencilBuffer.Get(), NULL,
+                                        depthStencilView.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create depth stencil view.");
         return false;
     }
 
-    this->deviceContext->OMSetRenderTargets(1, renderTargetView.GetAddressOf(), depthStencilView.Get());
+    deviceContext->OMSetRenderTargets(1, renderTargetView.GetAddressOf(), depthStencilView.Get());
 
     D3D11_DEPTH_STENCIL_DESC depthstencildesc;
     ZeroMemory(&depthstencildesc, sizeof(D3D11_DEPTH_STENCIL_DESC));
@@ -139,7 +140,7 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
     depthstencildesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK::D3D11_DEPTH_WRITE_MASK_ALL;
     depthstencildesc.DepthFunc = D3D11_COMPARISON_FUNC::D3D11_COMPARISON_LESS_EQUAL;
 
-    hr = this->device->CreateDepthStencilState(&depthstencildesc, this->depthStencilState.GetAddressOf());
+    hr = device->CreateDepthStencilState(&depthstencildesc, depthStencilState.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create depth stencil state.");
         return false;
@@ -150,8 +151,8 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
 
     viewport.TopLeftX = 0;
     viewport.TopLeftY = 0;
-    viewport.Width = width;
-    viewport.Height = height;
+    viewport.Width = windowWidth;
+    viewport.Height = windowHeight;
     viewport.MinDepth = 0.0f;
     viewport.MaxDepth = 1.0f;
 
@@ -162,7 +163,7 @@ bool Graphics::InitializeDirectX(HWND hwnd, int width, int height) {
 
     rasterizerDesc.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
     rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_BACK;
-    hr = this->device->CreateRasterizerState(&rasterizerDesc, this->rasterizerState.GetAddressOf());
+    hr = device->CreateRasterizerState(&rasterizerDesc, rasterizerState.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create rasterizer state.");
         return false;
@@ -186,10 +187,10 @@ bool Graphics::InitializeShaders() {
 
     UINT numElements = ARRAYSIZE(layout);
 
-    if (!vertexShader.Initialize(this->device, L"shaders/shader_vs.cso", layout, numElements))
+    if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, numElements))
         return false;
 
-    if (!pixelShader.Initialize(this->device, L"shaders/shader_ps.cso"))
+    if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
         return false;
     return true;
 }
@@ -197,13 +198,13 @@ bool Graphics::InitializeShaders() {
 bool Graphics::InitializeScene() {
     Vertex v[] =
     {
-        Vertex(-0.5f, -0.5f, 1.0f, 1.0f, 0.0f, 0.0f),
-        Vertex(-0.5f, 0.5f, 1.0f, 1.0f, 1.0f, 0.0f),
-        Vertex(0.5f, 0.5f, 1.0f, 1.0f, 0.0f, 1.0f),
-        Vertex(0.5f, -0.5f, 1.0f, 1.0f, 1.0f, 1.0f),
+        Vertex(-0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f),
+        Vertex(-0.5f, 0.5f, 0.0f, 1.0f, 1.0f, 0.0f),
+        Vertex(0.5f, 0.5f, 0.0f, 1.0f, 0.0f, 1.0f),
+        Vertex(0.5f, -0.5f, 0.0f, 1.0f, 1.0f, 1.0f),
     };
 
-    HRESULT hr = this->vertexBuffer.Initialize(this->device.Get(), v, ARRAYSIZE(v));
+    HRESULT hr = vertexBuffer.Initialize(device.Get(), v, ARRAYSIZE(v));
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create vertex buffer.");
         return false;
@@ -214,18 +215,24 @@ bool Graphics::InitializeScene() {
         0, 2, 3
     };
 
-    hr = this->indicesBuffer.Initialize(this->device.Get(), indices, ARRAYSIZE(indices));
+    hr = indicesBuffer.Initialize(device.Get(), indices, ARRAYSIZE(indices));
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create indices buffer.");
         return hr;
     }
 
-    hr= this->constantBuffer.Initialize(this->device.Get(), this->deviceContext.Get());
+    hr = constantBuffer.Initialize(device.Get(), this->deviceContext.Get());
 
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to initialize constant buffer.");
         return false;
     }
+
+    camera.setPosition(0.0f, 0.0f, -2.0f);
+    camera.setProjectionValues(90.0f,
+                               (static_cast<float>(windowWidth)
+                                / static_cast<float>(windowHeight)),
+                               0.1f, 1000.0f);
 
     return true;
 }
