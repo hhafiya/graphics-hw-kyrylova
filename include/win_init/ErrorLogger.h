@@ -1,7 +1,6 @@
 #ifndef ERRORLOGGER_H
 #define ERRORLOGGER_H
-
-#include "StringConverter.h"
+#include "COMexception.h"
 #include <Windows.h>
 
 class ErrorLogger {
@@ -10,5 +9,7 @@ public:
 
     static void Log(HRESULT hr, std::string message);
     static void Log(HRESULT hr, std::wstring message);
+
+    static void Log(COMException &exception);
 };
 #endif //ERRORLOGGER_H

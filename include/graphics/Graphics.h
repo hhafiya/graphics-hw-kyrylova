@@ -3,12 +3,8 @@
 
 #include "Shaders.h"
 #include "AdapterReader.h"
-#include "Vertex.h"
-#include "VertexBuffer.h"
-#include "IndexBuffer.h"
-#include "ConstantBufferTypes.h"
-#include "ConstantBuffer.h"
 #include "Camera.h"
+#include "Model.h"
 
 class Graphics {
 public:
@@ -17,6 +13,8 @@ public:
     void Render();
 
     Camera camera;
+
+    Model model;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -31,12 +29,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTargetView;
 
     VertexShader vertexShader;
-    PixelShader pixelShader;
+    PixelShader pixelShader1;
+    PixelShader pixelShader2;
+
     ConstantBuffer<CB_VS_vertexshader> constantBuffer;
-
-    VertexBuffer<Vertex> vertexBuffer;
-    IndexBuffer indicesBuffer;
-
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
 
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;

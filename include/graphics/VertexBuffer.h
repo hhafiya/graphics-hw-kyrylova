@@ -39,8 +39,13 @@ public:
     }
 
     HRESULT Initialize(ID3D11Device *device, T *data, UINT numVertices) {
-        this->bufferSize = numVertices;
-        this->stride = std::make_unique<UINT>(static_cast<UINT>(sizeof(T)));
+        if (buffer.Get() != nullptr) {
+            buffer.Reset();
+        }
+        bufferSize = numVertices;
+        if (stride.get() == nullptr) {
+            stride = std::make_unique<UINT>(static_cast<UINT>(sizeof(T)));
+        }
 
         D3D11_BUFFER_DESC vertexBufferDesc;
         ZeroMemory(&vertexBufferDesc, sizeof(vertexBufferDesc));

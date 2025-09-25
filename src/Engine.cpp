@@ -30,48 +30,50 @@ void Engine::Render() {
 void Engine::Update() {
     float dt = timer.GetMilisecondsElapsed();
     timer.Restart();
-    while (!render_window.GetKeyboard().CharBufferIsEmpty()) {
-        unsigned char ch = render_window.GetKeyboard().ReadChar();
+    while (!keyboard.CharBufferIsEmpty()) {
+        unsigned char ch = keyboard.ReadChar();
     }
-    while (!render_window.GetKeyboard().KeyBufferIsEmpty()) {
-        KeyboardEvent keyboard_event = render_window.GetKeyboard().ReadKey();
+    while (!keyboard.KeyBufferIsEmpty()) {
+        KeyboardEvent keyboard_event = keyboard.ReadKey();
         unsigned char keycode = keyboard_event.GetKeyCode();
     }
-    while (!render_window.GetMouse().EventBufferIsEmpty()) {
-        MouseEvent me = render_window.GetMouse().ReadEvent();
-        if (render_window.GetMouse().IsRightDown()) {
+    while (!mouse.EventBufferIsEmpty()) {
+        MouseEvent me = mouse.ReadEvent();
+        if (mouse.IsRightDown()) {
             if (me.GetType() == MouseEvent::EventType::RAW_MOVE) {
-                render_window.GetGraphics().camera.adjustRotation((float) me.GetPosY() * 0.01f,
+                gfx.camera.adjustRotation((float) me.GetPosY() * 0.01f,
                                                                   (float) me.GetPosX() * 0.01f, 0);
             }
         }
     }
 
+    gfx.model.adjustRotation(0.0f, 0.001f, 0.0f);
+
     const float cameraSpeed = 0.001f;
-    if (render_window.GetKeyboard().KeyIsPressed('W')) {
-        render_window.GetGraphics().camera.adjustPosition(
-            render_window.GetGraphics().camera.getForwardVector() * cameraSpeed * dt);
+    if (keyboard.KeyIsPressed('W')) {
+        gfx.camera.adjustPosition(
+            gfx.camera.getForwardVector() * cameraSpeed * dt);
     }
 
-    if (render_window.GetKeyboard().KeyIsPressed('S')) {
-        render_window.GetGraphics().camera.adjustPosition(
-            render_window.GetGraphics().camera.getBackwardVector() * cameraSpeed * dt);
+    if (keyboard.KeyIsPressed('S')) {
+        gfx.camera.adjustPosition(
+            gfx.camera.getBackwardVector() * cameraSpeed * dt);
     }
 
-    if (render_window.GetKeyboard().KeyIsPressed('A')) {
-        render_window.GetGraphics().camera.adjustPosition(
-            render_window.GetGraphics().camera.getLeftVector() * cameraSpeed * dt);
+    if (keyboard.KeyIsPressed('A')) {
+        gfx.camera.adjustPosition(
+            gfx.camera.getLeftVector() * cameraSpeed * dt);
     }
 
-    if (render_window.GetKeyboard().KeyIsPressed('D')) {
-        render_window.GetGraphics().camera.adjustPosition(
-            render_window.GetGraphics().camera.getRightVector() * cameraSpeed * dt);
+    if (keyboard.KeyIsPressed('D')) {
+        gfx.camera.adjustPosition(
+            gfx.camera.getRightVector() * cameraSpeed * dt);
     }
 
-    if (render_window.GetKeyboard().KeyIsPressed(VK_SPACE)) {
-        render_window.GetGraphics().camera.adjustPosition(0.0f, cameraSpeed * dt, 0.0f);
+    if (keyboard.KeyIsPressed(VK_SPACE)) {
+        gfx.camera.adjustPosition(0.0f, cameraSpeed * dt, 0.0f);
     }
-    if (render_window.GetKeyboard().KeyIsPressed(VK_LSHIFT)) {
-        render_window.GetGraphics().camera.adjustPosition(0.0f, -cameraSpeed * dt, 0.0f);
+    if (keyboard.KeyIsPressed(VK_LSHIFT)) {
+        gfx.camera.adjustPosition(0.0f, -cameraSpeed * dt, 0.0f);
     }
 }

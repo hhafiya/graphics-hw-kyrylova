@@ -10,8 +10,9 @@ int APIENTRY wWinMain(HINSTANCE hInstance,
         ErrorLogger::Log(hr, "Failed to call CoInitialize.");
         return -1;
     }
+
     Engine engine;
-    if (engine.Initialize(hInstance, "Window", "MyWindow class", 800, 600)) {
+    if (engine.Initialize(hInstance, "Funny Cube", "MyWindow class", 800, 600)) {
         while (engine.ProcessMessages()) {
             engine.Update();
             engine.Render();
