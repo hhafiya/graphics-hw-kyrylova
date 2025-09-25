@@ -19,6 +19,9 @@ public:
 
 private:
     RenderWindow render_window;
+    KeyboardClass &keyboard = render_window.GetKeyboard();
+    MouseClass &mouse = render_window.GetMouse();
+    Graphics &gfx = render_window.GetGraphics();
     Timer timer;
 };
 

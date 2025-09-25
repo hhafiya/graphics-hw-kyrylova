@@ -12,7 +12,7 @@ bool Engine::Initialize(HINSTANCE hInstance,
         return false;
     };
     HWND hwnd = render_window.GetHWND();
-    if (!render_window.GetGraphics().Initialize(hwnd, width, height)) {
+    if (!gfx.Initialize(hwnd, width, height)) {
         return false;
     }
     return true;
@@ -23,7 +23,7 @@ bool Engine::ProcessMessages() {
 }
 
 void Engine::Render() {
-    render_window.GetGraphics().Render();
+    gfx.Render();
 }
 
 
