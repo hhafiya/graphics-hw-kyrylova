@@ -34,8 +34,7 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/AdapterReader.cpp
         src/graphics/Shaders.cpp
         src/graphics/Camera.cpp
-        src/graphics/Timer.cpp
-        include/graphics/Model.h
+        src/graphics/Timer.cppwww
         src/graphics/Model.cpp
 )
 
