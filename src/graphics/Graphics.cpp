@@ -46,6 +46,13 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
             return false;
         }
 
+        AdapterData bestAdapter = adapters[0];
+        for (auto& adapter : adapters) {
+            if (adapter.desc.DedicatedVideoMemory > bestAdapter.desc.DedicatedVideoMemory) {
+                bestAdapter = adapter;
+            }
+        }
+
         DXGI_SWAP_CHAIN_DESC scd = {};
         scd.BufferDesc.Width = windowWidth;
         scd.BufferDesc.Height = windowHeight;
@@ -65,13 +72,12 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         scd.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
         scd.Flags = DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH;
 
-
         HRESULT hr;
-        hr = D3D11CreateDeviceAndSwapChain(adapters[0].pAdapter,
+        hr = D3D11CreateDeviceAndSwapChain(bestAdapter.pAdapter,
                                            D3D_DRIVER_TYPE_UNKNOWN,
-                                           nullptr, NULL, nullptr, 0,
+                                           nullptr, 0, nullptr, 0,
                                            D3D11_SDK_VERSION,
-                                           &scd, this->swapChain.GetAddressOf(),
+                                           &scd, swapChain.GetAddressOf(),
                                            device.GetAddressOf(),
                                            nullptr, deviceContext.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create swap chain.");
@@ -166,7 +172,7 @@ bool Graphics::InitializeScene() {
 
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!model.Initialize(this->device.Get(), this->deviceContext.Get(), constantBuffer))
+        if (!model.Initialize(device.Get(), deviceContext.Get(), constantBuffer))
             return false;
 
         camera.setPosition(0.0f, 0.0f, -2.0f);

@@ -1,9 +1,9 @@
 #include "MouseClass.h"
 
 void MouseClass::OnLeftPressed(int x, int y) {
-    this->leftIsDown = true;
+    leftIsDown = true;
     MouseEvent me(MouseEvent::EventType::LPress, x, y);
-    this->eventBuffer.push(me);
+    eventBuffer.push(me);
 }
 
 void MouseClass::OnLeftReleased(int x, int y) {

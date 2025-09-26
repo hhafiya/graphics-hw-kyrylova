@@ -73,25 +73,6 @@ add_custom_command(
 # Pixel Shader
 # -------------------------------
 
-#set(SHADER_PS_SOURCE ${CMAKE_SOURCE_DIR}/shaders/Pshader.hlsl)
-#set(SHADER_PS_OUTPUT ${CMAKE_BINARY_DIR}/shaders/shader_ps.cso)
-#add_custom_command(
-#        OUTPUT ${SHADER_PS_OUTPUT}
-#        COMMAND fxc.exe /T ps_5_0 /E main /Fo ${SHADER_PS_OUTPUT} ${SHADER_PS_SOURCE}
-#        DEPENDS ${SHADER_PS_SOURCE}
-#        COMMENT "Compiling pixel shader"
-# )
-#
-#add_custom_target(compile_shaders ALL DEPENDS ${SHADER_VS_OUTPUT} ${SHADER_PS_OUTPUT})
-#
-#add_dependencies(graphics-hw-kyrylova compile_shaders)
-#
-#add_custom_command(TARGET graphics-hw-kyrylova POST_BUILD
-#        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
-#        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
-#        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_PS_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
-#)
-
 set(SHADER_PS1_SOURCE ${CMAKE_SOURCE_DIR}/shaders/Pshader1.hlsl)
 set(SHADER_PS1_OUTPUT ${CMAKE_BINARY_DIR}/shaders/shader_ps1.cso)
 

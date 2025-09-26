@@ -6,6 +6,11 @@
 
 class Engine {
 public:
+    Engine()
+        : keyboard(render_window.GetKeyboard()),
+          mouse(render_window.GetMouse()),
+          gfx(render_window.GetGraphics()) {}
+
     bool Initialize(HINSTANCE hInstance,
                     std::string window_title,
                     std::string window_class,
@@ -19,9 +24,9 @@ public:
 
 private:
     RenderWindow render_window;
-    KeyboardClass &keyboard = render_window.GetKeyboard();
-    MouseClass &mouse = render_window.GetMouse();
-    Graphics &gfx = render_window.GetGraphics();
+    KeyboardClass &keyboard;
+    MouseClass &mouse;
+    Graphics &gfx;
     Timer timer;
 };
 

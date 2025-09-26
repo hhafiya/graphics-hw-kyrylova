@@ -47,27 +47,27 @@ void Engine::Update() {
         }
     }
 
-    gfx.model.adjustRotation(0.0f, 0.001f, 0.0f);
+    gfx.model.adjustRotation(0.0f * dt, 0.001f * dt, 0.0f);
 
     const float cameraSpeed = 0.001f;
     if (keyboard.KeyIsPressed('W')) {
         gfx.camera.adjustPosition(
-            gfx.camera.getForwardVector() * cameraSpeed * dt);
+        DirectX::XMVectorScale(gfx.camera.getForwardVector(), cameraSpeed * dt));
     }
 
     if (keyboard.KeyIsPressed('S')) {
         gfx.camera.adjustPosition(
-            gfx.camera.getBackwardVector() * cameraSpeed * dt);
+            DirectX::XMVectorScale(gfx.camera.getBackwardVector(), cameraSpeed * dt));
     }
 
     if (keyboard.KeyIsPressed('A')) {
         gfx.camera.adjustPosition(
-            gfx.camera.getLeftVector() * cameraSpeed * dt);
+            DirectX::XMVectorScale(gfx.camera.getLeftVector(), cameraSpeed * dt));
     }
 
     if (keyboard.KeyIsPressed('D')) {
         gfx.camera.adjustPosition(
-            gfx.camera.getRightVector() * cameraSpeed * dt);
+            DirectX::XMVectorScale(gfx.camera.getRightVector(), cameraSpeed * dt));
     }
 
     if (keyboard.KeyIsPressed(VK_SPACE)) {

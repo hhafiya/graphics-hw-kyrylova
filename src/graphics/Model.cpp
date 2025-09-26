@@ -45,13 +45,13 @@ bool Model::Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
         return false;
     }
 
-    this->setPosition(0.0f, 0.0f, 0.0f);
-    this->setRotation(0.0f, 0.0f, 0.0f);
+    setPosition(0.0f, 0.0f, 0.0f);
+    setRotation(0.0f, 0.0f, 0.0f);
     UpdateWorldMatrix();
     return true;
 }
 
-void Model::Draw(const XMMATRIX &viewProjectionMatrix) {
+void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix) {
     constantBuffer->data.matr = worldMatrix * viewProjectionMatrix;
     constantBuffer->data.matr = XMMatrixTranspose(constantBuffer->data.matr);
     constantBuffer->ApplyChanges();
@@ -63,7 +63,7 @@ void Model::Draw(const XMMATRIX &viewProjectionMatrix) {
     deviceContext->DrawIndexed(indexBuffer.BufferSize(), 0, 0);
 }
 
-void Model::DrawWithLoop(const XMMATRIX &viewProj, VertexShader& vs, PixelShader& ps1, PixelShader& ps2)
+void Model::DrawWithLoop(const DirectX::XMMATRIX &viewProj, VertexShader& vs, PixelShader& ps1, PixelShader& ps2)
 {
     constantBuffer->data.matr = XMMatrixTranspose(worldMatrix * viewProj);
     constantBuffer->ApplyChanges();
@@ -83,60 +83,60 @@ void Model::DrawWithLoop(const XMMATRIX &viewProj, VertexShader& vs, PixelShader
 }
 
 void Model::UpdateWorldMatrix() {
-    worldMatrix = XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z) * XMMatrixTranslation(
+    worldMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z) * DirectX::XMMatrixTranslation(
                             pos.x, pos.y, pos.z);
-    XMMATRIX vecRotationMatrix = XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
+    DirectX::XMMATRIX vecRotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
     vec_forward = XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, vecRotationMatrix);
     vec_backward = XMVector3TransformCoord(DEFAULT_BACKWARD_VECTOR, vecRotationMatrix);
     vec_left = XMVector3TransformCoord(DEFAULT_LEFT_VECTOR, vecRotationMatrix);
     vec_right = XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, vecRotationMatrix);
 }
 
-const XMVECTOR &Model::getPositionVector() const {
+const DirectX::XMVECTOR &Model::getPositionVector() const {
     return posVector;
 }
 
-const XMFLOAT3 &Model::getPositionFloat3() const {
+const DirectX::XMFLOAT3 &Model::getPositionFloat3() const {
     return pos;
 }
 
-const XMVECTOR &Model::getRotationVector() const {
+const DirectX::XMVECTOR &Model::getRotationVector() const {
     return rotVector;
 }
 
-const XMFLOAT3 &Model::getRotationFloat3() const {
+const DirectX::XMFLOAT3 &Model::getRotationFloat3() const {
     return rot;
 }
 
-void Model::setPosition(const XMVECTOR &pos) {
+void Model::setPosition(const DirectX::XMVECTOR &pos) {
     XMStoreFloat3(&this->pos, pos);
-    this->posVector = pos;
+    posVector = pos;
     UpdateWorldMatrix();
 }
 
-void Model::setPosition(const XMFLOAT3 &pos) {
+void Model::setPosition(const DirectX::XMFLOAT3 &pos) {
     this->pos = pos;
-    posVector = XMLoadFloat3(&this->pos);
+    posVector = XMLoadFloat3(&pos);
     UpdateWorldMatrix();
 }
 
 void Model::setPosition(float x, float y, float z) {
-    pos = XMFLOAT3(x, y, z);
-    posVector = XMLoadFloat3(&this->pos);
+    pos = DirectX::XMFLOAT3(x, y, z);
+    posVector = XMLoadFloat3(&pos);
     UpdateWorldMatrix();
 }
 
-void Model::adjustPosition(const XMVECTOR &pos) {
-    posVector += pos;
-    XMStoreFloat3(&this->pos, this->posVector);
+void Model::adjustPosition(const DirectX::XMVECTOR &pos) {
+    posVector = DirectX::XMVectorAdd(posVector, pos);
+    XMStoreFloat3(&this->pos, posVector);
     UpdateWorldMatrix();
 }
 
-void Model::adjustPosition(const XMFLOAT3 &pos) {
+void Model::adjustPosition(const DirectX::XMFLOAT3 &pos) {
     this->pos.x += pos.y;
     this->pos.y += pos.y;
     this->pos.z += pos.z;
-    posVector = XMLoadFloat3(&this->pos);
+    posVector = XMLoadFloat3(&pos);
     UpdateWorldMatrix();
 }
 
@@ -144,39 +144,39 @@ void Model::adjustPosition(float x, float y, float z) {
     pos.x += x;
     pos.y += y;
     pos.z += z;
-    posVector = XMLoadFloat3(&this->pos);
+    posVector = XMLoadFloat3(&pos);
     UpdateWorldMatrix();
 }
 
-void Model::setRotation(const XMVECTOR &rot) {
-    this->rotVector = rot;
+void Model::setRotation(const DirectX::XMVECTOR &rot) {
+    rotVector = rot;
     XMStoreFloat3(&this->rot, rot);
     UpdateWorldMatrix();
 }
 
-void Model::setRotation(const XMFLOAT3 &rot) {
+void Model::setRotation(const DirectX::XMFLOAT3 &rot) {
     this->rot = rot;
-    rotVector = XMLoadFloat3(&this->rot);
+    rotVector = XMLoadFloat3(&rot);
     UpdateWorldMatrix();
 }
 
 void Model::setRotation(float x, float y, float z) {
-    rot = XMFLOAT3(x, y, z);
-    rotVector = XMLoadFloat3(&this->rot);
+    rot = DirectX::XMFLOAT3(x, y, z);
+    rotVector = XMLoadFloat3(&rot);
     UpdateWorldMatrix();
 }
 
-void Model::adjustRotation(const XMVECTOR &rot) {
-    this->rotVector += rot;
+void Model::adjustRotation(const DirectX::XMVECTOR &rot) {
+    rotVector = DirectX::XMVectorAdd(rotVector, rot);
     XMStoreFloat3(&this->rot, rotVector);
     UpdateWorldMatrix();
 }
 
-void Model::adjustRotation(const XMFLOAT3 &rot) {
+void Model::adjustRotation(const DirectX::XMFLOAT3 &rot) {
     this->rot.x += rot.x;
     this->rot.y += rot.y;
     this->rot.z += rot.z;
-    rotVector = XMLoadFloat3(&this->rot);
+    rotVector = XMLoadFloat3(&rot);
     UpdateWorldMatrix();
 }
 
@@ -184,11 +184,11 @@ void Model::adjustRotation(float x, float y, float z) {
     this->rot.x += x;
     this->rot.y += y;
     this->rot.z += z;
-    this->rotVector = XMLoadFloat3(&this->rot);
-    this->UpdateWorldMatrix();
+    rotVector = XMLoadFloat3(&rot);
+    UpdateWorldMatrix();
 }
 
-void Model::setLookAtPos(XMFLOAT3 lookAtPos) {
+void Model::setLookAtPos(DirectX::XMFLOAT3 lookAtPos) {
     if (lookAtPos.x == pos.x && lookAtPos.y == pos.y && lookAtPos.z == pos.z)
         return;
 
@@ -207,23 +207,23 @@ void Model::setLookAtPos(XMFLOAT3 lookAtPos) {
         yaw = atan(lookAtPos.x / lookAtPos.z);
     }
     if (lookAtPos.z > 0)
-        yaw += XM_PI;
+        yaw += DirectX::XM_PI;
 
     setRotation(pitch, yaw, 0.0f);
 }
 
-const XMVECTOR &Model::getForwardVector() {
+const DirectX::XMVECTOR &Model::getForwardVector() {
     return vec_forward;
 }
 
-const XMVECTOR &Model::getRightVector() {
+const DirectX::XMVECTOR &Model::getRightVector() {
     return vec_right;
 }
 
-const XMVECTOR &Model::getBackwardVector() {
+const DirectX::XMVECTOR &Model::getBackwardVector() {
     return vec_backward;
 }
 
-const XMVECTOR &Model::getLeftVector() {
+const DirectX::XMVECTOR &Model::getLeftVector() {
     return vec_left;
 }
