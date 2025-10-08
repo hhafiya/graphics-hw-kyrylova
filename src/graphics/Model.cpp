@@ -1,10 +1,11 @@
 #include "Model.h"
 
 bool Model::Initialize(ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext, ID3D11ShaderResourceView * m_texture,
-                       ConstantBuffer<CB_VS_vertexshader> &m_constantBuffer) {
+                       ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader, ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
     device = m_device;
     deviceContext = m_deviceContext;
-    constantBuffer = &m_constantBuffer;
+    cb_vs_vertexshader = &cb_vs_vershader;
+    cb_ps_pixelshader = &cb_ps_pixshader;
     texture = m_texture;
 
     try {
@@ -52,12 +53,17 @@ bool Model::Initialize(ID3D11Device *m_device, ID3D11DeviceContext *m_deviceCont
     return true;
 }
 
-void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix) {
-    constantBuffer->data.matr = worldMatrix * viewProjectionMatrix;
-    constantBuffer->data.matr = XMMatrixTranspose(constantBuffer->data.matr);
-    constantBuffer->ApplyChanges();
-    deviceContext->VSSetConstantBuffers(0, 1, constantBuffer->GetAddressOf());
+void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix, ID3D11RasterizerState* rsState) {
+    cb_vs_vertexshader->data.matr = worldMatrix * viewProjectionMatrix;
+    cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
+    cb_vs_vertexshader->ApplyChanges();
+    deviceContext->VSSetConstantBuffers(0, 1, cb_vs_vertexshader->GetAddressOf());
+    deviceContext->PSSetConstantBuffers(0, 1, cb_ps_pixelshader->GetAddressOf());
 
+    cb_ps_pixelshader->data.alpha = 0.8f;
+    cb_ps_pixelshader->ApplyChanges();
+
+    deviceContext->RSSetState(rsState);
     deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
     deviceContext->PSSetShaderResources(0, 1, &texture); //Set Texture
     UINT offset = 0;
@@ -70,8 +76,8 @@ void Model::UpdateWorldMatrix() {
                             pos.x, pos.y, pos.z);
     DirectX::XMMATRIX vecRotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
     vec_forward = XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, vecRotationMatrix);
-    vec_backward = XMVector3TransformCoord(DEFAULT_BACKWARD_VECTOR, vecRotationMatrix);
-    vec_left = XMVector3TransformCoord(DEFAULT_LEFT_VECTOR, vecRotationMatrix);
+    vec_backward = DirectX::XMVectorNegate(vec_forward);
+    vec_left = DirectX::XMVectorNegate(vec_right);
     vec_right = XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, vecRotationMatrix);
 }
 

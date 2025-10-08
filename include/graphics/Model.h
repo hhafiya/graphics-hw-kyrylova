@@ -10,11 +10,9 @@
 class Model {
 public:
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext, ID3D11ShaderResourceView * texture,
-                    ConstantBuffer<CB_VS_vertexshader> &constantBuffer);
+                    ConstantBuffer<CB_VS_vertexshader> &cb_vs_vertexshader, ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixelshader);
 
-    void Draw(const DirectX::XMMATRIX &viewProjectionMatrix);
-
-    void DrawWithLoop(const DirectX::XMMATRIX &viewProj, VertexShader& vs, PixelShader& ps1, PixelShader& ps2);
+    void Draw(const DirectX::XMMATRIX &viewProjectionMatrix, ID3D11RasterizerState* rsState);
 
     const DirectX::XMVECTOR &getPositionVector() const;
 
@@ -63,7 +61,8 @@ private:
 
     ID3D11Device *device = nullptr;
     ID3D11DeviceContext *deviceContext = nullptr;
-    ConstantBuffer<CB_VS_vertexshader> *constantBuffer = nullptr;
+    ConstantBuffer<CB_VS_vertexshader> *cb_vs_vertexshader = nullptr;
+    ConstantBuffer<CB_PS_pixelshader> *cb_ps_pixelshader = nullptr;
     ID3D11ShaderResourceView * texture = nullptr;
 
     VertexBuffer<Vertex> vertexBuffer;
@@ -77,13 +76,12 @@ private:
 
     const DirectX::XMVECTOR DEFAULT_FORWARD_VECTOR = DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
     const DirectX::XMVECTOR DEFAULT_UP_VECTOR = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-    const DirectX::XMVECTOR DEFAULT_BACKWARD_VECTOR = DirectX::XMVectorSet(0.0f, 0.0f, -1.0f, 0.0f);
-    const DirectX::XMVECTOR DEFAULT_LEFT_VECTOR = DirectX::XMVectorSet(-1.0f, 0.0f, 0.0f, 0.0f);
     const DirectX::XMVECTOR DEFAULT_RIGHT_VECTOR = DirectX::XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
 
-    DirectX::XMVECTOR vec_forward;
-    DirectX::XMVECTOR vec_left;
-    DirectX::XMVECTOR vec_right;
+    DirectX::XMVECTOR vec_forward = DEFAULT_FORWARD_VECTOR;
+    DirectX::XMVECTOR vec_right = DEFAULT_RIGHT_VECTOR;
+    DirectX::XMVECTOR vec_up = DEFAULT_UP_VECTOR;
     DirectX::XMVECTOR vec_backward;
+    DirectX::XMVECTOR vec_left;
 };
 #endif //MODEL_H

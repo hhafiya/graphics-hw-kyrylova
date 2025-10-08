@@ -28,10 +28,12 @@ void Graphics::Render() {
 
     deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
-    deviceContext->RSSetState(rasterizerState.Get());
+
+    deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
 
     deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
-    model.Draw(camera.getViewMatrix() * camera.getProjectionMatrix());
+    model.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
+    model.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
     swapChain->Present(1, 0);
 }
 
@@ -126,9 +128,33 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 
 
         CD3D11_RASTERIZER_DESC rasterizerDesc(D3D11_DEFAULT);
-        rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_NONE;
+        rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_BACK;
+        rasterizerDesc.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
         hr = device->CreateRasterizerState(&rasterizerDesc, rasterizerState.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create rasterizer state.");
+
+        CD3D11_RASTERIZER_DESC rasterizerDescFront(D3D11_DEFAULT);
+        rasterizerDescFront.CullMode = D3D11_CULL_MODE::D3D11_CULL_FRONT;
+        rasterizerDescFront.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
+        hr = device->CreateRasterizerState(&rasterizerDescFront, rasterizerStateFront.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create rasterizer state.");
+
+        //Create blendState
+        D3D11_BLEND_DESC blendDesc;
+        ZeroMemory(&blendDesc, sizeof(blendDesc));
+        D3D11_RENDER_TARGET_BLEND_DESC rtbd;
+        ZeroMemory(&rtbd, sizeof(rtbd));
+        rtbd.BlendEnable = true;
+        rtbd.SrcBlend = D3D11_BLEND::D3D11_BLEND_SRC_ALPHA;
+        rtbd.DestBlend = D3D11_BLEND::D3D11_BLEND_INV_SRC_ALPHA;
+        rtbd.BlendOp = D3D11_BLEND_OP::D3D11_BLEND_OP_ADD;
+        rtbd.SrcBlendAlpha = D3D11_BLEND::D3D11_BLEND_ONE;
+        rtbd.DestBlendAlpha = D3D11_BLEND::D3D11_BLEND_ZERO;
+        rtbd.BlendOpAlpha = D3D11_BLEND_OP::D3D11_BLEND_OP_ADD;
+        rtbd.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE::D3D11_COLOR_WRITE_ENABLE_ALL;
+        blendDesc.RenderTarget[0] = rtbd;
+        hr = device->CreateBlendState(&blendDesc, blendState.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create blend state.");
 
         D3D11_SAMPLER_DESC sampDesc;
         ZeroMemory(&sampDesc, sizeof(sampDesc));
@@ -179,10 +205,13 @@ bool Graphics::InitializeScene() {
         HRESULT hr = DirectX::CreateWICTextureFromFile(device.Get(), L"..\\data\\textures\\download.jpg", nullptr, myTexture.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create wic texture from file.");
 
-        hr = constantBuffer.Initialize(device.Get(), deviceContext.Get());
+        hr = cb_vs_vertexshader.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!model.Initialize(device.Get(), deviceContext.Get(), myTexture.Get(), constantBuffer))
+        hr = cb_ps_pixelshader.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
+
+        if (!model.Initialize(device.Get(), deviceContext.Get(), myTexture.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
         camera.setPosition(0.0f, 0.0f, -2.0f);
