@@ -37,9 +37,9 @@ const DirectX::XMFLOAT3 &Camera::getRotationFloat3() const {
     return rot;
 }
 
-void Camera::setPosition(const DirectX::XMVECTOR &pos) {
-    XMStoreFloat3(&this->pos, pos);
-    posVector = pos;
+void Camera::setPosition(const DirectX::XMVECTOR& m_pos) {
+    XMStoreFloat3(&pos, m_pos);
+    posVector = m_pos;
     UpdateViewMatrix();
 }
 
@@ -49,9 +49,9 @@ void Camera::setPosition(float x, float y, float z) {
     UpdateViewMatrix();
 }
 
-void Camera::adjustPosition(const DirectX::XMVECTOR &pos) {
-    posVector = DirectX::XMVectorAdd(posVector, pos);
-    XMStoreFloat3(&this->pos, posVector);
+void Camera::adjustPosition(const DirectX::XMVECTOR& delta) {
+    posVector = DirectX::XMVectorAdd(posVector, delta);
+    XMStoreFloat3(&pos, posVector);
     UpdateViewMatrix();
 }
 
@@ -63,9 +63,9 @@ void Camera::adjustPosition(float x, float y, float z) {
     UpdateViewMatrix();
 }
 
-void Camera::setRotation(const DirectX::XMVECTOR &rot) {
-    rotVector = rot;
-    XMStoreFloat3(&this->rot, rot);
+void Camera::setRotation(const DirectX::XMVECTOR& m_rot) {
+    rotVector = m_rot;
+    XMStoreFloat3(&rot, m_rot);
     UpdateViewMatrix();
 }
 
@@ -75,21 +75,18 @@ void Camera::setRotation(float x, float y, float z) {
     UpdateViewMatrix();
 }
 
-void Camera::adjustRotation(const DirectX::XMVECTOR &rot) {
-    rotVector = DirectX::XMVectorAdd(rotVector, rot);
-
+void Camera::adjustRotation(const DirectX::XMVECTOR& deltaRot) {
+    rotVector = DirectX::XMVectorAdd(rotVector, deltaRot);
     constexpr float kEps = 0.001f;
     constexpr float kMaxPitch = DirectX::XM_PIDIV2 - kEps;
-
     float pitch = DirectX::XMVectorGetX(rotVector);
     pitch = pitch > kMaxPitch ? kMaxPitch : pitch;
     pitch = pitch < -kMaxPitch ? -kMaxPitch : pitch;
-
     rotVector = DirectX::XMVectorSetX(rotVector, pitch);
-
-    DirectX::XMStoreFloat3(&this->rot, rotVector);
+    DirectX::XMStoreFloat3(&rot, rotVector);
     UpdateViewMatrix();
 }
+
 
 void Camera::adjustRotation(float x, float y, float z) {
     rot.x += x;

@@ -3,8 +3,9 @@
 std::vector<AdapterData> AdapterReader::adapters;
 
 std::vector<AdapterData> AdapterReader::GetAdapters() {
-    if (adapters.size() > 0)
+    if (!adapters.empty()) {
         return adapters;
+    }
 
     Microsoft::WRL::ComPtr<IDXGIFactory> pFactory;
 
@@ -23,8 +24,8 @@ std::vector<AdapterData> AdapterReader::GetAdapters() {
     return adapters;
 }
 
-AdapterData::AdapterData(IDXGIAdapter *pAdapter) {
-    this->pAdapter = pAdapter;
+AdapterData::AdapterData(IDXGIAdapter *m_pAdapter) {
+    pAdapter = m_pAdapter;
     HRESULT hr = pAdapter->GetDesc(&desc);
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to Get Description for IDXGIAdapter.");

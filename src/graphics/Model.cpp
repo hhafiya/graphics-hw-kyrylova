@@ -1,10 +1,10 @@
 #include "Model.h"
 
-bool Model::Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
-                       ConstantBuffer<CB_VS_vertexshader> &constantBuffer) {
-    this->device = device;
-    this->deviceContext = deviceContext;
-    this->constantBuffer = &constantBuffer;
+bool Model::Initialize(ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
+                       ConstantBuffer<CB_VS_vertexshader> &m_constantBuffer) {
+    device = m_device;
+    deviceContext = m_deviceContext;
+    constantBuffer = &m_constantBuffer;
 
     try {
         Vertex v[] =
@@ -108,15 +108,15 @@ const DirectX::XMFLOAT3 &Model::getRotationFloat3() const {
     return rot;
 }
 
-void Model::setPosition(const DirectX::XMVECTOR &pos) {
-    XMStoreFloat3(&this->pos, pos);
-    posVector = pos;
+void Model::setPosition(const DirectX::XMVECTOR& m_pos) {
+    XMStoreFloat3(&pos, m_pos);
+    posVector = m_pos;
     UpdateWorldMatrix();
 }
 
-void Model::setPosition(const DirectX::XMFLOAT3 &pos) {
-    this->pos = pos;
-    posVector = XMLoadFloat3(&pos);
+void Model::setPosition(const DirectX::XMFLOAT3& m_pos) {
+    pos = m_pos;
+    posVector = XMLoadFloat3(&m_pos);
     UpdateWorldMatrix();
 }
 
@@ -126,16 +126,16 @@ void Model::setPosition(float x, float y, float z) {
     UpdateWorldMatrix();
 }
 
-void Model::adjustPosition(const DirectX::XMVECTOR &pos) {
-    posVector = DirectX::XMVectorAdd(posVector, pos);
-    XMStoreFloat3(&this->pos, posVector);
+void Model::adjustPosition(const DirectX::XMVECTOR& m_pos) {
+    posVector = DirectX::XMVectorAdd(posVector, m_pos);
+    XMStoreFloat3(&pos, posVector);
     UpdateWorldMatrix();
 }
 
-void Model::adjustPosition(const DirectX::XMFLOAT3 &pos) {
-    this->pos.x += pos.y;
-    this->pos.y += pos.y;
-    this->pos.z += pos.z;
+void Model::adjustPosition(const DirectX::XMFLOAT3& m_pos) {
+    pos.x += m_pos.x;
+    pos.y += m_pos.y;
+    pos.z += m_pos.z;
     posVector = XMLoadFloat3(&pos);
     UpdateWorldMatrix();
 }
@@ -148,14 +148,14 @@ void Model::adjustPosition(float x, float y, float z) {
     UpdateWorldMatrix();
 }
 
-void Model::setRotation(const DirectX::XMVECTOR &rot) {
-    rotVector = rot;
-    XMStoreFloat3(&this->rot, rot);
+void Model::setRotation(const DirectX::XMVECTOR& m_rot) {
+    rotVector = m_rot;
+    XMStoreFloat3(&rot, m_rot);
     UpdateWorldMatrix();
 }
 
-void Model::setRotation(const DirectX::XMFLOAT3 &rot) {
-    this->rot = rot;
+void Model::setRotation(const DirectX::XMFLOAT3& m_rot) {
+    rot = m_rot;
     rotVector = XMLoadFloat3(&rot);
     UpdateWorldMatrix();
 }
@@ -166,24 +166,24 @@ void Model::setRotation(float x, float y, float z) {
     UpdateWorldMatrix();
 }
 
-void Model::adjustRotation(const DirectX::XMVECTOR &rot) {
-    rotVector = DirectX::XMVectorAdd(rotVector, rot);
-    XMStoreFloat3(&this->rot, rotVector);
+void Model::adjustRotation(const DirectX::XMVECTOR& m_rot) {
+    rotVector = DirectX::XMVectorAdd(rotVector, m_rot);
+    XMStoreFloat3(&rot, rotVector);
     UpdateWorldMatrix();
 }
 
-void Model::adjustRotation(const DirectX::XMFLOAT3 &rot) {
-    this->rot.x += rot.x;
-    this->rot.y += rot.y;
-    this->rot.z += rot.z;
+void Model::adjustRotation(const DirectX::XMFLOAT3& m_rot) {
+    rot.x += m_rot.x;
+    rot.y += m_rot.y;
+    rot.z += m_rot.z;
     rotVector = XMLoadFloat3(&rot);
     UpdateWorldMatrix();
 }
 
 void Model::adjustRotation(float x, float y, float z) {
-    this->rot.x += x;
-    this->rot.y += y;
-    this->rot.z += z;
+    rot.x += x;
+    rot.y += y;
+    rot.z += z;
     rotVector = XMLoadFloat3(&rot);
     UpdateWorldMatrix();
 }

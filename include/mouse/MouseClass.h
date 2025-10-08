@@ -26,15 +26,15 @@ public:
 
     void OnMouseMoveRaw(int x, int y);
 
-    bool IsLeftDown();
+    bool IsLeftDown() const;
 
-    bool IsMiddleDown();
+    bool IsMiddleDown() const;
 
-    bool IsRightDown();
+    bool IsRightDown() const;
 
-    int GetPosX();
+    int GetPosX() const;
 
-    int GetPosY();
+    int GetPosY() const;
 
     MousePoint GetPos();
 

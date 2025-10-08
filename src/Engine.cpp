@@ -5,12 +5,15 @@ bool Engine::Initialize(HINSTANCE hInstance,
                         std::string window_class,
                         int width, int height) {
     timer.Start();
-    if (!this->render_window.Initialize(hInstance,
+    if (!render_window.Initialize(hInstance,
                                         window_title,
                                         window_class,
                                         width, height)) {
         return false;
     };
+
+    render_window.SetInputDevices(&keyboard, &mouse);
+
     HWND hwnd = render_window.GetHWND();
     if (!gfx.Initialize(hwnd, width, height)) {
         return false;
@@ -19,13 +22,12 @@ bool Engine::Initialize(HINSTANCE hInstance,
 }
 
 bool Engine::ProcessMessages() {
-    return this->render_window.ProcessMessages();
+    return render_window.ProcessMessages();
 }
 
 void Engine::Render() {
     gfx.Render();
 }
-
 
 void Engine::Update() {
     float dt = timer.GetMilisecondsElapsed();

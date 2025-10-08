@@ -1,4 +1,4 @@
-## Homework 1
+## Homework 2
 
 ### Author: Iryna Kyrylova
 #### API: DirectX11
