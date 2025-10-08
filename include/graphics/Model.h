@@ -9,7 +9,7 @@
 
 class Model {
 public:
-    bool Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
+    bool Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext, ID3D11ShaderResourceView * texture,
                     ConstantBuffer<CB_VS_vertexshader> &constantBuffer);
 
     void Draw(const DirectX::XMMATRIX &viewProjectionMatrix);
@@ -64,6 +64,7 @@ private:
     ID3D11Device *device = nullptr;
     ID3D11DeviceContext *deviceContext = nullptr;
     ConstantBuffer<CB_VS_vertexshader> *constantBuffer = nullptr;
+    ID3D11ShaderResourceView * texture = nullptr;
 
     VertexBuffer<Vertex> vertexBuffer;
     IndexBuffer indexBuffer;

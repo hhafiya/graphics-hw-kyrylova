@@ -5,6 +5,7 @@
 #include "AdapterReader.h"
 #include "Camera.h"
 #include "Model.h"
+#include "WICTextureLoader.h"
 
 class Graphics {
 public:
@@ -29,8 +30,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTargetView;
 
     VertexShader vertexShader;
-    PixelShader pixelShader1;
-    PixelShader pixelShader2;
+    PixelShader pixelShader;
 
     ConstantBuffer<CB_VS_vertexshader> constantBuffer;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
@@ -38,6 +38,9 @@ private:
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> depthStencilBuffer;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthStencilState;
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> myTexture;
+
 
     int windowWidth = 0;
     int windowHeight = 0;

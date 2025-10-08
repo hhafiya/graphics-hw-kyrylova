@@ -14,8 +14,7 @@ private:
     UINT bufferSize = 0;
 
 public:
-    IndexBuffer() {
-    }
+    IndexBuffer() = default;
 
     ID3D11Buffer *Get() const {
         return buffer.Get();

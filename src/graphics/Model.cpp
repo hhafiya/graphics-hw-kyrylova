@@ -1,22 +1,23 @@
 #include "Model.h"
 
-bool Model::Initialize(ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
+bool Model::Initialize(ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext, ID3D11ShaderResourceView * m_texture,
                        ConstantBuffer<CB_VS_vertexshader> &m_constantBuffer) {
     device = m_device;
     deviceContext = m_deviceContext;
     constantBuffer = &m_constantBuffer;
+    texture = m_texture;
 
     try {
         Vertex v[] =
         {
-            Vertex(-0.5f, -0.5f, -0.5f, 0.0f, 0.1f, 0.6f), //FRONT Bottom Left[0]
-            Vertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.1f, 0.0f), //FRONT Top Left[1]
-            Vertex(0.5f, 0.5f, -0.5f, 1.0f, 0.1f, 0.0f), //FRONT Top Right[2]
-            Vertex(0.5f, -0.5f, -0.5f, 1.0f, 0.1f, 0.6f), //FRONT Bottom Right[3]
-            Vertex(-0.5f, -0.5f, 0.5f, 0.0f, 0.1f, 1.0f), //BACK Bottom Left[4]
-            Vertex(-0.5f, 0.5f, 0.5f, 0.0f, 0.1f, 0.6f), //BACK Top Left[5]
-            Vertex(0.5f, 0.5f, 0.5f, 1.0f, 0.1f, 0.0f), //BACK Top Right[6]
-            Vertex(0.5f, -0.5f, 0.5f, 1.0f, 0.1f, 0.6f), //BACK Bottom Right[7]
+            Vertex(-0.5f, -0.5f, -0.5f, 0.0f, 1.0f), //FRONT Bottom Left[0]
+            Vertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f), //FRONT Top Left[1]
+            Vertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f), //FRONT Top Right[2]
+            Vertex(0.5f, -0.5f, -0.5f, 1.0f, 1.0f), //FRONT Bottom Right[3]
+            Vertex(-0.5f, -0.5f, 0.5f, 1.0f, 1.0f), //BACK Bottom Left[4]
+            Vertex(-0.5f, 0.5f, 0.5f, 1.0f, 0.0f), //BACK Top Left[5]
+            Vertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f), //BACK Top Right[6]
+            Vertex(0.5f, -0.5f, 0.5f, 0.0f, 1.0f), //BACK Bottom Right[7]
         };
 
         HRESULT hr = vertexBuffer.Initialize(device, v, ARRAYSIZE(v));
@@ -58,28 +59,10 @@ void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix) {
     deviceContext->VSSetConstantBuffers(0, 1, constantBuffer->GetAddressOf());
 
     deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
+    deviceContext->PSSetShaderResources(0, 1, &texture); //Set Texture
     UINT offset = 0;
     deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
     deviceContext->DrawIndexed(indexBuffer.BufferSize(), 0, 0);
-}
-
-void Model::DrawWithLoop(const DirectX::XMMATRIX &viewProj, VertexShader& vs, PixelShader& ps1, PixelShader& ps2)
-{
-    constantBuffer->data.matr = XMMatrixTranspose(worldMatrix * viewProj);
-    constantBuffer->ApplyChanges();
-    deviceContext->VSSetConstantBuffers(0, 1, constantBuffer->GetAddressOf());
-    UINT offset = 0;
-    deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
-    deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-
-    for (UINT i = 0; i < 12; i++)
-    {
-        if (i % 2 == 0)
-            deviceContext->PSSetShader(ps1.GetShader(), nullptr, 0);
-        else
-            deviceContext->PSSetShader(ps2.GetShader(), nullptr, 0);
-        deviceContext->DrawIndexed(3, i*3, 0);
-    }
 }
 
 void Model::UpdateWorldMatrix() {

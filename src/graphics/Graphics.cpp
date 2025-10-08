@@ -26,14 +26,12 @@ void Graphics::Render() {
     deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     deviceContext->OMSetDepthStencilState(depthStencilState.Get(), 0);
 
+    deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
     deviceContext->RSSetState(rasterizerState.Get());
-    model.DrawWithLoop(
-        camera.getViewMatrix() * camera.getProjectionMatrix(),
-        vertexShader,
-        pixelShader1,
-        pixelShader2
-    );
+
+    deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
+    model.Draw(camera.getViewMatrix() * camera.getProjectionMatrix());
     swapChain->Present(1, 0);
 }
 
@@ -84,10 +82,8 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 
         Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
         hr = swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(backBuffer.GetAddressOf()));
-        if (FAILED(hr)) {
-            ErrorLogger::Log("GetBuffer failed.");
-            return false;
-        }
+        COM_ERROR_IF_FAILED(hr, "GetBuffer failed.");
+
 
         hr = device->CreateRenderTargetView(backBuffer.Get(), nullptr, renderTargetView.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create render target view.");
@@ -134,6 +130,19 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         hr = device->CreateRasterizerState(&rasterizerDesc, rasterizerState.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create rasterizer state.");
 
+        D3D11_SAMPLER_DESC sampDesc;
+        ZeroMemory(&sampDesc, sizeof(sampDesc));
+        sampDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+        sampDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+        sampDesc.MinLOD = 0;
+        sampDesc.MaxLOD = D3D11_FLOAT32_MAX;
+        hr = device->CreateSamplerState(&sampDesc, samplerState.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create sampler state.");
+
+
     } catch (COMException &e) {
         ErrorLogger::Log(e);
         return false;
@@ -149,7 +158,7 @@ bool Graphics::InitializeShaders() {
             D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
         },
         {
-            "COLOR", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+            "TEXCOORD", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
             D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
         },
     };
@@ -159,20 +168,21 @@ bool Graphics::InitializeShaders() {
     if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, numElements))
         return false;
 
-    if (!pixelShader1.Initialize(device, L"shaders/shader_ps1.cso"))
-        return false;
-    if (!pixelShader2.Initialize(device, L"shaders/shader_ps2.cso"))
+    if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
         return false;
     return true;
 }
 
 bool Graphics::InitializeScene() {
     try {
-        HRESULT hr = constantBuffer.Initialize(device.Get(), deviceContext.Get());
 
+        HRESULT hr = DirectX::CreateWICTextureFromFile(device.Get(), L"..\\data\\textures\\download.jpg", nullptr, myTexture.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create wic texture from file.");
+
+        hr = constantBuffer.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!model.Initialize(device.Get(), deviceContext.Get(), constantBuffer))
+        if (!model.Initialize(device.Get(), deviceContext.Get(), myTexture.Get(), constantBuffer))
             return false;
 
         camera.setPosition(0.0f, 0.0f, -2.0f);

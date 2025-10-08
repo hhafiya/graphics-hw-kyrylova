@@ -60,7 +60,7 @@ public:
         ZeroMemory(&vertexBufferData, sizeof(vertexBufferData));
         vertexBufferData.pSysMem = data;
 
-        HRESULT hr = device->CreateBuffer(&vertexBufferDesc, &vertexBufferData, this->buffer.GetAddressOf());
+        HRESULT hr = device->CreateBuffer(&vertexBufferDesc, &vertexBufferData, buffer.GetAddressOf());
         return hr;
     }
 };
