@@ -4,24 +4,19 @@
 #include "Shaders.h"
 #include "AdapterReader.h"
 #include "Camera.h"
-#include "Model.h"
-#include "WICTextureLoader.h"
+#include "GameObject.h"
 
 class Graphics {
 public:
     bool Initialize(HWND hWnd, int width, int height);
-
     void Render();
 
     Camera camera;
-
-    Model model;
+    GameObject gameObject;
 
 private:
     bool InitializeDirectX(HWND hWnd);
-
     bool InitializeShaders();
-
     bool InitializeScene();
 
     Microsoft::WRL::ComPtr<ID3D11Device> device;

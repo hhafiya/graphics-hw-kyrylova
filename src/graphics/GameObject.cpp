@@ -1,0 +1,49 @@
+#include "GameObject.h"
+#include "WICTextureLoader.h"
+
+bool GameObject::Initialize(const std::string& filePath,
+                            ID3D11Device* device, ID3D11DeviceContext* deviceContext,
+                            ID3D11ShaderResourceView* texture,
+                            ConstantBuffer<CB_VS_vertexshader>& cb_vs_vertexshader,
+                            ConstantBuffer<CB_PS_pixelshader>& cb_ps_pixelshader) {
+    if (!model.Initialize(filePath, device, deviceContext, texture, cb_vs_vertexshader, cb_ps_pixelshader))
+        return false;
+
+    setPosition(0.0f, 0.0f, 0.0f);
+    setRotation(0.0f, 0.0f, 0.0f);
+    UpdateTransform();
+    return true;
+}
+
+void GameObject::Draw(const DirectX::XMMATRIX& viewProjectionMatrix, ID3D11RasterizerState* rsState) {
+    model.Draw(worldMatrix, viewProjectionMatrix, rsState);
+}
+
+void GameObject::UpdateTransform() {
+    worldMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z)
+                * DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
+
+    DirectX::XMMATRIX rotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
+
+    vec_forward = DirectX::XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, rotationMatrix);
+    vec_right   = DirectX::XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, rotationMatrix);
+    vec_backward = DirectX::XMVectorNegate(vec_forward);
+    vec_left     = DirectX::XMVectorNegate(vec_right);
+}
+
+const DirectX::XMVECTOR &GameObject::getForwardVector() {
+    return vec_forward;
+}
+
+const DirectX::XMVECTOR &GameObject::getRightVector() {
+    return vec_right;
+}
+
+const DirectX::XMVECTOR &GameObject::getBackwardVector() {
+    return vec_backward;
+}
+
+const DirectX::XMVECTOR &GameObject::getLeftVector() {
+    return vec_left;
+}
+

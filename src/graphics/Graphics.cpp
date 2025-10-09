@@ -1,5 +1,5 @@
 #include "Graphics.h"
-#include "Vertex.h"
+#include "WICTextureLoader.h"
 
 bool Graphics::Initialize(HWND hwnd, int width, int height) {
     windowWidth = width;
@@ -32,9 +32,11 @@ void Graphics::Render() {
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
 
     deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
-    model.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
-    model.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-    swapChain->Present(1, 0);
+    {
+        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
+        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    }
+    swapChain->Present(0, 0);
 }
 
 bool Graphics::InitializeDirectX(HWND hwnd) {
@@ -211,7 +213,7 @@ bool Graphics::InitializeScene() {
         hr = cb_ps_pixelshader.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!model.Initialize(device.Get(), deviceContext.Get(), myTexture.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+        if (!gameObject.Initialize("..\\data\\CornellBox\\CornellBox-Sphere.obj", device.Get(), deviceContext.Get(), myTexture.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
         camera.setPosition(0.0f, 0.0f, -2.0f);
@@ -219,6 +221,8 @@ bool Graphics::InitializeScene() {
                                    (static_cast<float>(windowWidth)
                                     / static_cast<float>(windowHeight)),
                                    0.1f, 1000.0f);
+        camera.RefreshCamera();
+
     } catch (COMException &e) {
         ErrorLogger::Log(e);
         return false;

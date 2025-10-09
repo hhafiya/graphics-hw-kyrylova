@@ -49,7 +49,7 @@ void Engine::Update() {
         }
     }
 
-    gfx.model.adjustRotation(0.0f * dt, 0.001f * dt, 0.0f);
+    gfx.gameObject.adjustRotation(0.0f * dt, 0.001f * dt, 0.0f);
 
     const float cameraSpeed = 0.001f;
     if (keyboard.KeyIsPressed('W')) {

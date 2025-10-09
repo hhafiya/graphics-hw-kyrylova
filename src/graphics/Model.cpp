@@ -1,59 +1,114 @@
 #include "Model.h"
+#include "WICTextureLoader.h"
 
-bool Model::Initialize(ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext, ID3D11ShaderResourceView * m_texture,
-                       ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader, ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
+bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
+                       ID3D11ShaderResourceView *m_texture,
+                       ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,
+                       ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
     device = m_device;
     deviceContext = m_deviceContext;
+    texture = m_texture;
     cb_vs_vertexshader = &cb_vs_vershader;
     cb_ps_pixelshader = &cb_ps_pixshader;
-    texture = m_texture;
 
     try {
-        Vertex v[] =
-        {
-            Vertex(-0.5f, -0.5f, -0.5f, 0.0f, 1.0f), //FRONT Bottom Left[0]
-            Vertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f), //FRONT Top Left[1]
-            Vertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f), //FRONT Top Right[2]
-            Vertex(0.5f, -0.5f, -0.5f, 1.0f, 1.0f), //FRONT Bottom Right[3]
-            Vertex(-0.5f, -0.5f, 0.5f, 1.0f, 1.0f), //BACK Bottom Left[4]
-            Vertex(-0.5f, 0.5f, 0.5f, 1.0f, 0.0f), //BACK Top Left[5]
-            Vertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f), //BACK Top Right[6]
-            Vertex(0.5f, -0.5f, 0.5f, 0.0f, 1.0f), //BACK Bottom Right[7]
-        };
+        // Vertex v[] =
+        // {
+        //     Vertex(-0.5f, -0.5f, -0.5f, 0.0f, 1.0f), //FRONT Bottom Left[0]
+        //     Vertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f), //FRONT Top Left[1]
+        //     Vertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f), //FRONT Top Right[2]
+        //     Vertex(0.5f, -0.5f, -0.5f, 1.0f, 1.0f), //FRONT Bottom Right[3]
+        //     Vertex(-0.5f, -0.5f, 0.5f, 1.0f, 1.0f), //BACK Bottom Left[4]
+        //     Vertex(-0.5f, 0.5f, 0.5f, 1.0f, 0.0f), //BACK Top Left[5]
+        //     Vertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f), //BACK Top Right[6]
+        //     Vertex(0.5f, -0.5f, 0.5f, 0.0f, 1.0f), //BACK Bottom Right[7]
+        // };
+        //
+        // HRESULT hr = vertexBuffer.Initialize(device, v, ARRAYSIZE(v));
+        //
+        // COM_ERROR_IF_FAILED(hr, "Failed to initialize vertex buffer.");
+        //
+        // DWORD indices[] = {
+        //     0, 1, 2, //FRONT
+        //     0, 2, 3, //FRONT
+        //     4, 7, 6, //BACK
+        //     4, 6, 5, //BACK
+        //     3, 2, 6, //RIGHT SIDE
+        //     3, 6, 7, //RIGHT SIDE
+        //     4, 5, 1, //LEFT SIDE
+        //     4, 1, 0, //LEFT SIDE
+        //     1, 5, 6, //TOP
+        //     1, 6, 2, //TOP
+        //     0, 3, 7, //BOTTOM
+        //     0, 7, 4, //BOTTOM
+        // };
+        //
+        // hr = indexBuffer.Initialize(device, indices, ARRAYSIZE(indices));
+        // COM_ERROR_IF_FAILED(hr, "Failed to create indices buffer.");
 
-        HRESULT hr = vertexBuffer.Initialize(device, v, ARRAYSIZE(v));
-
-        COM_ERROR_IF_FAILED(hr, "Failed to initialize vertex buffer.");
-
-        DWORD indices[] = {
-            0, 1, 2, //FRONT
-            0, 2, 3, //FRONT
-            4, 7, 6, //BACK
-            4, 6, 5, //BACK
-            3, 2, 6, //RIGHT SIDE
-            3, 6, 7, //RIGHT SIDE
-            4, 5, 1, //LEFT SIDE
-            4, 1, 0, //LEFT SIDE
-            1, 5, 6, //TOP
-            1, 6, 2, //TOP
-            0, 3, 7, //BOTTOM
-            0, 7, 4, //BOTTOM
-        };
-
-        hr = indexBuffer.Initialize(device, indices, ARRAYSIZE(indices));
-        COM_ERROR_IF_FAILED(hr, "Failed to create indices buffer.");
+        if (!LoadModel(filePath)) {
+            return false;
+        }
     } catch (COMException &exception) {
         ErrorLogger::Log(exception);
         return false;
     }
-
-    setPosition(0.0f, 0.0f, 0.0f);
-    setRotation(0.0f, 0.0f, 0.0f);
-    UpdateWorldMatrix();
     return true;
 }
 
-void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix, ID3D11RasterizerState* rsState) {
+void Model::SetTexture(ID3D11ShaderResourceView *m_texture) {
+    texture = m_texture;
+}
+
+bool Model::LoadModel(const std::string filePath) {
+    Assimp::Importer importer;
+    const aiScene *pScene = importer.ReadFile(filePath,
+                                              aiProcess_Triangulate | aiProcess_ConvertToLeftHanded);
+    if (pScene == nullptr)
+        return false;
+
+    ProcessNode(pScene->mRootNode, pScene);
+    return true;
+}
+
+void Model::ProcessNode(aiNode *node, const aiScene *scene) {
+    for (UINT i = 0; i < node->mNumMeshes; i++) {
+        aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
+        meshes.push_back(ProcessMesh(mesh, scene));
+    }
+
+    for (UINT i = 0; i < node->mNumChildren; i++) {
+        ProcessNode(node->mChildren[i], scene);
+    }
+}
+
+Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
+    std::vector<Vertex> vertices;
+    std::vector<DWORD> indices;
+
+    for (UINT i = 0; i < mesh->mNumVertices; i++) {
+        Vertex vertex;
+        vertex.pos.x = mesh->mVertices[i].x;
+        vertex.pos.y = mesh->mVertices[i].y;
+        vertex.pos.z = mesh->mVertices[i].z;
+
+        if (mesh->mTextureCoords[0]) {
+            vertex.texCoord.x = (float) mesh->mTextureCoords[0][i].x;
+            vertex.texCoord.y = (float) mesh->mTextureCoords[0][i].y;
+        }
+        vertices.push_back(vertex);
+    }
+
+    for (UINT i = 0; i < mesh->mNumFaces; i++) {
+        aiFace face = mesh->mFaces[i];
+        for (UINT j = 0; j < face.mNumIndices; j++)
+            indices.push_back(face.mIndices[j]);
+    }
+    return Mesh(device, deviceContext, vertices, indices);
+}
+
+void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
+                 ID3D11RasterizerState *rsState) {
     cb_vs_vertexshader->data.matr = worldMatrix * viewProjectionMatrix;
     cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
     cb_vs_vertexshader->ApplyChanges();
@@ -64,155 +119,13 @@ void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix, ID3D11Rasterizer
     cb_ps_pixelshader->ApplyChanges();
 
     deviceContext->RSSetState(rsState);
-    deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
     deviceContext->PSSetShaderResources(0, 1, &texture); //Set Texture
-    UINT offset = 0;
-    deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
-    deviceContext->DrawIndexed(indexBuffer.BufferSize(), 0, 0);
-}
+    // UINT offset = 0;
+    // deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
+    // deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
+    // deviceContext->DrawIndexed(indexBuffer.BufferSize(), 0, 0);
 
-void Model::UpdateWorldMatrix() {
-    worldMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z) * DirectX::XMMatrixTranslation(
-                            pos.x, pos.y, pos.z);
-    DirectX::XMMATRIX vecRotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
-    vec_forward = XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, vecRotationMatrix);
-    vec_backward = DirectX::XMVectorNegate(vec_forward);
-    vec_left = DirectX::XMVectorNegate(vec_right);
-    vec_right = XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, vecRotationMatrix);
-}
-
-const DirectX::XMVECTOR &Model::getPositionVector() const {
-    return posVector;
-}
-
-const DirectX::XMFLOAT3 &Model::getPositionFloat3() const {
-    return pos;
-}
-
-const DirectX::XMVECTOR &Model::getRotationVector() const {
-    return rotVector;
-}
-
-const DirectX::XMFLOAT3 &Model::getRotationFloat3() const {
-    return rot;
-}
-
-void Model::setPosition(const DirectX::XMVECTOR& m_pos) {
-    XMStoreFloat3(&pos, m_pos);
-    posVector = m_pos;
-    UpdateWorldMatrix();
-}
-
-void Model::setPosition(const DirectX::XMFLOAT3& m_pos) {
-    pos = m_pos;
-    posVector = XMLoadFloat3(&m_pos);
-    UpdateWorldMatrix();
-}
-
-void Model::setPosition(float x, float y, float z) {
-    pos = DirectX::XMFLOAT3(x, y, z);
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustPosition(const DirectX::XMVECTOR& m_pos) {
-    posVector = DirectX::XMVectorAdd(posVector, m_pos);
-    XMStoreFloat3(&pos, posVector);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustPosition(const DirectX::XMFLOAT3& m_pos) {
-    pos.x += m_pos.x;
-    pos.y += m_pos.y;
-    pos.z += m_pos.z;
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustPosition(float x, float y, float z) {
-    pos.x += x;
-    pos.y += y;
-    pos.z += z;
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::setRotation(const DirectX::XMVECTOR& m_rot) {
-    rotVector = m_rot;
-    XMStoreFloat3(&rot, m_rot);
-    UpdateWorldMatrix();
-}
-
-void Model::setRotation(const DirectX::XMFLOAT3& m_rot) {
-    rot = m_rot;
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::setRotation(float x, float y, float z) {
-    rot = DirectX::XMFLOAT3(x, y, z);
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustRotation(const DirectX::XMVECTOR& m_rot) {
-    rotVector = DirectX::XMVectorAdd(rotVector, m_rot);
-    XMStoreFloat3(&rot, rotVector);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustRotation(const DirectX::XMFLOAT3& m_rot) {
-    rot.x += m_rot.x;
-    rot.y += m_rot.y;
-    rot.z += m_rot.z;
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustRotation(float x, float y, float z) {
-    rot.x += x;
-    rot.y += y;
-    rot.z += z;
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::setLookAtPos(DirectX::XMFLOAT3 lookAtPos) {
-    if (lookAtPos.x == pos.x && lookAtPos.y == pos.y && lookAtPos.z == pos.z)
-        return;
-
-    lookAtPos.x = pos.x - lookAtPos.x;
-    lookAtPos.y = pos.y - lookAtPos.y;
-    lookAtPos.z = pos.z - lookAtPos.z;
-
-    float pitch = 0.0f;
-    if (lookAtPos.y != 0.0f) {
-        const float distance = sqrt(lookAtPos.x * lookAtPos.x + lookAtPos.z * lookAtPos.z);
-        pitch = atan(lookAtPos.y / distance);
+    for (int i = 0; i < meshes.size(); i++) {
+        meshes[i].Draw();
     }
-
-    float yaw = 0.0f;
-    if (lookAtPos.x != 0.0f) {
-        yaw = atan(lookAtPos.x / lookAtPos.z);
-    }
-    if (lookAtPos.z > 0)
-        yaw += DirectX::XM_PI;
-
-    setRotation(pitch, yaw, 0.0f);
-}
-
-const DirectX::XMVECTOR &Model::getForwardVector() {
-    return vec_forward;
-}
-
-const DirectX::XMVECTOR &Model::getRightVector() {
-    return vec_right;
-}
-
-const DirectX::XMVECTOR &Model::getBackwardVector() {
-    return vec_backward;
-}
-
-const DirectX::XMVECTOR &Model::getLeftVector() {
-    return vec_left;
 }

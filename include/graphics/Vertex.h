@@ -15,4 +15,5 @@ struct Vertex {
     DirectX::XMFLOAT2 texCoord;
 };
 
+
 #endif // VERTEX_H
