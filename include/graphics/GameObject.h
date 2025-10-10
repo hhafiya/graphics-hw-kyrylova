@@ -18,6 +18,12 @@ public:
     const DirectX::XMVECTOR& getRightVector();
     const DirectX::XMVECTOR& getBackwardVector();
     const DirectX::XMVECTOR& getLeftVector();
+    const DirectX::XMVECTOR& getScaleVector() const;
+    const DirectX::XMFLOAT3& getScaleFloat3() const;
+
+    void setScale(const DirectX::XMVECTOR& m_scale);
+    void setScale(float x, float y, float z);
+    void setUniformScale(float s);
 
 protected:
     void UpdateTransform() override;
@@ -31,6 +37,8 @@ private:
     DirectX::XMVECTOR vec_up = DEFAULT_UP_VECTOR;
     DirectX::XMVECTOR vec_backward;
     DirectX::XMVECTOR vec_left;
+    DirectX::XMFLOAT3 scale;
+    DirectX::XMVECTOR scaleVector;
 };
 
 #endif // GAMEOBJECT_H

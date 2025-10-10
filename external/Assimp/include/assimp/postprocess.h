@@ -151,7 +151,7 @@ enum aiPostProcessSteps
      * optimize the data because of these nasty little vertex colors.
      * Most apps don't even process them, so it's all for nothing. By using
      * this step, unneeded components are excluded as early as possible
-     * thus opening more room for internal optimizations.
+     * thus opening more japanese-bar for internal optimizations.
      */
     aiProcess_RemoveComponent = 0x10,
 

@@ -13,6 +13,10 @@ public:
 
     Camera camera;
     GameObject gameObject;
+    std::vector<DirectX::XMMATRIX> cubes;
+    GameObject cube;
+    GameObject ground;
+    GameObject bloom;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -39,7 +43,6 @@ private:
     Microsoft::WRL::ComPtr<ID3D11Texture2D> depthStencilBuffer;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthStencilState;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> myTexture;
 
 
     int windowWidth = 0;

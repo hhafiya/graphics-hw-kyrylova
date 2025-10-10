@@ -10,40 +10,6 @@ bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D1
     cb_ps_pixelshader = &cb_ps_pixshader;
 
     try {
-        // Vertex v[] =
-        // {
-        //     Vertex(-0.5f, -0.5f, -0.5f, 0.0f, 1.0f), //FRONT Bottom Left[0]
-        //     Vertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.0f), //FRONT Top Left[1]
-        //     Vertex(0.5f, 0.5f, -0.5f, 1.0f, 0.0f), //FRONT Top Right[2]
-        //     Vertex(0.5f, -0.5f, -0.5f, 1.0f, 1.0f), //FRONT Bottom Right[3]
-        //     Vertex(-0.5f, -0.5f, 0.5f, 1.0f, 1.0f), //BACK Bottom Left[4]
-        //     Vertex(-0.5f, 0.5f, 0.5f, 1.0f, 0.0f), //BACK Top Left[5]
-        //     Vertex(0.5f, 0.5f, 0.5f, 0.0f, 0.0f), //BACK Top Right[6]
-        //     Vertex(0.5f, -0.5f, 0.5f, 0.0f, 1.0f), //BACK Bottom Right[7]
-        // };
-        //
-        // HRESULT hr = vertexBuffer.Initialize(device, v, ARRAYSIZE(v));
-        //
-        // COM_ERROR_IF_FAILED(hr, "Failed to initialize vertex buffer.");
-        //
-        // DWORD indices[] = {
-        //     0, 1, 2, //FRONT
-        //     0, 2, 3, //FRONT
-        //     4, 7, 6, //BACK
-        //     4, 6, 5, //BACK
-        //     3, 2, 6, //RIGHT SIDE
-        //     3, 6, 7, //RIGHT SIDE
-        //     4, 5, 1, //LEFT SIDE
-        //     4, 1, 0, //LEFT SIDE
-        //     1, 5, 6, //TOP
-        //     1, 6, 2, //TOP
-        //     0, 3, 7, //BOTTOM
-        //     0, 7, 4, //BOTTOM
-        // };
-        //
-        // hr = indexBuffer.Initialize(device, indices, ARRAYSIZE(indices));
-        // COM_ERROR_IF_FAILED(hr, "Failed to create indices buffer.");
-
         if (!LoadModel(filePath)) {
             return false;
         }
@@ -118,10 +84,6 @@ void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &
     cb_ps_pixelshader->ApplyChanges();
 
     deviceContext->RSSetState(rsState);
-    // UINT offset = 0;
-    // deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
-    // deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
-    // deviceContext->DrawIndexed(indexBuffer.BufferSize(), 0, 0);
 
     for (int i = 0; i < meshes.size(); i++) {
         meshes[i].Draw();
@@ -174,10 +136,10 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
                 pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, aiColor);
                 if (aiColor.IsBlack())
                 {
-                    materialTextures.push_back(Texture(device, Colors::UnloadedTextureColor, textureType));
+                    materialTextures.emplace_back(Texture(device, Colors::UnloadedTextureColor, textureType));
                     return materialTextures;
                 }
-                materialTextures.push_back(Texture(device,
+                materialTextures.emplace_back(Texture(device,
                                                    Color(aiColor.r * 255, aiColor.g * 255, aiColor.b * 255),
                                                    textureType));
                 return materialTextures;
@@ -198,8 +160,8 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
         }
 
     }
-    if (materialTextures.size() == 0) {
-        materialTextures.push_back(Texture(device, Colors::UnhandledTextureColor,
+    if (materialTextures.empty()) {
+        materialTextures.emplace_back(Texture(device, Colors::UnhandledTextureColor,
                                            aiTextureType::aiTextureType_DIFFUSE));
     }
     return materialTextures;

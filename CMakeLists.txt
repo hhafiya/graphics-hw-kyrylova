@@ -17,7 +17,8 @@ add_library(assimp::assimp SHARED IMPORTED
         include/graphics/GameObject.h
         include/graphics/Transformable.h
         include/graphics/Color.h
-        include/graphics/Texture.h)
+        include/graphics/Texture.h
+)
 
 set_target_properties(assimp::assimp PROPERTIES
         IMPORTED_IMPLIB "${ASSIMP_ROOT}/lib/x64/assimp-vc143-mt.lib"

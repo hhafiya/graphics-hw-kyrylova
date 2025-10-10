@@ -30,8 +30,5 @@ private:
     ConstantBuffer<CB_VS_vertexshader> *cb_vs_vertexshader = nullptr;
     ConstantBuffer<CB_PS_pixelshader> *cb_ps_pixelshader = nullptr;
     std::string directory = "";
-
-    // VertexBuffer<Vertex> vertexBuffer;
-    // IndexBuffer indexBuffer;
 };
 #endif //MODEL_H
