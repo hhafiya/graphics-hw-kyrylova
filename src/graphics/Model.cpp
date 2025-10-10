@@ -2,12 +2,10 @@
 #include "WICTextureLoader.h"
 
 bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
-                       ID3D11ShaderResourceView *m_texture,
                        ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,
                        ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
     device = m_device;
     deviceContext = m_deviceContext;
-    texture = m_texture;
     cb_vs_vertexshader = &cb_vs_vershader;
     cb_ps_pixelshader = &cb_ps_pixshader;
 
@@ -56,11 +54,8 @@ bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D1
     return true;
 }
 
-void Model::SetTexture(ID3D11ShaderResourceView *m_texture) {
-    texture = m_texture;
-}
-
 bool Model::LoadModel(const std::string filePath) {
+    directory = StringHelper::GetDirectoryFromPath(filePath);
     Assimp::Importer importer;
     const aiScene *pScene = importer.ReadFile(filePath,
                                               aiProcess_Triangulate | aiProcess_ConvertToLeftHanded);
@@ -104,7 +99,11 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
         for (UINT j = 0; j < face.mNumIndices; j++)
             indices.push_back(face.mIndices[j]);
     }
-    return Mesh(device, deviceContext, vertices, indices);
+    std::vector<Texture> textures;
+    aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+    std::vector<Texture> diffuseTextures = LoadMaterialTextures(material, aiTextureType::aiTextureType_DIFFUSE, scene);
+    textures.insert(textures.end(), diffuseTextures.begin(), diffuseTextures.end());
+    return Mesh(device, deviceContext, vertices, indices, textures);
 }
 
 void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
@@ -115,11 +114,10 @@ void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &
     deviceContext->VSSetConstantBuffers(0, 1, cb_vs_vertexshader->GetAddressOf());
     deviceContext->PSSetConstantBuffers(0, 1, cb_ps_pixelshader->GetAddressOf());
 
-    cb_ps_pixelshader->data.alpha = 0.8f;
+    cb_ps_pixelshader->data.alpha = 1.0f;
     cb_ps_pixelshader->ApplyChanges();
 
     deviceContext->RSSetState(rsState);
-    deviceContext->PSSetShaderResources(0, 1, &texture); //Set Texture
     // UINT offset = 0;
     // deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
     // deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
@@ -129,3 +127,82 @@ void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &
         meshes[i].Draw();
     }
 }
+
+TextureStorageType Model::DetermineTextureStorageType(const aiScene *pScene, aiMaterial *pMat, unsigned int index,
+                                                      aiTextureType textureType) {
+    if (pMat->GetTextureCount(textureType) == 0)
+        return TextureStorageType::None;
+
+    aiString path;
+    pMat->GetTexture(textureType, index, &path);
+    std::string texturePath = path.C_Str();
+    if (texturePath[0] == '*') {
+        if (pScene->mTextures[0]->mHeight == 0) {
+            return TextureStorageType::EmbeddedIndexCompressed;
+        } else {
+            assert("SUPPORT DOES NOT EXIST YET FOR INDEXED NON COMPRESSED TEXTURES!" && 0);
+            return TextureStorageType::EmbeddedIndexNonCompressed;
+        }
+    }
+    if (auto pTex = pScene->GetEmbeddedTexture(texturePath.c_str())) {
+        if (pTex->mHeight == 0) {
+            return TextureStorageType::EmbeddedCompressed;
+        } else {
+            assert("SUPPORT DOES NOT EXIST YET FOR EMBEDDED NON COMPRESSED TEXTURES!" && 0);
+            return TextureStorageType::EmbeddedNonCompressed;
+        }
+    }
+    if (texturePath.find('.') != std::string::npos) {
+        return TextureStorageType::Disk;
+    }
+
+    return TextureStorageType::None;
+}
+
+std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextureType textureType,
+                                                 const aiScene *pScene) {
+    std::vector<Texture> materialTextures;
+    TextureStorageType storetype = TextureStorageType::Invalid;
+    unsigned int textureCount = pMaterial->GetTextureCount(textureType);
+
+    if (textureCount == 0)
+    {
+        storetype = TextureStorageType::None;
+        aiColor3D aiColor(0.0f, 0.0f, 0.0f);
+        switch (textureType) {
+            case aiTextureType_DIFFUSE:
+                pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, aiColor);
+                if (aiColor.IsBlack())
+                {
+                    materialTextures.push_back(Texture(device, Colors::UnloadedTextureColor, textureType));
+                    return materialTextures;
+                }
+                materialTextures.push_back(Texture(device,
+                                                   Color(aiColor.r * 255, aiColor.g * 255, aiColor.b * 255),
+                                                   textureType));
+                return materialTextures;
+        }
+    } else {
+        for (UINT i = 0; i < textureCount; i++) {
+            aiString path;
+            pMaterial->GetTexture(textureType, i, &path);
+            TextureStorageType storetype = DetermineTextureStorageType(pScene, pMaterial, i, textureType);
+            switch (storetype) {
+                case TextureStorageType::Disk: {
+                    std::string filename = directory + '\\' + path.C_Str();
+                    Texture diskTexture(device, filename, textureType);
+                    materialTextures.push_back(diskTexture);
+                    break;
+                }
+            }
+        }
+
+    }
+    if (materialTextures.size() == 0) {
+        materialTextures.push_back(Texture(device, Colors::UnhandledTextureColor,
+                                           aiTextureType::aiTextureType_DIFFUSE));
+    }
+    return materialTextures;
+}
+
+

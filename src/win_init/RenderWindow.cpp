@@ -1,5 +1,5 @@
 #include "RenderWindow.h"
-#include "StringConverter.h"
+#include "StringHelper.h"
 #include <memory>
 
 bool RenderWindow::Initialize(HINSTANCE m_hInstance,
@@ -11,8 +11,8 @@ bool RenderWindow::Initialize(HINSTANCE m_hInstance,
     window_class = m_window_class;
     width = m_width;
     height = m_height;
-    window_title_wide = StringConverter::StringToWide(window_title);
-    window_class_wide = StringConverter::StringToWide(window_class);
+    window_title_wide = StringHelper::StringToWide(window_title);
+    window_class_wide = StringHelper::StringToWide(window_class);
 
     RegisterWindowClass();
 

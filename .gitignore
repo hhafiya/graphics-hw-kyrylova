@@ -7,8 +7,7 @@
 .idea/
 
 # CMake build output
-cmake-build-debug/
-cmake-build-release/
+cmake-build-*/
 
 # User-specific files
 *.rsuser

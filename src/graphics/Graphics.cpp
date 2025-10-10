@@ -213,7 +213,7 @@ bool Graphics::InitializeScene() {
         hr = cb_ps_pixelshader.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!gameObject.Initialize("..\\data\\CornellBox\\CornellBox-Sphere.obj", device.Get(), deviceContext.Get(), myTexture.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+        if (!gameObject.Initialize("..\\data\\among-us-astronaut-clay\\amongus.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
         camera.setPosition(0.0f, 0.0f, -2.0f);

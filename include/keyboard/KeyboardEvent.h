@@ -10,15 +10,10 @@ public:
     };
 
     KeyboardEvent();
-
     KeyboardEvent(const EventType type, const unsigned char keyCode);
-
     bool IsPressed() const;
-
     bool IsReleased() const;
-
     bool IsValid() const;
-
     unsigned char GetKeyCode() const;
 
 private:

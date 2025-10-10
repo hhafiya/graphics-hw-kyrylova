@@ -15,13 +15,15 @@ public:
     VertexBuffer() {
     }
 
-    VertexBuffer(const VertexBuffer<T> &rhs) {
+    VertexBuffer(const VertexBuffer<T>& rhs)
+    {
         buffer = rhs.buffer;
         vertexCount = rhs.vertexCount;
         stride = rhs.stride;
     }
 
-    VertexBuffer<T> &operator=(const VertexBuffer<T> &a) {
+    VertexBuffer<T> & operator=(const VertexBuffer<T>& a)
+    {
         buffer = a.buffer;
         vertexCount = a.vertexCount;
         stride = a.stride;
@@ -57,7 +59,7 @@ public:
         D3D11_BUFFER_DESC vertexBufferDesc{};
 
         vertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-        vertexBufferDesc.ByteWidth = static_cast<UINT>(stride * m_vertexCount);
+        vertexBufferDesc.ByteWidth = static_cast<UINT>(stride * vertexCount);
         vertexBufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
         vertexBufferDesc.CPUAccessFlags = 0;
         vertexBufferDesc.MiscFlags = 0;

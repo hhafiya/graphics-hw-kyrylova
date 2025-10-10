@@ -15,7 +15,9 @@ set(ASSIMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/external/assimp")
 add_library(assimp::assimp SHARED IMPORTED
         include/graphics/Mesh.h
         include/graphics/GameObject.h
-        include/graphics/Transformable.h)
+        include/graphics/Transformable.h
+        include/graphics/Color.h
+        include/graphics/Texture.h)
 
 set_target_properties(assimp::assimp PROPERTIES
         IMPORTED_IMPLIB "${ASSIMP_ROOT}/lib/x64/assimp-vc143-mt.lib"
@@ -42,7 +44,7 @@ set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/${DXTK_CFG}/DirectXTK.lib")
 
 add_executable(graphics-hw-kyrylova WIN32
         src/Main.cpp
-        src/win_init/StringConverter.cpp
+        src/win_init/StringHelper.cpp
         src/win_init/ErrorLogger.cpp
         src/win_init/RenderWindow.cpp
         src/Engine.cpp
@@ -59,6 +61,8 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Mesh.cpp
         src/graphics/GameObject.cpp
         src/graphics/Transformable.cpp
+        src/graphics/Color.cpp
+        src/graphics/Texture.cpp
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE
