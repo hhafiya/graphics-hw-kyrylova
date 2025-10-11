@@ -1,6 +1,4 @@
 #include "Graphics.h"
-#include "WICTextureLoader.h"
-#include "GeometrySystem.h"
 
 bool Graphics::Initialize(HWND hwnd, int width, int height) {
     windowWidth = width;
@@ -33,55 +31,24 @@ void Graphics::Render() {
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
     deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
 
+    perFramePCB.data.alpha = 1.0f;
+    perFramePCB.ApplyChanges();
     perFrameCB.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
     perFrameCB.ApplyChanges();
 
     DirectX::XMFLOAT3 startPosBloom(15.0f, 0.0f, 15.0f);
-    geometrySystem.AddInstancesGrid(bloomResolver, startPosBloom, 10, 100, 1000, 4.0f, {0.03f, 0.03f, 0.03f});
+    meshSystem.AddInstancesGrid(bloomResolver, startPosBloom, 10, 100, 1000, 4.0f, {0.03f, 0.03f, 0.03f});
 
     DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
-    geometrySystem.AddInstancesGrid(cubeResolver, startPosCube, 10, 100, 1000, 3.5f);
+    meshSystem.AddInstancesGrid(cubeResolver, startPosCube, 100, 100, 1000, 3.5f);
 
-    geometrySystem.RenderAll();
+    meshSystem.RenderAll();
 
     {
         gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
         gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
     }
-    // //simple draw cubes
-    //
-    // DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
-    // float spacing = 3.5f;
-    //
-    // for (int i = 0; i < 10; i++) {
-    //     for (int j = 0; j < 10; j++) {
-    //         DirectX::XMFLOAT3 pos(
-    //             startPosCube.x + i * spacing,
-    //             startPosCube.y,
-    //             startPosCube.z + j * spacing
-    //         );
-    //         cube.setPosition(pos.x, pos.y, pos.z);
-    //         cube.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-    //     }
-    // }
-    //
-    // DirectX::XMFLOAT3 startPosBloom(10.0f, 0.0f, 15.0f);
-    // float spacing2 = 3.5f;
-    //
-    // for (int i = 0; i < 10; i++) {
-    //     for (int j = 0; j < 10; j++) {
-    //         DirectX::XMFLOAT3 pos(
-    //             startPosBloom.x + i * spacing2,
-    //             startPosBloom.y,
-    //             startPosBloom.z + j * spacing2
-    //         );
-    //         bloom.setPosition(pos.x, pos.y, pos.z);
-    //         bloom.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-    //     }
-    // }
-    //
-    //
-    // ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
+
     ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
 
     swapChain->Present(0, 0);
@@ -251,6 +218,7 @@ bool Graphics::InitializeShaders() {
 
     if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
         return false;
+
     //geometry system
     shadergndl.vershader = vertexShader.GetShader();
     shadergndl.pixelshader = pixelShader.GetShader();
@@ -266,14 +234,20 @@ bool Graphics::InitializeScene() {
         hr = cb_ps_pixelshader.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!geometrySystem.Initialize(device.Get(), deviceContext.Get())) {
+        if (!meshSystem.Initialize(device.Get(), deviceContext.Get())) {
             return false;
         }
 
         hr = perFrameCB.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
 
-        geometrySystem.SetPerFrameBuffer(&perFrameCB);
+        meshSystem.SetPerFrameBuffer(&perFrameCB);
+
+        hr = perFramePCB.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
+
+        meshSystem.SetPerFramePixBuffer(&perFramePCB);
+
 
         if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
@@ -285,12 +259,12 @@ bool Graphics::InitializeScene() {
         if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
-        auto bloom_resolvers = geometrySystem.RegisterModel(bloom.GetModel(), &shadergndl);
+        auto bloom_resolvers = meshSystem.RegisterModel(bloom.GetModel(), &shadergndl);
         for (auto &r : bloom_resolvers) {
             bloomResolver.push_back(r);
         }
 
-        auto cube_resolvers = geometrySystem.RegisterModel(cube.GetModel(), &shadergndl);
+        auto cube_resolvers = meshSystem.RegisterModel(cube.GetModel(), &shadergndl);
         for (auto &r : cube_resolvers) {
             cubeResolver.push_back(r);
         }

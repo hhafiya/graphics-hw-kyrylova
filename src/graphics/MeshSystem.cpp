@@ -1,18 +1,20 @@
-#include "GeometrySystem.h"
-#include <vector>
-#include "ErrorLogger.h"
+#include "MeshSystem.h"
 
-bool GeometrySystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
+bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
     device = dev;
     context = cont;
     return instanceBuffer.Initialize(dev, 256);
 }
 
-void GeometrySystem::SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer) {
+void MeshSystem::SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer) {
     sharedperFrameCB = buffer;
 }
 
-std::vector<BatchResolver> GeometrySystem::RegisterModel(const Model &model, ShaderHandler *shaders) {
+void MeshSystem::SetPerFramePixBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer) {
+    perFramePCB = buffer;
+}
+
+std::vector<BatchResolver> MeshSystem::RegisterModel(const Model &model, ShaderHandler *shaders) {
     std::vector<BatchResolver> res;
     const auto &meshes = model.GetMeshes();
     res.reserve(meshes.size());
@@ -44,7 +46,7 @@ static ID3D11ShaderResourceView *FindDiffuseSRV(Material &mat) {
     return nullptr;
 }
 
-BatchResolver GeometrySystem::RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffer* indbuf, UINT indexCount,
+BatchResolver MeshSystem::RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffer* indbuf, UINT indexCount,
         ID3D11ShaderResourceView* diffuseSRV, ShaderHandler *shaders) {
     auto bufs = std::make_unique<BufferHandler>();
     bufs->verbuf = verbuf;
@@ -63,7 +65,7 @@ BatchResolver GeometrySystem::RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffe
     return BatchResolver{*shaders, pbuffer, pmat};
 }
 
-void GeometrySystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOAT4X4 &world) {
+void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOAT4X4 &world) {
     for (auto &buck : buckets) {
         if (buck.resolver == resolve) {
             buck.instances.push_back({world});
@@ -76,7 +78,7 @@ void GeometrySystem::AddInstance(const BatchResolver &resolve, const DirectX::XM
     buckets.push_back(std::move(bucket));
 }
 
-void GeometrySystem::RenderAll() {
+void MeshSystem::RenderAll() {
     if (!sharedperFrameCB) {
         return;
     }
@@ -100,6 +102,7 @@ void GeometrySystem::RenderAll() {
         context->PSSetShader(bucket.resolver.shaders.pixelshader, nullptr, 0);
 
         context->VSSetConstantBuffers(0, 1, sharedperFrameCB->GetAddressOf());
+        context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
 
         {ID3D11ShaderResourceView *srv0 = FindDiffuseSRV(*bucket.resolver.materials);
             if (srv0) {
@@ -114,7 +117,7 @@ void GeometrySystem::RenderAll() {
     for (auto &bucket : buckets) {bucket.instances.clear();}
 }
 
-void GeometrySystem::AddInstancesGrid(const std::vector<BatchResolver> &resolvers,
+void MeshSystem::AddInstancesGrid(const std::vector<BatchResolver> &resolvers,
                                       DirectX::XMFLOAT3 startPos,
                                       int rows, int cols,
                                       int total,

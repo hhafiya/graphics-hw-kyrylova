@@ -1,5 +1,4 @@
 #include "Model.h"
-#include "WICTextureLoader.h"
 
 bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
                        ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,

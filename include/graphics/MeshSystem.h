@@ -1,5 +1,5 @@
-#ifndef MY_ENGINE_GEOMETRYSYSTEM_H
-#define MY_ENGINE_GEOMETRYSYSTEM_H
+#ifndef MESHSYSTEM_H
+#define MESHSYSTEM_H
 #include <Camera.h>
 
 #include "InstanceBuffer.h"
@@ -41,7 +41,7 @@ struct BatchBucket {
     std::vector<InstanceData> instances;
 };
 
-class GeometrySystem {
+class MeshSystem {
 public:
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context);
     std::vector<BatchResolver> RegisterModel(const Model &model, ShaderHandler *shaders);
@@ -49,6 +49,7 @@ public:
         ID3D11ShaderResourceView* diffuseSRV, ShaderHandler *shaders);
     void AddInstance(const BatchResolver& resolve, const DirectX::XMFLOAT4X4& world);
     void SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer);
+    void SetPerFramePixBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer);
     void RenderAll();
 
     Camera camera;
@@ -68,5 +69,6 @@ private:
     std::vector<std::unique_ptr<Material>> materialPool;
 
     ConstantBuffer<CB_VS_vertexshader>* sharedperFrameCB = nullptr;
+    ConstantBuffer<CB_PS_pixelshader>* perFramePCB = nullptr;
 };
-#endif //MY_ENGINE_GEOMETRYSYSTEM_H
+#endif //MESHSYSTEM_H

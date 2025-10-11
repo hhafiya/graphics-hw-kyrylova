@@ -1,5 +1,4 @@
 #include "Mesh.h"
-#include "InstanceBuffer.h"
 
 Mesh::Mesh(ID3D11Device *device,
            ID3D11DeviceContext *m_deviceContext,

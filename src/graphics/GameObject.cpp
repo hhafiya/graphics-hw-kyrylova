@@ -1,5 +1,4 @@
 #include "GameObject.h"
-#include "WICTextureLoader.h"
 
 bool GameObject::Initialize(const std::string& filePath,
                             ID3D11Device* device, ID3D11DeviceContext* deviceContext,

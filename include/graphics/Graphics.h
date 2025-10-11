@@ -5,7 +5,7 @@
 #include "AdapterReader.h"
 #include "Camera.h"
 #include "GameObject.h"
-#include "GeometrySystem.h"
+#include "MeshSystem.h"
 #include "ConstantBuffer.h"
 
 class Graphics {
@@ -19,7 +19,7 @@ public:
     GameObject ground;
     GameObject bloom;
 
-    GeometrySystem geometrySystem;
+    MeshSystem meshSystem;
     ShaderHandler shadergndl;
     BufferHandler bufferhndl;
     std::vector<BatchResolver> bloomResolver;
@@ -41,6 +41,7 @@ private:
     ConstantBuffer<CB_VS_vertexshader> cb_vs_vertexshader;
     ConstantBuffer<CB_PS_pixelshader> cb_ps_pixelshader;
     ConstantBuffer<CB_VS_vertexshader> perFrameCB;
+    ConstantBuffer<CB_PS_pixelshader> perFramePCB;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;

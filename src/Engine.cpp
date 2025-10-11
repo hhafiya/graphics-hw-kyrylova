@@ -1,4 +1,6 @@
 #include "Engine.h"
+#include <fstream>
+#include <iostream>
 
 bool Engine::Initialize(HINSTANCE hInstance,
                         std::string window_title,
@@ -26,7 +28,15 @@ bool Engine::ProcessMessages() {
 }
 
 void Engine::Render() {
+    timer.Restart();
     gfx.Render();
+    float frameTime = timer.GetMilisecondsElapsed();
+    std::cout << "Frame time: " << frameTime << " ms\n";
+    std::ofstream file("frametimes_100000_with.txt", std::ios::app);
+    if (file.is_open()) {
+        file << frameTime << "\n";
+        file.close();
+    }
 }
 
 void Engine::Update() {
@@ -48,7 +58,8 @@ void Engine::Update() {
             }
         }
     }
-    gfx.gameObject.setPosition(5.0f, 0.0f, -5.0f);
+    gfx.gameObject.setPosition(45.0f, 0.0f, -1.0f);
+    gfx.gameObject.setUniformScale(3.0f);
 
 
     const float cameraSpeed = 0.01f;

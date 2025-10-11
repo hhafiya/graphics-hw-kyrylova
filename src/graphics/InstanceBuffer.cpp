@@ -1,4 +1,3 @@
-#include "GeometrySystem.h"
 #include "InstanceBuffer.h"
 
 bool InstanceBuffer::Initialize(ID3D11Device* device, UINT initialCapacity) {

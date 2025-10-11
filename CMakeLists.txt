@@ -18,7 +18,7 @@ add_library(assimp::assimp SHARED IMPORTED
         include/graphics/Transformable.h
         include/graphics/Color.h
         include/graphics/Texture.h
-        include/graphics/GeometrySystem.h
+        include/graphics/MeshSystem.h
         include/graphics/InstanceBuffer.h
 )
 
@@ -66,7 +66,7 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Transformable.cpp
         src/graphics/Color.cpp
         src/graphics/Texture.cpp
-        src/graphics/GeometrySystem.cpp
+        src/graphics/MeshSystem.cpp
         src/graphics/InstanceBuffer.cpp
 )
 
