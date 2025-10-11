@@ -118,15 +118,18 @@ void GeometrySystem::AddInstancesGrid(const std::vector<BatchResolver> &resolver
                                       DirectX::XMFLOAT3 startPos,
                                       int rows, int cols,
                                       int total,
-                                      float spacing) {
+                                      float spacing, DirectX::XMFLOAT3 scale) {
     int placed = 0;
     for (int i = 0; i < rows && placed < total; ++i) {
         for (int j = 0; j < cols && placed < total; ++j) {
-            DirectX::XMMATRIX world = DirectX::XMMatrixTranslation(
+            DirectX::XMMATRIX scaling = DirectX::XMMatrixScaling(scale.x, scale.y, scale.z);
+
+            DirectX::XMMATRIX translation = DirectX::XMMatrixTranslation(
                 startPos.x + i * spacing,
                 startPos.y,
                 startPos.z + j * spacing
             );
+            DirectX::XMMATRIX world = scaling * translation;
             DirectX::XMFLOAT4X4 worldF;
             DirectX::XMStoreFloat4x4(&worldF, world);
 

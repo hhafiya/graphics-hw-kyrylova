@@ -48,8 +48,7 @@ void Engine::Update() {
             }
         }
     }
-
-    gfx.gameObject.setPosition(-5.0f, 0.0f, 10.0f);
+    gfx.gameObject.setPosition(5.0f, 0.0f, -5.0f);
 
 
     const float cameraSpeed = 0.01f;

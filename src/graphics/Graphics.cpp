@@ -36,11 +36,11 @@ void Graphics::Render() {
     perFrameCB.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
     perFrameCB.ApplyChanges();
 
-    DirectX::XMFLOAT3 startPosBloom(-100.0f, 0.0f, 15.0f);
-    geometrySystem.AddInstancesGrid(bloomResolver, startPosBloom, 5, 4, 20, 20.0f);
+    DirectX::XMFLOAT3 startPosBloom(15.0f, 0.0f, 15.0f);
+    geometrySystem.AddInstancesGrid(bloomResolver, startPosBloom, 10, 100, 1000, 4.0f, {0.03f, 0.03f, 0.03f});
 
     DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
-    geometrySystem.AddInstancesGrid(cubeResolver, startPosCube, 10, 10, 100, 3.5f);
+    geometrySystem.AddInstancesGrid(cubeResolver, startPosCube, 10, 100, 1000, 3.5f);
 
     geometrySystem.RenderAll();
 
@@ -82,7 +82,7 @@ void Graphics::Render() {
     //
     //
     // ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
-    // ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
 
     swapChain->Present(0, 0);
 }
