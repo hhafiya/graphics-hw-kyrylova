@@ -9,7 +9,7 @@
 template<class T>
 class ConstantBuffer {
 private:
-    ConstantBuffer(const ConstantBuffer<T> &rhs);
+    ConstantBuffer(const ConstantBuffer<T> &rhs) = delete;
 
 private:
     Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;

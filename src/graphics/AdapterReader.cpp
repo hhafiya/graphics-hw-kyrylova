@@ -18,7 +18,7 @@ std::vector<AdapterData> AdapterReader::GetAdapters() {
     IDXGIAdapter *pAdapter;
     UINT index = 0;
     while (SUCCEEDED(pFactory->EnumAdapters(index, &pAdapter))) {
-        adapters.push_back(AdapterData(pAdapter));
+        adapters.emplace_back(pAdapter);
         index += 1;
     }
     return adapters;

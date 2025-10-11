@@ -1,12 +1,5 @@
 #include "Camera.h"
 
-Camera::Camera() {
-    pos = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
-    posVector = XMLoadFloat3(&pos);
-    rot = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
-    rotVector = XMLoadFloat3(&rot);
-}
-
 void Camera::setProjectionValues(float fovDegrees, float aspectRatio, float nearZ, float farZ) {
     float fovRadians = (fovDegrees / 360.0f) * DirectX::XM_2PI;
     projectionMatrix = DirectX::XMMatrixPerspectiveFovLH(fovRadians, aspectRatio, nearZ, farZ);

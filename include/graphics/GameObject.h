@@ -25,6 +25,9 @@ public:
     void setScale(float x, float y, float z);
     void setUniformScale(float s);
 
+    const DirectX::XMMATRIX& GetWorldMatrix() const { return worldMatrix; }
+    Model& GetModel() { return model; }
+
 protected:
     void UpdateTransform() override;
 

@@ -49,9 +49,6 @@ void Engine::Update() {
         }
     }
 
-    // gfx.gameObject.adjustRotation(0.0f * dt, 0.001f * dt, 0.0f);
-    gfx.bloom.setPosition(15.0f, 0.0f, 15.0f);
-    gfx.bloom.setUniformScale(0.03f);
     gfx.gameObject.setPosition(-5.0f, 0.0f, 10.0f);
 
 

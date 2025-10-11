@@ -24,7 +24,7 @@ bool Model::LoadModel(const std::string filePath) {
     directory = StringHelper::GetDirectoryFromPath(filePath);
     Assimp::Importer importer;
     const aiScene *pScene = importer.ReadFile(filePath,
-                                              aiProcess_Triangulate | aiProcess_ConvertToLeftHanded);
+        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded);
     if (pScene == nullptr)
         return false;
 
@@ -117,7 +117,6 @@ TextureStorageType Model::DetermineTextureStorageType(const aiScene *pScene, aiM
     if (texturePath.find('.') != std::string::npos) {
         return TextureStorageType::Disk;
     }
-
     return TextureStorageType::None;
 }
 

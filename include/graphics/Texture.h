@@ -4,6 +4,7 @@
 #include <wrl/client.h>
 #include "Color.h"
 #include <assimp/material.h>
+#include <assimp/scene.h>
 
 enum class TextureStorageType
 {
@@ -19,6 +20,7 @@ enum class TextureStorageType
 class Texture
 {
 public:
+    Texture() = default;
     Texture(ID3D11Device *device, const Color &color, aiTextureType type);
     Texture(ID3D11Device *device, const Color *colorData, UINT width, UINT height, aiTextureType type);
     Texture(ID3D11Device * device, const std::string & filePath, aiTextureType type);
@@ -26,11 +28,15 @@ public:
     ID3D11ShaderResourceView *GetTextureResourceView();
     ID3D11ShaderResourceView **GetTextureResourceViewAddress();
 
+    void SetSRV(ID3D11ShaderResourceView* srv, aiTextureType type = aiTextureType_DIFFUSE);
+    ID3D11ShaderResourceView* GetSRV() const { return textureView.Get(); }
+    aiTextureType GetType() const { return type; }
+
 private:
     void Initialize1x1ColorTexture(ID3D11Device *device, const Color &colorData, aiTextureType type);
     void InitializeColorTexture(ID3D11Device *device, const Color *colorData, UINT width, UINT height, aiTextureType type);
     Microsoft::WRL::ComPtr<ID3D11Resource> texture = nullptr;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> textureView = nullptr;
-    aiTextureType type = aiTextureType::aiTextureType_UNKNOWN;
+    aiTextureType type = aiTextureType::aiTextureType_DIFFUSE;
 };
 #endif //TEXTURE_H

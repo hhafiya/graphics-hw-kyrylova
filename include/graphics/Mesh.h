@@ -7,11 +7,8 @@
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
+#include "InstanceBuffer.h"
 #include "Texture.h"
-
-struct InstanceData {
-    DirectX::XMMATRIX worldMatrix;
-};
 
 class Mesh {
 public:
@@ -19,9 +16,14 @@ public:
          std::vector<Vertex> &vertices, std::vector<DWORD> &indices,
          std::vector<Texture> &textures);
 
-    Mesh(const Mesh &mesh);;
+    Mesh(const Mesh &mesh);
 
     void Draw();
+
+    ID3D11Buffer* GetVertexBuffer() const { return vertexbuffer.Get(); }
+    ID3D11Buffer* GetIndexBuffer() const { return indexbuffer.Get(); }
+    const std::vector<Texture>& GetTextures() const { return textures; }
+    UINT GetIndexCount() const { return indexbuffer.IndexCount(); }
 
 private:
     VertexBuffer<Vertex> vertexbuffer;

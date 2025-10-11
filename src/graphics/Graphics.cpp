@@ -1,5 +1,6 @@
 #include "Graphics.h"
 #include "WICTextureLoader.h"
+#include "GeometrySystem.h"
 
 bool Graphics::Initialize(HWND hwnd, int width, int height) {
     windowWidth = width;
@@ -17,7 +18,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::Render() {
-    float bgcolor[4] = {0.7f, 0.85f, 1.0f, 1.0f};
+    float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
                                          1.0f, 0);
@@ -30,37 +31,58 @@ void Graphics::Render() {
     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
 
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
-
     deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
+
+    perFrameCB.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
+    perFrameCB.ApplyChanges();
+
+    DirectX::XMFLOAT3 startPosBloom(-100.0f, 0.0f, 15.0f);
+    geometrySystem.AddInstancesGrid(bloomResolver, startPosBloom, 5, 4, 20, 20.0f);
+
+    DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
+    geometrySystem.AddInstancesGrid(cubeResolver, startPosCube, 10, 10, 100, 3.5f);
+
+    geometrySystem.RenderAll();
+
     {
         gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
         gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
     }
-
-    int numPerRow = 10;
-    float spacing = 3.5f;
-    for (int i = 0; i < 10; i++) {
-        for (int j = 0; j < 10; j++) {
-            DirectX::XMFLOAT3 pos(i * spacing, 0.0f, j * spacing);
-            cube.setPosition(pos.x, pos.y, pos.z);
-            cube.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-        }
-    }
-
-    int numPerRow2 = 10;
-    float spacing2 = 3.5f;
-    for (int i = 0; i < 10; i++) {
-        for (int j = 0; j < 10; j++) {
-            DirectX::XMFLOAT3 pos(i * spacing, 0.0f, j * spacing);
-            bloom.setPosition(pos.x, pos.y, pos.z);
-            bloom.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-        }
-    }
-
+    // //simple draw cubes
+    //
+    // DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
+    // float spacing = 3.5f;
+    //
+    // for (int i = 0; i < 10; i++) {
+    //     for (int j = 0; j < 10; j++) {
+    //         DirectX::XMFLOAT3 pos(
+    //             startPosCube.x + i * spacing,
+    //             startPosCube.y,
+    //             startPosCube.z + j * spacing
+    //         );
+    //         cube.setPosition(pos.x, pos.y, pos.z);
+    //         cube.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    //     }
+    // }
+    //
+    // DirectX::XMFLOAT3 startPosBloom(10.0f, 0.0f, 15.0f);
+    // float spacing2 = 3.5f;
+    //
+    // for (int i = 0; i < 10; i++) {
+    //     for (int j = 0; j < 10; j++) {
+    //         DirectX::XMFLOAT3 pos(
+    //             startPosBloom.x + i * spacing2,
+    //             startPosBloom.y,
+    //             startPosBloom.z + j * spacing2
+    //         );
+    //         bloom.setPosition(pos.x, pos.y, pos.z);
+    //         bloom.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    //     }
+    // }
+    //
+    //
     // ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
-    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-
-    // bloom.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    // ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
 
     swapChain->Present(0, 0);
 }
@@ -203,16 +225,23 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 }
 
 bool Graphics::InitializeShaders() {
+
     D3D11_INPUT_ELEMENT_DESC layout[] =
-    {
-        {
-            "POSITION", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-            D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
-        },
-        {
-            "TEXCOORD", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
-            D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
-        },
+{
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+
+        { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
     };
 
     UINT numElements = ARRAYSIZE(layout);
@@ -222,6 +251,10 @@ bool Graphics::InitializeShaders() {
 
     if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
         return false;
+    //geometry system
+    shadergndl.vershader = vertexShader.GetShader();
+    shadergndl.pixelshader = pixelShader.GetShader();
+    shadergndl.inplayout = vertexShader.GetInputLayout();
     return true;
 }
 
@@ -233,17 +266,37 @@ bool Graphics::InitializeScene() {
         hr = cb_ps_pixelshader.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
+        if (!geometrySystem.Initialize(device.Get(), deviceContext.Get())) {
+            return false;
+        }
+
+        hr = perFrameCB.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
+
+        geometrySystem.SetPerFrameBuffer(&perFrameCB);
+
         if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
         if (!cube.Initialize("..\\data\\cube\\cube.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
         if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
+
         if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
+
+        auto bloom_resolvers = geometrySystem.RegisterModel(bloom.GetModel(), &shadergndl);
+        for (auto &r : bloom_resolvers) {
+            bloomResolver.push_back(r);
+        }
+
+        auto cube_resolvers = geometrySystem.RegisterModel(cube.GetModel(), &shadergndl);
+        for (auto &r : cube_resolvers) {
+            cubeResolver.push_back(r);
+        }
+
         camera.setPosition(-8.0f, 4.0f, 0.0f);
-        camera.setProjectionValues(90.0f,
-                                   (static_cast<float>(windowWidth)
+        camera.setProjectionValues(90.0f,(static_cast<float>(windowWidth)
                                     / static_cast<float>(windowHeight)),
                                    0.1f, 1000.0f);
         camera.RefreshCamera();

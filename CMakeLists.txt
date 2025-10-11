@@ -18,6 +18,8 @@ add_library(assimp::assimp SHARED IMPORTED
         include/graphics/Transformable.h
         include/graphics/Color.h
         include/graphics/Texture.h
+        include/graphics/GeometrySystem.h
+        include/graphics/InstanceBuffer.h
 )
 
 set_target_properties(assimp::assimp PROPERTIES
@@ -64,6 +66,8 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Transformable.cpp
         src/graphics/Color.cpp
         src/graphics/Texture.cpp
+        src/graphics/GeometrySystem.cpp
+        src/graphics/InstanceBuffer.cpp
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE

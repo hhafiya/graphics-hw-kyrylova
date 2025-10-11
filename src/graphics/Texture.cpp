@@ -4,6 +4,11 @@
 #include <DDSTextureLoader.h>
 #include "StringHelper.h"
 
+void Texture::SetSRV(ID3D11ShaderResourceView* srv, aiTextureType _type) {
+    textureView = srv;
+    type = _type;
+}
+
 Texture::Texture(ID3D11Device *device, const Color &color, aiTextureType type) {
     Initialize1x1ColorTexture(device, color, type);
 }
