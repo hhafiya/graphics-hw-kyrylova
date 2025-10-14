@@ -11,11 +11,10 @@ private:
 
 private:
     Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-    UINT bufferSize = 0;
+    UINT incexCount = 0;
 
 public:
-    IndexBuffer() {
-    }
+    IndexBuffer() = default;
 
     ID3D11Buffer *Get() const {
         return buffer.Get();
@@ -25,19 +24,18 @@ public:
         return buffer.GetAddressOf();
     }
 
-    UINT BufferSize() const {
-        return this->bufferSize;
+    UINT IndexCount() const {
+        return incexCount;
     }
 
-    HRESULT Initialize(ID3D11Device *device, DWORD *data, UINT numIndices) {
+    HRESULT Initialize(ID3D11Device *device, DWORD *data, UINT m_incexCount) {
         if (buffer.Get() != nullptr) {
             buffer.Reset();
         }
-        this->bufferSize = numIndices;
-        D3D11_BUFFER_DESC indexBufferDesc;
-        ZeroMemory(&indexBufferDesc, sizeof(indexBufferDesc));
+        incexCount = m_incexCount;
+        D3D11_BUFFER_DESC indexBufferDesc{};
         indexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-        indexBufferDesc.ByteWidth = sizeof(DWORD) * numIndices;
+        indexBufferDesc.ByteWidth = sizeof(DWORD) * m_incexCount;
         indexBufferDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
         indexBufferDesc.CPUAccessFlags = 0;
         indexBufferDesc.MiscFlags = 0;

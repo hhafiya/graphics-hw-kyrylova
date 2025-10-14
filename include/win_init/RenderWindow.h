@@ -9,19 +9,17 @@
 class RenderWindow {
 public:
     bool Initialize(HINSTANCE hInstance,
-                    std::string window_title,
-                    std::string window_class,
+                    std::string& window_title,
+                    std::string& window_class,
                     int width, int height);
 
-
     bool ProcessMessages();
+
+    void SetInputDevices(KeyboardClass* kb, MouseClass* ms);
 
     ~RenderWindow();
 
     HWND GetHWND() const { return handle; }
-    KeyboardClass &GetKeyboard() { return keyboard; }
-    MouseClass &GetMouse() { return mouse; }
-    Graphics &GetGraphics() { return gfx; }
 
 private:
     void RegisterWindowClass();
@@ -38,11 +36,8 @@ private:
     std::wstring window_class_wide = L"";
     int width = 0;
     int height = 0;
-
-protected:
-    KeyboardClass keyboard;
-    MouseClass mouse;
-    Graphics gfx;
+    KeyboardClass* keyboard = nullptr;
+    MouseClass* mouse = nullptr;
 };
 
 #endif // RENDERWINDOW_H
