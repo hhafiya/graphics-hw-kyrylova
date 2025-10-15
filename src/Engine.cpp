@@ -58,8 +58,11 @@ void Engine::Update() {
             }
         }
     }
-    gfx.gameObject.setPosition(45.0f, 0.0f, -1.0f);
     gfx.gameObject.setUniformScale(3.0f);
+    gfx.cube.setPosition(50.0f, 0.00f, 0.0f);
+    gfx.bloom.setUniformScale(0.04f);
+    gfx.bloom.setPosition(-100.0f, 0.00f, 0.0f);
+    gfx.gameObject.setPosition(-120.0f, 0.0f, -1.0f);
 
 
     const float cameraSpeed = 0.01f;

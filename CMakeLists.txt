@@ -4,8 +4,6 @@ project(graphics-hw-kyrylova)
 set(CMAKE_CXX_STANDARD 20)
 add_definitions(-DUNICODE -D_UNICODE)
 
-include(FetchContent)
-
 # -------------------------------
 # Assimp
 # -------------------------------
@@ -13,13 +11,6 @@ include(FetchContent)
 set(ASSIMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/external/assimp")
 
 add_library(assimp::assimp SHARED IMPORTED
-        include/graphics/Mesh.h
-        include/graphics/GameObject.h
-        include/graphics/Transformable.h
-        include/graphics/Color.h
-        include/graphics/Texture.h
-        include/graphics/MeshSystem.h
-        include/graphics/InstanceBuffer.h
 )
 
 set_target_properties(assimp::assimp PROPERTIES
@@ -27,7 +18,6 @@ set_target_properties(assimp::assimp PROPERTIES
         IMPORTED_LOCATION "${ASSIMP_ROOT}/bin/x64/assimp-vc143-mt.dll"
         INTERFACE_INCLUDE_DIRECTORIES "${ASSIMP_ROOT}/include"
 )
-
 
 set(DIRECTXTK_ROOT "${CMAKE_SOURCE_DIR}/external/DirectXTK")
 

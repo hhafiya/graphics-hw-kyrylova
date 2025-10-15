@@ -117,24 +117,23 @@ void MeshSystem::RenderAll() {
     for (auto &bucket : buckets) {bucket.instances.clear();}
 }
 
-void MeshSystem::AddInstancesGrid(const std::vector<BatchResolver> &resolvers,
-                                      DirectX::XMFLOAT3 startPos,
+void MeshSystem::AddInstancesGrid(const GameObject &obj, const std::vector<BatchResolver> &resolvers,
                                       int rows, int cols,
                                       int total,
-                                      float spacing, DirectX::XMFLOAT3 scale) {
+                                      float spacing) {
     int placed = 0;
+    DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
     for (int i = 0; i < rows && placed < total; ++i) {
         for (int j = 0; j < cols && placed < total; ++j) {
-            DirectX::XMMATRIX scaling = DirectX::XMMatrixScaling(scale.x, scale.y, scale.z);
 
             DirectX::XMMATRIX translation = DirectX::XMMatrixTranslation(
-                startPos.x + i * spacing,
-                startPos.y,
-                startPos.z + j * spacing
+                i * spacing,
+                0.0f,
+                j * spacing
             );
-            DirectX::XMMATRIX world = scaling * translation;
+            DirectX::XMMATRIX finalWorld = translation * objWorld;
             DirectX::XMFLOAT4X4 worldF;
-            DirectX::XMStoreFloat4x4(&worldF, world);
+            DirectX::XMStoreFloat4x4(&worldF, finalWorld);
 
             for (auto &resolver: resolvers) {
                 AddInstance(resolver, worldF);
@@ -143,5 +142,3 @@ void MeshSystem::AddInstancesGrid(const std::vector<BatchResolver> &resolvers,
         }
     }
 }
-
-

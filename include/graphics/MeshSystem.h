@@ -5,6 +5,7 @@
 #include "InstanceBuffer.h"
 #include "Texture.h"
 #include "Model.h"
+#include <GameObject.h>
 
 struct ShaderHandler {
     ID3D11VertexShader* vershader = nullptr;
@@ -54,8 +55,9 @@ public:
 
     Camera camera;
 
-    void AddInstancesGrid(const std::vector<BatchResolver> &resolvers, DirectX::XMFLOAT3 startPos,
-        int rows, int cols, int total, float spacing, DirectX::XMFLOAT3 scale = {1.0f, 1.0f, 1.0f});
+    void AddInstancesGrid(const GameObject &obj, const std::vector<BatchResolver> &resolvers,
+                                      int rows, int cols,
+                                      int total, float spacing);
 
 private:
     ID3D11Device* device = nullptr;

@@ -36,11 +36,9 @@ void Graphics::Render() {
     perFrameCB.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
     perFrameCB.ApplyChanges();
 
-    DirectX::XMFLOAT3 startPosBloom(15.0f, 0.0f, 15.0f);
-    meshSystem.AddInstancesGrid(bloomResolver, startPosBloom, 10, 100, 1000, 4.0f, {0.03f, 0.03f, 0.03f});
+    meshSystem.AddInstancesGrid(bloom, bloomResolver, 30, 35, 1000, 101.0f);
 
-    DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
-    meshSystem.AddInstancesGrid(cubeResolver, startPosCube, 100, 100, 1000, 3.5f);
+    meshSystem.AddInstancesGrid(cube, cubeResolver, 30, 35, 1000, 3.5f);
 
     meshSystem.RenderAll();
 
