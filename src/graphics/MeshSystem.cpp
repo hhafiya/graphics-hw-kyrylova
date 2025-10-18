@@ -7,11 +7,11 @@ bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
 }
 
 void MeshSystem::SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer) {
-    sharedperFrameVCB = buffer;
+    sharedperFrameCB = buffer;
 }
 
 void MeshSystem::SetPerFramePixBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer) {
-    sharedperFramePCB = buffer;
+    perFramePCB = buffer;
 }
 
 std::vector<BatchResolver> MeshSystem::RegisterModel(const Model &model, ShaderHandler *shaders) {
@@ -79,7 +79,7 @@ void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOA
 }
 
 void MeshSystem::RenderAll() {
-    if (!sharedperFrameVCB || !sharedperFramePCB) {
+    if (!sharedperFrameCB || !perFramePCB) {
         return;
     }
 
@@ -98,11 +98,11 @@ void MeshSystem::RenderAll() {
         context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
         context->IASetIndexBuffer(bucket.resolver.buffers->indbuf, DXGI_FORMAT_R32_UINT, 0);
 
-        sharedperFramePCB->data.alpha = bucket.resolver.alpha;
-        sharedperFramePCB->ApplyChanges();
+        perFramePCB->data.alpha = bucket.resolver.alpha;
+        perFramePCB->ApplyChanges();
 
-        context->VSSetConstantBuffers(0, 1, sharedperFrameVCB->GetAddressOf());
-        context->PSSetConstantBuffers(0, 1, sharedperFramePCB->GetAddressOf());
+        // context->VSSetConstantBuffers(0, 1, sharedperFrameCB->GetAddressOf());
+        context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
 
         {ID3D11ShaderResourceView *srv0 = FindDiffuseSRV(*bucket.resolver.materials);
             if (srv0) {
@@ -131,7 +131,7 @@ void MeshSystem::AddInstancesGrid(const GameObject &obj, const std::vector<Batch
                 0.0f,
                 j * spacing
             );
-            DirectX::XMMATRIX finalWorld = translation * objWorld;
+            DirectX::XMMATRIX finalWorld = objWorld * translation;
             DirectX::XMFLOAT4X4 worldF;
             DirectX::XMStoreFloat4x4(&worldF, finalWorld);
 

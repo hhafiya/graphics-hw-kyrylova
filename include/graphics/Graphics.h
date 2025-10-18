@@ -21,7 +21,8 @@ public:
     GameObject cat;
 
     MeshSystem meshSystem;
-    ShaderHandler shadergndl;
+    ShaderHandler shaderhndl;
+    ShaderHandler shaderhndlnm;
     BufferHandler bufferhndl;
     std::vector<BatchResolver> bloomResolver;
     std::vector<BatchResolver> cubeResolver;
@@ -40,8 +41,12 @@ private:
     VertexShader vertexShader;
     PixelShader pixelShader;
 
+    VertexShader vertexShaderMesh;
+
     ConstantBuffer<CB_VS_vertexshader> cb_vs_vertexshader;
     ConstantBuffer<CB_PS_pixelshader> cb_ps_pixelshader;
+    ConstantBuffer<CB_VS_vertexshader> perFrameCB;
+    ConstantBuffer<CB_PS_pixelshader> perFramePCB;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;

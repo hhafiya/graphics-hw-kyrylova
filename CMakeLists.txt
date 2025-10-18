@@ -100,6 +100,16 @@ add_custom_command(
         COMMENT "Compiling vertex shader"
 )
 
+set(SHADER_VS_SOURCE2 ${CMAKE_SOURCE_DIR}/shaders/VshaderMesh.hlsl)
+set(SHADER_VS_OUTPUT2 ${CMAKE_BINARY_DIR}/shaders/shader_vs_mesh.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_VS_OUTPUT2}
+        COMMAND fxc.exe /T vs_5_0 /E main /Fo ${SHADER_VS_OUTPUT2} ${SHADER_VS_SOURCE2}
+        DEPENDS ${SHADER_VS_SOURCE2}
+        COMMENT "Compiling vertex shader"
+)
+
 # -------------------------------
 # Pixel Shader
 # -------------------------------
@@ -115,7 +125,7 @@ add_custom_command(
 )
 
 add_custom_target(compile_shaders ALL DEPENDS
-        ${SHADER_VS_OUTPUT} ${SHADER_PS_OUTPUT}
+        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_PS_OUTPUT}
 )
 
 add_dependencies(graphics-hw-kyrylova compile_shaders)
