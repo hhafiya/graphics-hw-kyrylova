@@ -56,7 +56,6 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Color.cpp
         src/graphics/Texture.cpp
         src/graphics/MeshSystem.cpp
-        src/graphics/InstanceBuffer.cpp
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE

@@ -7,6 +7,12 @@
 #include "Model.h"
 #include <GameObject.h>
 
+struct InstanceData
+{
+    DirectX::XMFLOAT4X4 world;
+    float alpha;
+};
+
 struct ShaderHandler {
     ID3D11VertexShader* vershader = nullptr;
     ID3D11PixelShader* pixelshader = nullptr;
@@ -64,7 +70,7 @@ private:
     ID3D11Device* device = nullptr;
     ID3D11DeviceContext* context = nullptr;
 
-    InstanceBuffer instanceBuffer;
+    InstanceBuffer<InstanceData> instanceBuffer;
 
     std::vector<BatchBucket> buckets;
 

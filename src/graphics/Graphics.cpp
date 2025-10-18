@@ -258,7 +258,7 @@ bool Graphics::InitializeScene() {
         if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
-        bloom.setAlpha(0.6f);
+        // bloom.setAlpha(0.6f);
         auto bloom_resolvers = meshSystem.RegisterModel(bloom.GetModel(), &shadergndl);
         for (auto &r : bloom_resolvers) {
             r.alpha = bloom.getAlpha();

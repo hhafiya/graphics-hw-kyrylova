@@ -116,7 +116,6 @@ void MeshSystem::RenderAll() {
 
         perFramePCB->data.alpha = bucket.resolver.alpha;
         perFramePCB->ApplyChanges();
-        context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
 
         context->VSSetConstantBuffers(0, 1, sharedperFrameCB->GetAddressOf());
         context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
