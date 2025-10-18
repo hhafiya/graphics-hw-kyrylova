@@ -1,0 +1,12 @@
+# Untitled.mtl
+# Created for Blender 4.5.3 export
+
+newmtl base
+Ka 0.050 0.050 0.050
+Kd 0.300 0.300 0.300
+Ks 0.000 0.000 0.000
+Ns 10.0
+d 1.0
+illum 2
+
+map_Kd texture_diffuse.png

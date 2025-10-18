@@ -77,7 +77,7 @@ private:
     std::vector<std::unique_ptr<BufferHandler>> bufPool;
     std::vector<std::unique_ptr<Material>> materialPool;
 
-    ConstantBuffer<CB_VS_vertexshader>* sharedperFrameCB = nullptr;
-    ConstantBuffer<CB_PS_pixelshader>* perFramePCB = nullptr;
+    ConstantBuffer<CB_VS_vertexshader>* sharedperFrameVCB = nullptr;
+    ConstantBuffer<CB_PS_pixelshader>* sharedperFramePCB = nullptr;
 };
 #endif //MESHSYSTEM_H

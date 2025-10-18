@@ -7,11 +7,11 @@ bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
 }
 
 void MeshSystem::SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer) {
-    sharedperFrameCB = buffer;
+    sharedperFrameVCB = buffer;
 }
 
 void MeshSystem::SetPerFramePixBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer) {
-    perFramePCB = buffer;
+    sharedperFramePCB = buffer;
 }
 
 std::vector<BatchResolver> MeshSystem::RegisterModel(const Model &model, ShaderHandler *shaders) {
@@ -79,12 +79,9 @@ void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOA
 }
 
 void MeshSystem::RenderAll() {
-    if (!sharedperFrameCB || !perFramePCB) {
+    if (!sharedperFrameVCB || !sharedperFramePCB) {
         return;
     }
-    ID3D11VertexShader* currentVS = nullptr;
-    ID3D11PixelShader*  currentPS = nullptr;
-    ID3D11InputLayout*  currentIL = nullptr;
 
     for (auto &bucket : buckets) {
         const auto instances = static_cast<UINT>(bucket.instances.size());
@@ -101,24 +98,11 @@ void MeshSystem::RenderAll() {
         context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
         context->IASetIndexBuffer(bucket.resolver.buffers->indbuf, DXGI_FORMAT_R32_UINT, 0);
 
-        if (bucket.resolver.shaders.vershader != currentVS) {
-            context->VSSetShader(bucket.resolver.shaders.vershader, nullptr, 0);
-            currentVS = bucket.resolver.shaders.vershader;
-        }
-        if (bucket.resolver.shaders.pixelshader != currentPS) {
-            context->PSSetShader(bucket.resolver.shaders.pixelshader, nullptr, 0);
-            currentPS = bucket.resolver.shaders.pixelshader;
-        }
-        if (bucket.resolver.shaders.inplayout != currentIL) {
-            context->IASetInputLayout(bucket.resolver.shaders.inplayout);
-            currentIL = bucket.resolver.shaders.inplayout;
-        }
+        sharedperFramePCB->data.alpha = bucket.resolver.alpha;
+        sharedperFramePCB->ApplyChanges();
 
-        perFramePCB->data.alpha = bucket.resolver.alpha;
-        perFramePCB->ApplyChanges();
-
-        context->VSSetConstantBuffers(0, 1, sharedperFrameCB->GetAddressOf());
-        context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
+        context->VSSetConstantBuffers(0, 1, sharedperFrameVCB->GetAddressOf());
+        context->PSSetConstantBuffers(0, 1, sharedperFramePCB->GetAddressOf());
 
         {ID3D11ShaderResourceView *srv0 = FindDiffuseSRV(*bucket.resolver.materials);
             if (srv0) {

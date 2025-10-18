@@ -42,8 +42,6 @@ private:
 
     ConstantBuffer<CB_VS_vertexshader> cb_vs_vertexshader;
     ConstantBuffer<CB_PS_pixelshader> cb_ps_pixelshader;
-    ConstantBuffer<CB_VS_vertexshader> perFrameCB;
-    ConstantBuffer<CB_PS_pixelshader> perFramePCB;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;
