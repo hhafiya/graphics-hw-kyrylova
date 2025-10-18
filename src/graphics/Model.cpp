@@ -72,14 +72,14 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
 }
 
 void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
-                 ID3D11RasterizerState *rsState) {
+                 ID3D11RasterizerState *rsState, float alpha) {
     cb_vs_vertexshader->data.matr = worldMatrix * viewProjectionMatrix;
     cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
     cb_vs_vertexshader->ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, cb_vs_vertexshader->GetAddressOf());
     deviceContext->PSSetConstantBuffers(0, 1, cb_ps_pixelshader->GetAddressOf());
 
-    cb_ps_pixelshader->data.alpha = 1.0f;
+    cb_ps_pixelshader->data.alpha = alpha;
     cb_ps_pixelshader->ApplyChanges();
 
     deviceContext->RSSetState(rsState);

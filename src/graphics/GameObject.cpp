@@ -16,7 +16,7 @@ bool GameObject::Initialize(const std::string& filePath,
 }
 
 void GameObject::Draw(const DirectX::XMMATRIX& viewProjectionMatrix, ID3D11RasterizerState* rsState) {
-    model.Draw(worldMatrix, viewProjectionMatrix, rsState);
+    model.Draw(worldMatrix, viewProjectionMatrix, rsState, alpha);
 }
 
 void GameObject::UpdateTransform() {
@@ -73,4 +73,12 @@ void GameObject::setUniformScale(float s) {
     scale = { s, s, s };
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
+}
+
+void GameObject::setAlpha(float a) {
+    alpha = std::clamp(a, 0.0f, 1.0f);
+}
+
+float GameObject::getAlpha() const {
+    return alpha;
 }

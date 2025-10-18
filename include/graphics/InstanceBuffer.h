@@ -10,6 +10,7 @@
 struct InstanceData
 {
     DirectX::XMFLOAT4X4 world;
+    float alpha;
 };
 
 class InstanceBuffer

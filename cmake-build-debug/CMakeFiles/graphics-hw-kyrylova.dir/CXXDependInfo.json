@@ -1,0 +1,27 @@
+{
+	"bmi-installation" : null,
+	"compiler-frontend-variant" : "MSVC",
+	"compiler-id" : "MSVC",
+	"compiler-simulate-id" : "",
+	"config" : "Debug",
+	"cxx-modules" : {},
+	"dir-cur-bld" : "C:/Users/HP/Desktop/Graphics/graphics-hw-kyrylova/cmake-build-debug",
+	"dir-cur-src" : "C:/Users/HP/Desktop/Graphics/graphics-hw-kyrylova",
+	"dir-top-bld" : "C:/Users/HP/Desktop/Graphics/graphics-hw-kyrylova/cmake-build-debug",
+	"dir-top-src" : "C:/Users/HP/Desktop/Graphics/graphics-hw-kyrylova",
+	"exports" : [],
+	"forward-modules-from-target-dirs" : [],
+	"include-dirs" : 
+	[
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\include",
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\include\\graphics",
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\include\\keyboard",
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\include\\mouse",
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\include\\win_init",
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\external\\DirectXTK\\Includes",
+		"C:\\Users\\HP\\Desktop\\Graphics\\graphics-hw-kyrylova\\external\\assimp\\include"
+	],
+	"language" : "CXX",
+	"linked-target-dirs" : [],
+	"module-dir" : "C:/Users/HP/Desktop/Graphics/graphics-hw-kyrylova/cmake-build-debug/CMakeFiles/graphics-hw-kyrylova.dir"
+}

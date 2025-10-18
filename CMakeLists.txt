@@ -18,7 +18,6 @@ set_target_properties(assimp::assimp PROPERTIES
         IMPORTED_LOCATION "${ASSIMP_ROOT}/bin/x64/assimp-vc143-mt.dll"
         INTERFACE_INCLUDE_DIRECTORIES "${ASSIMP_ROOT}/include"
 )
-
 set(DIRECTXTK_ROOT "${CMAKE_SOURCE_DIR}/external/DirectXTK")
 
 if (CMAKE_SIZEOF_VOID_P EQUAL 8)

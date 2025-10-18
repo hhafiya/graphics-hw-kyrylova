@@ -27,6 +27,7 @@ struct BatchResolver {
     ShaderHandler shaders;
     BufferHandler* buffers;
     Material* materials;
+    float alpha = 1.0f;
 
     bool operator==(const BatchResolver& o) const {
         return (shaders.vershader == o.shaders.vershader) &&

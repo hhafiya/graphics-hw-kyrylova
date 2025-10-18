@@ -40,6 +40,8 @@ void Graphics::Render() {
 
     meshSystem.AddInstancesGrid(cube, cubeResolver, 30, 35, 1000, 3.5f);
 
+    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+
     meshSystem.RenderAll();
 
     {
@@ -47,7 +49,6 @@ void Graphics::Render() {
         gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
     }
 
-    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
 
     swapChain->Present(0, 0);
 }
@@ -221,6 +222,7 @@ bool Graphics::InitializeShaders() {
     shadergndl.vershader = vertexShader.GetShader();
     shadergndl.pixelshader = pixelShader.GetShader();
     shadergndl.inplayout = vertexShader.GetInputLayout();
+
     return true;
 }
 
@@ -253,21 +255,24 @@ bool Graphics::InitializeScene() {
             return false;
         if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
-
         if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
+        bloom.setAlpha(0.6f);
         auto bloom_resolvers = meshSystem.RegisterModel(bloom.GetModel(), &shadergndl);
         for (auto &r : bloom_resolvers) {
+            r.alpha = bloom.getAlpha();
             bloomResolver.push_back(r);
         }
 
+        cube.setAlpha(0.7f);
         auto cube_resolvers = meshSystem.RegisterModel(cube.GetModel(), &shadergndl);
         for (auto &r : cube_resolvers) {
+            r.alpha = cube.getAlpha();
             cubeResolver.push_back(r);
         }
 
-        camera.setPosition(-8.0f, 4.0f, 0.0f);
+        camera.setPosition(0.0f, 5.0f, 0.0f);
         camera.setProjectionValues(90.0f,(static_cast<float>(windowWidth)
                                     / static_cast<float>(windowHeight)),
                                    0.1f, 1000.0f);

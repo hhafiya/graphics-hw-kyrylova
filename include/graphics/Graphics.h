@@ -18,12 +18,14 @@ public:
     GameObject cube;
     GameObject ground;
     GameObject bloom;
+    GameObject cat;
 
     MeshSystem meshSystem;
     ShaderHandler shadergndl;
     BufferHandler bufferhndl;
     std::vector<BatchResolver> bloomResolver;
     std::vector<BatchResolver> cubeResolver;
+    std::vector<BatchResolver> catResolver;
 
 private:
     bool InitializeDirectX(HWND hWnd);

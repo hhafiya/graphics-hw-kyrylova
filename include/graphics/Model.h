@@ -14,8 +14,10 @@ public:
                     ConstantBuffer<CB_VS_vertexshader> &cb_vs_vertexshader,
                     ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixelshader);
 
-    void Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix, ID3D11RasterizerState *rsState);
+    void Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
+        ID3D11RasterizerState *rsState, float alpha = 1.0f);
     const std::vector<Mesh>& GetMeshes() const { return meshes; }
+
 private:
 
     std::vector<Mesh> meshes;

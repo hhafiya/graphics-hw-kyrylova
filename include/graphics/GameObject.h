@@ -25,12 +25,14 @@ public:
     void setScale(float x, float y, float z);
     void setUniformScale(float s);
 
+    void setAlpha(float a);
+    float getAlpha() const;
+
     const DirectX::XMMATRIX& GetWorldMatrix() const { return worldMatrix; }
     Model& GetModel() { return model; }
 
 protected:
     void UpdateTransform() override;
-
 private:
     Model model;
     DirectX::XMMATRIX worldMatrix = DirectX::XMMatrixIdentity();
@@ -42,6 +44,8 @@ private:
     DirectX::XMVECTOR vec_left;
     DirectX::XMFLOAT3 scale;
     DirectX::XMVECTOR scaleVector;
+
+    float alpha = 1.0f;
 };
 
 #endif // GAMEOBJECT_H

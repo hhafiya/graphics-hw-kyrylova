@@ -79,9 +79,13 @@ void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOA
 }
 
 void MeshSystem::RenderAll() {
-    if (!sharedperFrameCB) {
+    if (!sharedperFrameCB || !perFramePCB) {
         return;
     }
+    ID3D11VertexShader* currentVS = nullptr;
+    ID3D11PixelShader*  currentPS = nullptr;
+    ID3D11InputLayout*  currentIL = nullptr;
+
     for (auto &bucket : buckets) {
         const auto instances = static_cast<UINT>(bucket.instances.size());
         if (instances == 0) { continue; }
@@ -97,9 +101,22 @@ void MeshSystem::RenderAll() {
         context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
         context->IASetIndexBuffer(bucket.resolver.buffers->indbuf, DXGI_FORMAT_R32_UINT, 0);
 
-        context->VSSetShader(bucket.resolver.shaders.vershader, nullptr, 0);
-        context->IASetInputLayout(bucket.resolver.shaders.inplayout);
-        context->PSSetShader(bucket.resolver.shaders.pixelshader, nullptr, 0);
+        if (bucket.resolver.shaders.vershader != currentVS) {
+            context->VSSetShader(bucket.resolver.shaders.vershader, nullptr, 0);
+            currentVS = bucket.resolver.shaders.vershader;
+        }
+        if (bucket.resolver.shaders.pixelshader != currentPS) {
+            context->PSSetShader(bucket.resolver.shaders.pixelshader, nullptr, 0);
+            currentPS = bucket.resolver.shaders.pixelshader;
+        }
+        if (bucket.resolver.shaders.inplayout != currentIL) {
+            context->IASetInputLayout(bucket.resolver.shaders.inplayout);
+            currentIL = bucket.resolver.shaders.inplayout;
+        }
+
+        perFramePCB->data.alpha = bucket.resolver.alpha;
+        perFramePCB->ApplyChanges();
+        context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
 
         context->VSSetConstantBuffers(0, 1, sharedperFrameCB->GetAddressOf());
         context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
