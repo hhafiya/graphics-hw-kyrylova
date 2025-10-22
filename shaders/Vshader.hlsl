@@ -3,7 +3,7 @@ cbuffer mycBuffer : register(b0)
     float4x4 matr;
 };
 
-cbuffer mycBufferMesh : register(b1)
+cbuffer mycBufferWorld : register(b1)
 {
     float4x4 world;
 };

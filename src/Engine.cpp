@@ -28,15 +28,7 @@ bool Engine::ProcessMessages() {
 }
 
 void Engine::Render() {
-    timer.Restart();
     gfx.Render();
-    float frameTime = timer.GetMilisecondsElapsed();
-    std::cout << "Frame time: " << frameTime << " ms\n";
-    std::ofstream file("frametimes_100000_with.txt", std::ios::app);
-    if (file.is_open()) {
-        file << frameTime << "\n";
-        file.close();
-    }
 }
 
 void Engine::Update() {
@@ -58,12 +50,21 @@ void Engine::Update() {
             }
         }
     }
-    gfx.cat.setUniformScale(10.0f);
-    gfx.cube.setPosition(50.0f, 0.0f, 0.0f);
-    // gfx.cube.setUniformScale(3.0f);
+    gfx.cat.setUniformScale(5.0f);
+    gfx.cube.setPosition(30.0f, 0.0f, 0.0f);
+    gfx.cat.setPosition(-40.0f, 5.0f, 20.0f);
+    gfx.cube.setUniformScale(1.5f);
     gfx.bloom.setUniformScale(0.04f);
     gfx.bloom.setPosition(0.0f, 0.0f, 5.0f);
-    gfx.gameObject.setPosition(-30.0f, 0.0f, 0.0f);
+    gfx.gameObject.setPosition(-20.0f, 0.0f, 0.0f);
+    gfx.gameObject.setUniformScale(3.0f);
+
+    // const float cubeSpeed = 0.05f;
+    //
+    // if (keyboard.KeyIsPressed('I')) gfx.cube.adjustPosition(0.0f, 0.0f, cubeSpeed * dt);
+    // if (keyboard.KeyIsPressed('K')) gfx.cube.adjustPosition(0.0f, 0.0f, -cubeSpeed * dt);
+    // if (keyboard.KeyIsPressed('J')) gfx.cube.adjustPosition(-cubeSpeed * dt, 0.0f, 0.0f);
+    // if (keyboard.KeyIsPressed('L')) gfx.cube.adjustPosition(cubeSpeed * dt, 0.0f, 0.0f);
 
 
     const float cameraSpeed = 0.01f;

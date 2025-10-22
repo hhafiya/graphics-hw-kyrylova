@@ -56,8 +56,7 @@ public:
     BatchResolver RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffer* indbuf, UINT indexCount,
         ID3D11ShaderResourceView* diffuseSRV, ShaderHandler *shaders);
     void AddInstance(const BatchResolver& resolve, const DirectX::XMFLOAT4X4& world);
-    void SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer);
-    void SetPerFramePixBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer);
+    void SetPCBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer);
     void RenderAll();
 
     Camera camera;
@@ -76,8 +75,6 @@ private:
 
     std::vector<std::unique_ptr<BufferHandler>> bufPool;
     std::vector<std::unique_ptr<Material>> materialPool;
-
-    ConstantBuffer<CB_VS_vertexshader>* sharedperFrameCB = nullptr;
-    ConstantBuffer<CB_PS_pixelshader>* perFramePCB = nullptr;
+    ConstantBuffer<CB_PS_pixelshader>* sharedPCB = nullptr;
 };
 #endif //MESHSYSTEM_H

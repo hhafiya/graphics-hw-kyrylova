@@ -20,44 +20,39 @@ void Graphics::Render() {
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
                                          1.0f, 0);
-
-    deviceContext->IASetInputLayout(vertexShaderMesh.GetInputLayout());
     deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     deviceContext->OMSetDepthStencilState(depthStencilState.Get(), 0);
-
     deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
-
-    deviceContext->VSSetShader(vertexShaderMesh.GetShader(), nullptr, 0);
-
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
     deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
+    deviceContext->PSSetConstantBuffers(0, 1, cb_ps_pixelshader.GetAddressOf());
 
-    perFramePCB.data.alpha = 1.0f;
-    perFramePCB.ApplyChanges();
-    cb_vs_vertexshader.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
-    cb_vs_vertexshader.ApplyChanges();
+    // mesh system
+    sharedVCB.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
+    sharedVCB.ApplyChanges();
+    deviceContext->VSSetConstantBuffers(0, 1, sharedVCB.GetAddressOf());
+    deviceContext->VSSetShader(vertexShaderMesh.GetShader(), nullptr, 0);
+    deviceContext->IASetInputLayout(vertexShaderMesh.GetInputLayout());
 
-    deviceContext->VSSetConstantBuffers(0, 1, cb_vs_vertexshader.GetAddressOf());
-
-    meshSystem.AddInstancesGrid(cat, catResolver, 5, 2, 10, 3.5f);
-
-    meshSystem.AddInstancesGrid(bloom, bloomResolver, 30, 35, 1000, 11.0f);
-
-    meshSystem.AddInstancesGrid(cube, cubeResolver, 30, 35, 1000, 3.5f);
+    meshSystem.AddInstancesGrid(cat, catResolver, 5, 2, 10, 6.5f);
+    meshSystem.AddInstancesGrid(bloom, bloomResolver, 4, 3, 9, 11.0f);
+    meshSystem.AddInstancesGrid(cube, cubeResolver, 4, 3, 9, 4.5f);
 
     meshSystem.RenderAll();
 
-
-    deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
+    //non instanced
+    cb_vs_vertexshader.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
+    cb_vs_vertexshader.ApplyChanges();
+    deviceContext->VSSetConstantBuffers(1, 1, cb_vs_vertexshader.GetAddressOf());
     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
-
-    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
 
     {
+        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
         gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
     }
 
-
+    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
     swapChain->Present(0, 0);
 }
 
@@ -200,7 +195,7 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 
 bool Graphics::InitializeShaders() {
 
-    D3D11_INPUT_ELEMENT_DESC layout[] =
+    D3D11_INPUT_ELEMENT_DESC layout_mesh[] =
 {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -218,20 +213,17 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
     };
 
-    UINT numElements = ARRAYSIZE(layout);
+    UINT numElements = ARRAYSIZE(layout_mesh);
 
-    if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout, numElements))
+    if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout_mesh, numElements))
         return false;
 
-    if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
-        return false;
+    //mesh system
+    shaderhndl_mesh.vershader = vertexShaderMesh.GetShader();
+    shaderhndl_mesh.pixelshader = pixelShader.GetShader();
+    shaderhndl_mesh.inplayout = vertexShaderMesh.GetInputLayout();
 
-    //geometry system
-    shaderhndl.vershader = vertexShaderMesh.GetShader();
-    shaderhndl.pixelshader = pixelShader.GetShader();
-    shaderhndl.inplayout = vertexShaderMesh.GetInputLayout();
-
-    D3D11_INPUT_ELEMENT_DESC layout_not_mesh[] =
+    D3D11_INPUT_ELEMENT_DESC layout[] =
 {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
@@ -240,14 +232,13 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
 
-    numElements = ARRAYSIZE(layout_not_mesh);
+    numElements = ARRAYSIZE(layout);
 
-    if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout_not_mesh, numElements))
+    if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, numElements))
         return false;
 
-    shaderhndlnm.vershader = vertexShader.GetShader();
-    shaderhndlnm.pixelshader = pixelShader.GetShader();
-    shaderhndlnm.inplayout = vertexShader.GetInputLayout();
+    if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
+        return false;
 
 
     return true;
@@ -264,45 +255,34 @@ bool Graphics::InitializeScene() {
         if (!meshSystem.Initialize(device.Get(), deviceContext.Get())) {
             return false;
         }
+        hr = sharedVCB.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize shared vertex constant buffer.");
+        meshSystem.SetPCBuffer(&cb_ps_pixelshader);
 
-        hr = perFrameCB.Initialize(device.Get(), deviceContext.Get());
-        COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
-
-        meshSystem.SetPerFrameBuffer(&perFrameCB);
-
-        hr = perFramePCB.Initialize(device.Get(), deviceContext.Get());
-        COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
-
-        meshSystem.SetPerFramePixBuffer(&perFramePCB);
-
-
-        if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), perFrameCB, cb_ps_pixelshader))
+        if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
-        if (!cube.Initialize("..\\data\\cube\\cube.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+        if (!cube.Initialize("..\\data\\cube\\cube.obj", device.Get(), deviceContext.Get(), sharedVCB, cb_ps_pixelshader))
             return false;
-        if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), perFrameCB, cb_ps_pixelshader))
+        if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
-        if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+        if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), sharedVCB, cb_ps_pixelshader))
             return false;
-        if (!cat.Initialize("..\\data\\cat\\cat.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+        if (!cat.Initialize("..\\data\\cat\\cat.obj", device.Get(), deviceContext.Get(), sharedVCB, cb_ps_pixelshader))
             return false;
 
-
-        // bloom.setAlpha(0.6f);
-        auto bloom_resolvers = meshSystem.RegisterModel(bloom.GetModel(), &shaderhndl);
+        auto bloom_resolvers = meshSystem.RegisterModel(bloom.GetModel(), &shaderhndl_mesh);
         for (auto &r : bloom_resolvers) {
             r.alpha = bloom.getAlpha();
             bloomResolver.push_back(r);
         }
 
-        auto cat_resolvers = meshSystem.RegisterModel(cat.GetModel(), &shaderhndl);
+        auto cat_resolvers = meshSystem.RegisterModel(cat.GetModel(), &shaderhndl_mesh);
         for (auto &r : cat_resolvers) {
             r.alpha = cat.getAlpha();
             catResolver.push_back(r);
         }
 
-        cube.setAlpha(0.7f);
-        auto cube_resolvers = meshSystem.RegisterModel(cube.GetModel(), &shaderhndl);
+        auto cube_resolvers = meshSystem.RegisterModel(cube.GetModel(), &shaderhndl_mesh);
         for (auto &r : cube_resolvers) {
             r.alpha = cube.getAlpha();
             cubeResolver.push_back(r);

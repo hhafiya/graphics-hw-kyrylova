@@ -6,12 +6,8 @@ bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
     return instanceBuffer.Initialize(dev, 256);
 }
 
-void MeshSystem::SetPerFrameBuffer(ConstantBuffer<CB_VS_vertexshader> *buffer) {
-    sharedperFrameCB = buffer;
-}
-
-void MeshSystem::SetPerFramePixBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer) {
-    perFramePCB = buffer;
+void MeshSystem::SetPCBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer) {
+    sharedPCB = buffer;
 }
 
 std::vector<BatchResolver> MeshSystem::RegisterModel(const Model &model, ShaderHandler *shaders) {
@@ -79,10 +75,6 @@ void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOA
 }
 
 void MeshSystem::RenderAll() {
-    if (!sharedperFrameCB || !perFramePCB) {
-        return;
-    }
-
     for (auto &bucket : buckets) {
         const auto instances = static_cast<UINT>(bucket.instances.size());
         if (instances == 0) { continue; }
@@ -98,11 +90,8 @@ void MeshSystem::RenderAll() {
         context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
         context->IASetIndexBuffer(bucket.resolver.buffers->indbuf, DXGI_FORMAT_R32_UINT, 0);
 
-        perFramePCB->data.alpha = bucket.resolver.alpha;
-        perFramePCB->ApplyChanges();
-
-        // context->VSSetConstantBuffers(0, 1, sharedperFrameCB->GetAddressOf());
-        context->PSSetConstantBuffers(0, 1, perFramePCB->GetAddressOf());
+        sharedPCB->data.alpha = bucket.resolver.alpha;
+        sharedPCB->ApplyChanges();
 
         {ID3D11ShaderResourceView *srv0 = FindDiffuseSRV(*bucket.resolver.materials);
             if (srv0) {
