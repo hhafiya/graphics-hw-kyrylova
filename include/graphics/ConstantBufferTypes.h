@@ -9,6 +9,9 @@ struct CB_VS_vertexshader {
 
 struct CB_PS_pixelshader {
     float alpha = 1.0f;
+    DirectX::XMFLOAT3 lightColor;
+    float ambientIntensity;
+    float padding[3];
 };
 
 #endif //CONSTANTBUFFERTYPES_H

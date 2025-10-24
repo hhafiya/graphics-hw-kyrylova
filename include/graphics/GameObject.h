@@ -3,6 +3,8 @@
 
 #include "Transformable.h"
 #include "Model.h"
+#include "MeshSystem.h"
+#include <vector>
 
 class GameObject : public Transformable {
 public:
@@ -10,7 +12,9 @@ public:
                     ID3D11Device* device,
                     ID3D11DeviceContext* deviceContext,
                     ConstantBuffer<CB_VS_vertexshader>& cb_vs_vertexshader,
-                    ConstantBuffer<CB_PS_pixelshader>& cb_ps_pixelshader);
+                    ConstantBuffer<CB_PS_pixelshader>& cb_ps_pixelshader,
+                    MeshSystem* meshSystem = nullptr,
+                    ShaderHandler* shaderHandler = nullptr);
 
     void Draw(const DirectX::XMMATRIX& viewProjectionMatrix, ID3D11RasterizerState* rsState);
 
@@ -30,6 +34,7 @@ public:
 
     const DirectX::XMMATRIX& GetWorldMatrix() const { return worldMatrix; }
     Model& GetModel() { return model; }
+    const std::vector<BatchResolver>& GetResolvers() const { return resolvers; }
 
 protected:
     void UpdateTransform() override;
@@ -46,6 +51,7 @@ private:
     DirectX::XMVECTOR scaleVector;
 
     float alpha = 1.0f;
+    std::vector<BatchResolver> resolvers;
 };
 
 #endif // GAMEOBJECT_H

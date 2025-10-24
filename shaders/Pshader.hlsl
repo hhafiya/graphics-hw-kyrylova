@@ -1,7 +1,10 @@
-cbuffer alphaBuffer : register(b0)
+cbuffer pixelBuffer : register(b0)
 {
     float alpha;
+    float lightIntensity;
+    float3 lightColor;
 }
+
 
 struct PS_INPUT
 {
@@ -15,5 +18,7 @@ SamplerState objSamplerState : SAMPLER : register(s0);
 float4 main(PS_INPUT input) : SV_TARGET
 {
     float3 pixelColor = objTexture.Sample(objSamplerState, input.inTexCoord);
-    return float4(pixelColor, alpha);
+    float ambientLight = lightColor * lightIntensity;
+    float3 finalColor = pixelColor * ambientLight;
+    return float4(finalColor, alpha);
 }

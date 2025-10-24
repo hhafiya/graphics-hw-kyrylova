@@ -1,4 +1,5 @@
 #include "MeshSystem.h"
+#include "GameObject.h"
 
 bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
     device = dev;
@@ -28,7 +29,8 @@ std::vector<BatchResolver> MeshSystem::RegisterModel(const Model &model, ShaderH
         Material *pmat = mat.get();
         bufPool.push_back(std::move(bufs));
         materialPool.push_back(std::move(mat));
-        res.push_back(BatchResolver{*shaders, pbuffer, pmat});
+        BatchResolver r{*shaders, pbuffer, pmat};
+        res.push_back(r);
     }
     return res;
 }
@@ -61,20 +63,23 @@ BatchResolver MeshSystem::RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffer* i
     return BatchResolver{*shaders, pbuffer, pmat};
 }
 
-void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOAT4X4 &world) {
+void MeshSystem::AddInstance(const BatchResolver &resolve, const DirectX::XMFLOAT4X4 &world, float alpha) {
     for (auto &buck : buckets) {
         if (buck.resolver == resolve) {
+            buck.resolver.alpha = alpha;
             buck.instances.push_back({world});
             return;
         }
     }
     BatchBucket bucket{};
     bucket.resolver = resolve;
+    bucket.resolver.alpha = alpha;
     bucket.instances.push_back({world});
     buckets.push_back(std::move(bucket));
 }
 
 void MeshSystem::RenderAll() {
+
     for (auto &bucket : buckets) {
         const auto instances = static_cast<UINT>(bucket.instances.size());
         if (instances == 0) { continue; }
@@ -125,7 +130,7 @@ void MeshSystem::AddInstancesGrid(const GameObject &obj, const std::vector<Batch
             DirectX::XMStoreFloat4x4(&worldF, finalWorld);
 
             for (auto &resolver: resolvers) {
-                AddInstance(resolver, worldF);
+                AddInstance(resolver, worldF, obj.getAlpha());
             }
             ++placed;
         }

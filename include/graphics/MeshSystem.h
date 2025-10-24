@@ -1,16 +1,16 @@
 #ifndef MESHSYSTEM_H
 #define MESHSYSTEM_H
-#include <Camera.h>
+#include "Camera.h"
 
 #include "InstanceBuffer.h"
 #include "Texture.h"
 #include "Model.h"
-#include <GameObject.h>
+
+class GameObject;
 
 struct InstanceData
 {
     DirectX::XMFLOAT4X4 world;
-    float alpha;
 };
 
 struct ShaderHandler {
@@ -55,7 +55,7 @@ public:
     std::vector<BatchResolver> RegisterModel(const Model &model, ShaderHandler *shaders);
     BatchResolver RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffer* indbuf, UINT indexCount,
         ID3D11ShaderResourceView* diffuseSRV, ShaderHandler *shaders);
-    void AddInstance(const BatchResolver& resolve, const DirectX::XMFLOAT4X4& world);
+    void AddInstance(const BatchResolver& resolve, const DirectX::XMFLOAT4X4& world, float alpha);
     void SetPCBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer);
     void RenderAll();
 

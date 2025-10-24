@@ -22,10 +22,6 @@ public:
 
     MeshSystem meshSystem;
     ShaderHandler shaderhndl_mesh;
-    BufferHandler bufferhndl;
-    std::vector<BatchResolver> bloomResolver;
-    std::vector<BatchResolver> cubeResolver;
-    std::vector<BatchResolver> catResolver;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -42,9 +38,9 @@ private:
 
     VertexShader vertexShaderMesh;
 
-    ConstantBuffer<CB_VS_vertexshader> cb_vs_vertexshader;
-    ConstantBuffer<CB_PS_pixelshader> cb_ps_pixelshader;
-    ConstantBuffer<CB_VS_vertexshader> sharedVCB;
+    ConstantBuffer<CB_VS_vertexshader> vcbViewProj;
+    ConstantBuffer<CB_PS_pixelshader> pcb;
+    ConstantBuffer<CB_VS_vertexshader> vcbWorld;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;
