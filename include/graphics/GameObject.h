@@ -38,7 +38,6 @@ public:
 
 protected:
     void UpdateTransform() override;
-    void UpdateDirectionVectors();
 private:
     Model model;
     DirectX::XMMATRIX worldMatrix = DirectX::XMMatrixIdentity();

@@ -35,7 +35,7 @@ public:
 
 protected:
     virtual void UpdateTransform() = 0;
-    virtual void UpdateDirectionVectors() = 0;
+    virtual void UpdateDirectionVectors();
 
     DirectX::XMFLOAT3 pos;
     DirectX::XMVECTOR posVector;

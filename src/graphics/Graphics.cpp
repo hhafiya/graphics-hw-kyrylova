@@ -19,6 +19,9 @@ void Graphics::Render() {
     pcb.data.dynamycLightColor = light.lightColor;
     pcb.data.dynamycLightIntensity = light.lightStrength;
     pcb.data.dynamycLightPosition = light.getPositionFloat3();
+    pcb.data.dynamicLightAttenuation_A = light.attenuation_a;
+    pcb.data.dynamicLightAttenuation_B = light.attenuation_b;
+    pcb.data.dynamicLightAttenuation_C = light.attenuation_c;
 
     pcb.ApplyChanges();
     deviceContext->PSSetConstantBuffers(0, 1, pcb.GetAddressOf());
@@ -65,6 +68,7 @@ void Graphics::Render() {
 
     meshSystem.RenderAll();
 
+    //light
     {
         deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
         deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
@@ -285,7 +289,7 @@ bool Graphics::InitializeScene() {
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
         pcb.data.lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-        pcb.data.lightIntensity = 0.5f;
+        pcb.data.lightIntensity = 0.1f;
 
         meshSystem.SetPCBuffer(&pcb);
 

@@ -11,7 +11,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance,
     }
 
     Engine engine;
-    if (engine.Initialize(hInstance, "Funny Cube", "MyWindow class", 800, 600)) {
+    if (engine.Initialize(hInstance, "Funny Cube", "MyWindow class", 1500, 800)) {
         while (engine.ProcessMessages()) {
             engine.Update();
             engine.Render();

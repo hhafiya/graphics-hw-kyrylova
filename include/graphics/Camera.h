@@ -20,7 +20,6 @@ public:
 
 protected:
     void UpdateTransform() override;
-    void UpdateDirectionVectors() override;
 
 private:
     DirectX::XMMATRIX viewMatrix;

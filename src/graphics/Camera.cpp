@@ -21,23 +21,6 @@ void Camera::UpdateTransform() {
     viewMatrix = DirectX::XMMatrixLookAtLH(posVector, camTarget, upDir);
 }
 
-void Camera::UpdateDirectionVectors() {
-    DirectX::XMMATRIX rotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, 0.0f);
-
-    vec_forward = DirectX::XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, rotationMatrix);
-    vec_right = DirectX::XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, rotationMatrix);
-    vec_backward = DirectX::XMVectorNegate(vec_forward);
-    vec_left = DirectX::XMVectorNegate(vec_right);
-
-    DirectX::XMMATRIX rotationMatrixNoY = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
-
-    vec_forward_noY = DirectX::XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, rotationMatrixNoY);
-    vec_right_noY   = DirectX::XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, rotationMatrixNoY);
-    vec_backward_noY = DirectX::XMVectorNegate(vec_forward_noY);
-    vec_left_noY     = DirectX::XMVectorNegate(vec_right_noY);
-
-};
-
 const DirectX::XMVECTOR &Camera::getForwardVector(bool omitY) {
     if (omitY)
         return vec_forward_noY;

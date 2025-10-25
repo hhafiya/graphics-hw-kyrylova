@@ -20,6 +20,11 @@ struct CB_PS_pixelshader {
 
     DirectX::XMFLOAT3 dynamycLightPosition; //12
     float padding3; //4
+
+    float dynamicLightAttenuation_A; //4
+    float dynamicLightAttenuation_B; //4
+    float dynamicLightAttenuation_C; //4
+    float padding4; //4
 };
 
 #endif //CONSTANTBUFFERTYPES_H
