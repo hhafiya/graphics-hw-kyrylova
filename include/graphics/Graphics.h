@@ -7,6 +7,7 @@
 #include "GameObject.h"
 #include "MeshSystem.h"
 #include "ConstantBuffer.h"
+#include "Light.h"
 
 class Graphics {
 public:
@@ -17,8 +18,9 @@ public:
     GameObject gameObject;
     GameObject cube;
     GameObject ground;
-    GameObject bloom;
     GameObject cat;
+    GameObject elysia;
+    Light light;
 
     MeshSystem meshSystem;
     ShaderHandler shaderhndl_mesh;
@@ -35,6 +37,7 @@ private:
 
     VertexShader vertexShader;
     PixelShader pixelShader;
+    PixelShader pixelShaderNoLight;
 
     VertexShader vertexShaderMesh;
 

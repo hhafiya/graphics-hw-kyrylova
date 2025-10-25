@@ -16,6 +16,10 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::Render() {
+    pcb.data.dynamycLightColor = light.lightColor;
+    pcb.data.dynamycLightIntensity = light.lightStrength;
+    pcb.data.dynamycLightPosition = light.getPositionFloat3();
+
     pcb.ApplyChanges();
     deviceContext->PSSetConstantBuffers(0, 1, pcb.GetAddressOf());
 
@@ -43,6 +47,8 @@ void Graphics::Render() {
     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
     deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
 
+    elysia.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+
     ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
 
     {
@@ -56,9 +62,15 @@ void Graphics::Render() {
 
     meshSystem.AddInstancesGrid(cat, cat.GetResolvers(), 5, 2, 10, 6.5f);
     meshSystem.AddInstancesGrid(cube, cube.GetResolvers(), 4, 3, 9, 4.5f);
-    meshSystem.AddInstancesGrid(bloom, bloom.GetResolvers(), 4, 3, 9, 11.0f);
 
     meshSystem.RenderAll();
+
+    {
+        deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
+        deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
+        deviceContext->PSSetShader(pixelShaderNoLight.GetShader(), nullptr, 0);
+        light.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    }
     swapChain->Present(0, 0);
 }
 
@@ -209,6 +221,9 @@ bool Graphics::InitializeShaders() {
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
 
+        { "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+            D3D11_INPUT_PER_VERTEX_DATA, 0 },
+
         { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
         { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
@@ -236,6 +251,8 @@ bool Graphics::InitializeShaders() {
 
         { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
 
     numElements = ARRAYSIZE(layout);
@@ -244,6 +261,9 @@ bool Graphics::InitializeShaders() {
         return false;
 
     if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
+        return false;
+
+    if (!pixelShaderNoLight.Initialize(device, L"shaders/shader_ps_no_light.cso"))
         return false;
 
 
@@ -263,23 +283,24 @@ bool Graphics::InitializeScene() {
 
         hr = pcb.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
+
         pcb.data.lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-        pcb.data.ambientIntensity = 1.0f;
+        pcb.data.lightIntensity = 0.5f;
 
         meshSystem.SetPCBuffer(&pcb);
 
         if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb))
-            return false;
+            ErrorLogger::Log( "Model is not initialized.");
         if (!cube.Initialize("..\\data\\cube\\cube.obj", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
-            return false;
+            ErrorLogger::Log( "Model is not initialized.");
         if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb))
-            return false;
-        if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
-            return false;
+            ErrorLogger::Log( "Model is not initialized.");
         if (!cat.Initialize("..\\data\\cat\\cat.obj", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
-            return false;
-
-        bloom.setAlpha(0.7f);
+            ErrorLogger::Log( "Model is not initialized.");
+        if (!elysia.Initialize("..\\data\\Elysia\\Untitled.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb))
+            ErrorLogger::Log( "Model is not initialized.");
+        if (!light.Initialize(device.Get(), deviceContext.Get(), vcbWorld, pcb))
+            ErrorLogger::Log( "Light is not initialized.");
 
         camera.setPosition(0.0f, 5.0f, 0.0f);
         camera.setProjectionValues(90.0f,(static_cast<float>(windowWidth)

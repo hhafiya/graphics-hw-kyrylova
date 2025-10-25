@@ -20,18 +20,21 @@ void Transformable::setPosition(const DirectX::XMVECTOR &m_pos) {
     XMStoreFloat3(&pos, m_pos);
     posVector = m_pos;
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::setPosition(float x, float y, float z) {
     pos = DirectX::XMFLOAT3(x, y, z);
     posVector = XMLoadFloat3(&pos);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::adjustPosition(const DirectX::XMVECTOR &delta) {
     posVector = DirectX::XMVectorAdd(posVector, delta);
     XMStoreFloat3(&pos, posVector);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::adjustPosition(float x, float y, float z) {
@@ -40,18 +43,21 @@ void Transformable::adjustPosition(float x, float y, float z) {
     pos.z += z;
     posVector = XMLoadFloat3(&pos);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::setRotation(const DirectX::XMVECTOR &m_rot) {
     rotVector = m_rot;
     XMStoreFloat3(&rot, m_rot);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::setRotation(float x, float y, float z) {
     rot = DirectX::XMFLOAT3(x, y, z);
     rotVector = XMLoadFloat3(&rot);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::adjustRotation(const DirectX::XMVECTOR &deltaRot) {
@@ -64,6 +70,7 @@ void Transformable::adjustRotation(const DirectX::XMVECTOR &deltaRot) {
     rotVector = DirectX::XMVectorSetX(rotVector, pitch);
     DirectX::XMStoreFloat3(&rot, rotVector);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 
@@ -80,6 +87,7 @@ void Transformable::adjustRotation(float x, float y, float z) {
 
     rotVector = XMLoadFloat3(&rot);
     UpdateTransform();
+    UpdateDirectionVectors();
 }
 
 void Transformable::setLookAtPos(DirectX::XMFLOAT3 lookAtPos) {

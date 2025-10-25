@@ -18,10 +18,10 @@ public:
 
     void Draw(const DirectX::XMMATRIX& viewProjectionMatrix, ID3D11RasterizerState* rsState);
 
-    const DirectX::XMVECTOR& getForwardVector();
-    const DirectX::XMVECTOR& getRightVector();
-    const DirectX::XMVECTOR& getBackwardVector();
-    const DirectX::XMVECTOR& getLeftVector();
+    const DirectX::XMVECTOR& getForwardVector(bool omitY = false);
+    const DirectX::XMVECTOR& getRightVector(bool omitY = false);
+    const DirectX::XMVECTOR& getBackwardVector(bool omitY = false);
+    const DirectX::XMVECTOR& getLeftVector(bool omitY = false);
     const DirectX::XMVECTOR& getScaleVector() const;
     const DirectX::XMFLOAT3& getScaleFloat3() const;
 
@@ -38,16 +38,12 @@ public:
 
 protected:
     void UpdateTransform() override;
+    void UpdateDirectionVectors();
 private:
     Model model;
     DirectX::XMMATRIX worldMatrix = DirectX::XMMatrixIdentity();
-
-    DirectX::XMVECTOR vec_forward = DEFAULT_FORWARD_VECTOR;
-    DirectX::XMVECTOR vec_right = DEFAULT_RIGHT_VECTOR;
-    DirectX::XMVECTOR vec_up = DEFAULT_UP_VECTOR;
-    DirectX::XMVECTOR vec_backward;
-    DirectX::XMVECTOR vec_left;
     DirectX::XMFLOAT3 scale;
+
     DirectX::XMVECTOR scaleVector;
 
     float alpha = 1.0f;

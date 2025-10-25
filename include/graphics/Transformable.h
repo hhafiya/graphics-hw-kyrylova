@@ -35,12 +35,26 @@ public:
 
 protected:
     virtual void UpdateTransform() = 0;
+    virtual void UpdateDirectionVectors() = 0;
 
     DirectX::XMFLOAT3 pos;
     DirectX::XMVECTOR posVector;
 
     DirectX::XMFLOAT3 rot;
     DirectX::XMVECTOR rotVector;
+
+    DirectX::XMVECTOR vec_forward = DEFAULT_FORWARD_VECTOR;
+    DirectX::XMVECTOR vec_right = DEFAULT_RIGHT_VECTOR;
+    DirectX::XMVECTOR vec_up = DEFAULT_UP_VECTOR;
+
+    DirectX::XMVECTOR vec_forward_noY = DEFAULT_FORWARD_VECTOR;
+    DirectX::XMVECTOR vec_right_noY = DEFAULT_RIGHT_VECTOR;
+    DirectX::XMVECTOR vec_up_noY = DEFAULT_UP_VECTOR;
+
+    DirectX::XMVECTOR vec_backward;
+    DirectX::XMVECTOR vec_left;
+    DirectX::XMVECTOR vec_backward_noY;
+    DirectX::XMVECTOR vec_left_noY;
 };
 
 #endif // TRANSFORMABLE_H

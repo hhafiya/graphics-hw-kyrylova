@@ -11,6 +11,7 @@ add_definitions(-DUNICODE -D_UNICODE)
 set(ASSIMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/external/assimp")
 
 add_library(assimp::assimp SHARED IMPORTED
+        include/graphics/Light.h
 )
 
 set_target_properties(assimp::assimp PROPERTIES
@@ -56,6 +57,7 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Color.cpp
         src/graphics/Texture.cpp
         src/graphics/MeshSystem.cpp
+        src/graphics/Light.cpp
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE
@@ -124,8 +126,18 @@ add_custom_command(
         COMMENT "Compiling pixel shader"
 )
 
+set(SHADER_PS2_SOURCE ${CMAKE_SOURCE_DIR}/shaders/Pshader_noLight.hlsl)
+set(SHADER_PS2_OUTPUT ${CMAKE_BINARY_DIR}/shaders/shader_ps_no_light.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_PS2_OUTPUT}
+        COMMAND fxc.exe /T ps_5_0 /E main /Fo ${SHADER_PS2_OUTPUT} ${SHADER_PS2_SOURCE}
+        DEPENDS ${SHADER_PS2_SOURCE}
+        COMMENT "Compiling pixel shader"
+)
+
 add_custom_target(compile_shaders ALL DEPENDS
-        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_PS_OUTPUT}
+        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT}
 )
 
 add_dependencies(graphics-hw-kyrylova compile_shaders)

@@ -12,23 +12,18 @@ public:
     const DirectX::XMMATRIX &getViewMatrix() const;
     const DirectX::XMMATRIX &getProjectionMatrix() const;
 
-    const DirectX::XMVECTOR &getForwardVector();
-    const DirectX::XMVECTOR &getRightVector();
-    const DirectX::XMVECTOR &getBackwardVector();
-    const DirectX::XMVECTOR &getLeftVector();
+    const DirectX::XMVECTOR &getForwardVector(bool omitY = false);
+    const DirectX::XMVECTOR &getRightVector(bool omitY = false);
+    const DirectX::XMVECTOR &getBackwardVector(bool omitY = false);
+    const DirectX::XMVECTOR &getLeftVector(bool omitY = false);
     void RefreshCamera() { UpdateTransform(); }
 
 protected:
     void UpdateTransform() override;
+    void UpdateDirectionVectors() override;
 
 private:
     DirectX::XMMATRIX viewMatrix;
     DirectX::XMMATRIX projectionMatrix;
-
-    DirectX::XMVECTOR vec_forward = DEFAULT_FORWARD_VECTOR;
-    DirectX::XMVECTOR vec_right = DEFAULT_RIGHT_VECTOR;
-    DirectX::XMVECTOR vec_up = DEFAULT_UP_VECTOR;
-    DirectX::XMVECTOR vec_backward;
-    DirectX::XMVECTOR vec_left;
 };
 #endif //CAMERA_H

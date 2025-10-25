@@ -8,10 +8,18 @@ struct CB_VS_vertexshader {
 };
 
 struct CB_PS_pixelshader {
-    float alpha = 1.0f;
-    DirectX::XMFLOAT3 lightColor;
-    float ambientIntensity;
-    float padding[3];
+    float alpha;                // 4 bytes
+    float lightIntensity;       // 4 bytes
+    float padding[2];           // 8 bytes to fill 16 bytes
+
+    DirectX::XMFLOAT3 lightColor; // 12 bytes
+    float padding2; //4
+
+    DirectX::XMFLOAT3 dynamycLightColor; //12
+    float dynamycLightIntensity; //4
+
+    DirectX::XMFLOAT3 dynamycLightPosition; //12
+    float padding3; //4
 };
 
 #endif //CONSTANTBUFFERTYPES_H

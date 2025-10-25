@@ -23,7 +23,7 @@ bool Model::LoadModel(const std::string filePath) {
     directory = StringHelper::GetDirectoryFromPath(filePath);
     Assimp::Importer importer;
     const aiScene *pScene = importer.ReadFile(filePath,
-        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded);
+        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded | aiProcess_GenSmoothNormals);
     if (pScene == nullptr)
         return false;
 
@@ -51,6 +51,14 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
         vertex.pos.x = mesh->mVertices[i].x;
         vertex.pos.y = mesh->mVertices[i].y;
         vertex.pos.z = mesh->mVertices[i].z;
+
+        if (mesh->HasNormals()) {
+            vertex.normal.x = mesh->mNormals[i].x;
+            vertex.normal.y = mesh->mNormals[i].y;
+            vertex.normal.z = mesh->mNormals[i].z;
+        } else {
+            vertex.normal = {0.0f, 1.0f, 0.0f};
+        }
 
         if (mesh->mTextureCoords[0]) {
             vertex.texCoord.x = (float) mesh->mTextureCoords[0][i].x;

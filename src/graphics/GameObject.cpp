@@ -17,6 +17,7 @@ bool GameObject::Initialize(const std::string& filePath,
     scale = {1.0f, 1.0f, 1.0f};
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
+    UpdateDirectionVectors();
     return true;
 }
 
@@ -29,28 +30,46 @@ void GameObject::UpdateTransform() {
     DirectX::XMMATRIX rotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z);
     DirectX::XMMATRIX translationMatrix = DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
     worldMatrix = scaleMatrix * rotationMatrix * translationMatrix;
+}
 
-    DirectX::XMMATRIX horizontalRotation = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
+void GameObject::UpdateDirectionVectors() {
+    DirectX::XMMATRIX rotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, 0.0f);
 
     vec_forward = DirectX::XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, rotationMatrix);
     vec_right = DirectX::XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, rotationMatrix);
     vec_backward = DirectX::XMVectorNegate(vec_forward);
     vec_left = DirectX::XMVectorNegate(vec_right);
-}
 
-const DirectX::XMVECTOR &GameObject::getForwardVector() {
+    DirectX::XMMATRIX rotationMatrixNoY = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
+
+    vec_forward_noY = DirectX::XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, rotationMatrixNoY);
+    vec_right_noY   = DirectX::XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, rotationMatrixNoY);
+    vec_backward_noY = DirectX::XMVectorNegate(vec_forward_noY);
+    vec_left_noY     = DirectX::XMVectorNegate(vec_right_noY);
+
+};
+
+const DirectX::XMVECTOR &GameObject::getForwardVector(bool omitY) {
+    if (omitY)
+        return vec_forward_noY;
     return vec_forward;
 }
 
-const DirectX::XMVECTOR &GameObject::getRightVector() {
+const DirectX::XMVECTOR &GameObject::getRightVector(bool omitY) {
+    if (omitY)
+        return vec_right_noY;
     return vec_right;
 }
 
-const DirectX::XMVECTOR &GameObject::getBackwardVector() {
+const DirectX::XMVECTOR &GameObject::getBackwardVector(bool omitY) {
+    if (omitY)
+        return vec_backward_noY;
     return vec_backward;
 }
 
-const DirectX::XMVECTOR &GameObject::getLeftVector() {
+const DirectX::XMVECTOR &GameObject::getLeftVector(bool omitY) {
+    if (omitY)
+        return vec_left_noY;
     return vec_left;
 }
 
