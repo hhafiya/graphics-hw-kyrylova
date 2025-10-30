@@ -1,6 +1,5 @@
 #include "Engine.h"
 
-
 int APIENTRY wWinMain(HINSTANCE hInstance,
                       HINSTANCE hPrevInstance,
                       LPWSTR lpCmdLine,

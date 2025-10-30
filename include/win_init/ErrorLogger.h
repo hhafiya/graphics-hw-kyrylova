@@ -2,6 +2,7 @@
 #define ERRORLOGGER_H
 #include "COMexception.h"
 #include <Windows.h>
+#include <string>
 
 class ErrorLogger {
 public:

@@ -1,5 +1,4 @@
 #include "Graphics.h"
-#include "Vertex.h"
 
 bool Graphics::Initialize(HWND hwnd, int width, int height) {
     windowWidth = width;
@@ -17,7 +16,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::Render() {
-    float bgcolor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
                                          1.0f, 0);
@@ -26,15 +25,33 @@ void Graphics::Render() {
     deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     deviceContext->OMSetDepthStencilState(depthStencilState.Get(), 0);
 
+    deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
-    deviceContext->RSSetState(rasterizerState.Get());
-    model.DrawWithLoop(
-        camera.getViewMatrix() * camera.getProjectionMatrix(),
-        vertexShader,
-        pixelShader1,
-        pixelShader2
-    );
-    swapChain->Present(1, 0);
+
+    deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
+    deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
+
+    perFramePCB.data.alpha = 1.0f;
+    perFramePCB.ApplyChanges();
+    perFrameCB.data.matr = DirectX::XMMatrixTranspose(camera.getViewMatrix() * camera.getProjectionMatrix());
+    perFrameCB.ApplyChanges();
+
+    DirectX::XMFLOAT3 startPosBloom(15.0f, 0.0f, 15.0f);
+    meshSystem.AddInstancesGrid(bloomResolver, startPosBloom, 10, 100, 1000, 4.0f, {0.03f, 0.03f, 0.03f});
+
+    DirectX::XMFLOAT3 startPosCube(-30.0f, 0.0f, 20.0f);
+    meshSystem.AddInstancesGrid(cubeResolver, startPosCube, 100, 100, 1000, 3.5f);
+
+    meshSystem.RenderAll();
+
+    {
+        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
+        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    }
+
+    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+
+    swapChain->Present(0, 0);
 }
 
 bool Graphics::InitializeDirectX(HWND hwnd) {
@@ -84,10 +101,8 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 
         Microsoft::WRL::ComPtr<ID3D11Texture2D> backBuffer;
         hr = swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(backBuffer.GetAddressOf()));
-        if (FAILED(hr)) {
-            ErrorLogger::Log("GetBuffer failed.");
-            return false;
-        }
+        COM_ERROR_IF_FAILED(hr, "GetBuffer failed.");
+
 
         hr = device->CreateRenderTargetView(backBuffer.Get(), nullptr, renderTargetView.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create render target view.");
@@ -130,9 +145,44 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 
 
         CD3D11_RASTERIZER_DESC rasterizerDesc(D3D11_DEFAULT);
-        rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_NONE;
+        rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_BACK;
+        rasterizerDesc.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
         hr = device->CreateRasterizerState(&rasterizerDesc, rasterizerState.GetAddressOf());
         COM_ERROR_IF_FAILED(hr, "Failed to create rasterizer state.");
+
+        CD3D11_RASTERIZER_DESC rasterizerDescFront(D3D11_DEFAULT);
+        rasterizerDescFront.CullMode = D3D11_CULL_MODE::D3D11_CULL_FRONT;
+        rasterizerDescFront.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
+        hr = device->CreateRasterizerState(&rasterizerDescFront, rasterizerStateFront.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create rasterizer state.");
+
+        //Create blendState
+        D3D11_BLEND_DESC blendDesc{};
+        D3D11_RENDER_TARGET_BLEND_DESC rtbd{};
+        rtbd.BlendEnable = true;
+        rtbd.SrcBlend = D3D11_BLEND::D3D11_BLEND_SRC_ALPHA;
+        rtbd.DestBlend = D3D11_BLEND::D3D11_BLEND_INV_SRC_ALPHA;
+        rtbd.BlendOp = D3D11_BLEND_OP::D3D11_BLEND_OP_ADD;
+        rtbd.SrcBlendAlpha = D3D11_BLEND::D3D11_BLEND_ONE;
+        rtbd.DestBlendAlpha = D3D11_BLEND::D3D11_BLEND_ZERO;
+        rtbd.BlendOpAlpha = D3D11_BLEND_OP::D3D11_BLEND_OP_ADD;
+        rtbd.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE::D3D11_COLOR_WRITE_ENABLE_ALL;
+        blendDesc.RenderTarget[0] = rtbd;
+        hr = device->CreateBlendState(&blendDesc, blendState.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create blend state.");
+
+        D3D11_SAMPLER_DESC sampDesc{};
+        sampDesc.Filter = D3D11_FILTER_ANISOTROPIC;
+        sampDesc.MaxAnisotropy = 16;
+        sampDesc.MinLOD = 0.0f;
+        sampDesc.MaxLOD = D3D11_FLOAT32_MAX;
+        sampDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+        sampDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
+        hr = device->CreateSamplerState(&sampDesc, samplerState.GetAddressOf());
+        COM_ERROR_IF_FAILED(hr, "Failed to create sampler state.");
+
 
     } catch (COMException &e) {
         ErrorLogger::Log(e);
@@ -142,16 +192,23 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 }
 
 bool Graphics::InitializeShaders() {
+
     D3D11_INPUT_ELEMENT_DESC layout[] =
-    {
-        {
-            "POSITION", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-            D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
-        },
-        {
-            "COLOR", 0, DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
-            D3D11_INPUT_CLASSIFICATION::D3D11_INPUT_PER_VERTEX_DATA, 0
-        },
+{
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+
+        { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
     };
 
     UINT numElements = ARRAYSIZE(layout);
@@ -159,27 +216,65 @@ bool Graphics::InitializeShaders() {
     if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, numElements))
         return false;
 
-    if (!pixelShader1.Initialize(device, L"shaders/shader_ps1.cso"))
+    if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
         return false;
-    if (!pixelShader2.Initialize(device, L"shaders/shader_ps2.cso"))
-        return false;
+
+    //geometry system
+    shadergndl.vershader = vertexShader.GetShader();
+    shadergndl.pixelshader = pixelShader.GetShader();
+    shadergndl.inplayout = vertexShader.GetInputLayout();
     return true;
 }
 
 bool Graphics::InitializeScene() {
     try {
-        HRESULT hr = constantBuffer.Initialize(device.Get(), deviceContext.Get());
-
+        HRESULT hr = cb_vs_vertexshader.Initialize(device.Get(), deviceContext.Get());
         COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
 
-        if (!model.Initialize(device.Get(), deviceContext.Get(), constantBuffer))
+        hr = cb_ps_pixelshader.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize constant buffer.");
+
+        if (!meshSystem.Initialize(device.Get(), deviceContext.Get())) {
+            return false;
+        }
+
+        hr = perFrameCB.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
+
+        meshSystem.SetPerFrameBuffer(&perFrameCB);
+
+        hr = perFramePCB.Initialize(device.Get(), deviceContext.Get());
+        COM_ERROR_IF_FAILED(hr, "Failed to initialize per-frame constant buffer.");
+
+        meshSystem.SetPerFramePixBuffer(&perFramePCB);
+
+
+        if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+            return false;
+        if (!cube.Initialize("..\\data\\cube\\cube.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+            return false;
+        if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
             return false;
 
-        camera.setPosition(0.0f, 0.0f, -2.0f);
-        camera.setProjectionValues(90.0f,
-                                   (static_cast<float>(windowWidth)
+        if (!bloom.Initialize("..\\data\\BloomMagicWinx\\Model.obj", device.Get(), deviceContext.Get(), cb_vs_vertexshader, cb_ps_pixelshader))
+            return false;
+
+        auto bloom_resolvers = meshSystem.RegisterModel(bloom.GetModel(), &shadergndl);
+        for (auto &r : bloom_resolvers) {
+            bloomResolver.push_back(r);
+        }
+
+        auto cube_resolvers = meshSystem.RegisterModel(cube.GetModel(), &shadergndl);
+        for (auto &r : cube_resolvers) {
+            cubeResolver.push_back(r);
+        }
+
+        camera.setPosition(-8.0f, 4.0f, 0.0f);
+        camera.setProjectionValues(90.0f,(static_cast<float>(windowWidth)
                                     / static_cast<float>(windowHeight)),
                                    0.1f, 1000.0f);
+        camera.RefreshCamera();
+
     } catch (COMException &e) {
         ErrorLogger::Log(e);
         return false;

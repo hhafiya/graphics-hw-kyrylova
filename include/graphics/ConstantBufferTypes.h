@@ -7,4 +7,8 @@ struct CB_VS_vertexshader {
     DirectX::XMMATRIX matr;
 };
 
+struct CB_PS_pixelshader {
+    float alpha = 1.0f;
+};
+
 #endif //CONSTANTBUFFERTYPES_H

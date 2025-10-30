@@ -1,229 +1,168 @@
 #include "Model.h"
 
-bool Model::Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
-                       ConstantBuffer<CB_VS_vertexshader> &constantBuffer) {
-    this->device = device;
-    this->deviceContext = deviceContext;
-    this->constantBuffer = &constantBuffer;
+bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
+                       ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,
+                       ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
+    device = m_device;
+    deviceContext = m_deviceContext;
+    cb_vs_vertexshader = &cb_vs_vershader;
+    cb_ps_pixelshader = &cb_ps_pixshader;
 
     try {
-        Vertex v[] =
-        {
-            Vertex(-0.5f, -0.5f, -0.5f, 0.0f, 0.1f, 0.6f), //FRONT Bottom Left[0]
-            Vertex(-0.5f, 0.5f, -0.5f, 0.0f, 0.1f, 0.0f), //FRONT Top Left[1]
-            Vertex(0.5f, 0.5f, -0.5f, 1.0f, 0.1f, 0.0f), //FRONT Top Right[2]
-            Vertex(0.5f, -0.5f, -0.5f, 1.0f, 0.1f, 0.6f), //FRONT Bottom Right[3]
-            Vertex(-0.5f, -0.5f, 0.5f, 0.0f, 0.1f, 1.0f), //BACK Bottom Left[4]
-            Vertex(-0.5f, 0.5f, 0.5f, 0.0f, 0.1f, 0.6f), //BACK Top Left[5]
-            Vertex(0.5f, 0.5f, 0.5f, 1.0f, 0.1f, 0.0f), //BACK Top Right[6]
-            Vertex(0.5f, -0.5f, 0.5f, 1.0f, 0.1f, 0.6f), //BACK Bottom Right[7]
-        };
-
-        HRESULT hr = vertexBuffer.Initialize(device, v, ARRAYSIZE(v));
-
-        COM_ERROR_IF_FAILED(hr, "Failed to initialize vertex buffer.");
-
-        DWORD indices[] = {
-            0, 1, 2, //FRONT
-            0, 2, 3, //FRONT
-            4, 7, 6, //BACK
-            4, 6, 5, //BACK
-            3, 2, 6, //RIGHT SIDE
-            3, 6, 7, //RIGHT SIDE
-            4, 5, 1, //LEFT SIDE
-            4, 1, 0, //LEFT SIDE
-            1, 5, 6, //TOP
-            1, 6, 2, //TOP
-            0, 3, 7, //BOTTOM
-            0, 7, 4, //BOTTOM
-        };
-
-        hr = indexBuffer.Initialize(device, indices, ARRAYSIZE(indices));
-        COM_ERROR_IF_FAILED(hr, "Failed to create indices buffer.");
+        if (!LoadModel(filePath)) {
+            return false;
+        }
     } catch (COMException &exception) {
         ErrorLogger::Log(exception);
         return false;
     }
-
-    setPosition(0.0f, 0.0f, 0.0f);
-    setRotation(0.0f, 0.0f, 0.0f);
-    UpdateWorldMatrix();
     return true;
 }
 
-void Model::Draw(const DirectX::XMMATRIX &viewProjectionMatrix) {
-    constantBuffer->data.matr = worldMatrix * viewProjectionMatrix;
-    constantBuffer->data.matr = XMMatrixTranspose(constantBuffer->data.matr);
-    constantBuffer->ApplyChanges();
-    deviceContext->VSSetConstantBuffers(0, 1, constantBuffer->GetAddressOf());
+bool Model::LoadModel(const std::string filePath) {
+    directory = StringHelper::GetDirectoryFromPath(filePath);
+    Assimp::Importer importer;
+    const aiScene *pScene = importer.ReadFile(filePath,
+        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded);
+    if (pScene == nullptr)
+        return false;
 
-    deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT::DXGI_FORMAT_R32_UINT, 0);
-    UINT offset = 0;
-    deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
-    deviceContext->DrawIndexed(indexBuffer.BufferSize(), 0, 0);
+    ProcessNode(pScene->mRootNode, pScene);
+    return true;
 }
 
-void Model::DrawWithLoop(const DirectX::XMMATRIX &viewProj, VertexShader& vs, PixelShader& ps1, PixelShader& ps2)
-{
-    constantBuffer->data.matr = XMMatrixTranspose(worldMatrix * viewProj);
-    constantBuffer->ApplyChanges();
-    deviceContext->VSSetConstantBuffers(0, 1, constantBuffer->GetAddressOf());
-    UINT offset = 0;
-    deviceContext->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), vertexBuffer.StridePtr(), &offset);
-    deviceContext->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
+void Model::ProcessNode(aiNode *node, const aiScene *scene) {
+    for (UINT i = 0; i < node->mNumMeshes; i++) {
+        aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
+        meshes.push_back(ProcessMesh(mesh, scene));
+    }
 
-    for (UINT i = 0; i < 12; i++)
+    for (UINT i = 0; i < node->mNumChildren; i++) {
+        ProcessNode(node->mChildren[i], scene);
+    }
+}
+
+Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
+    std::vector<Vertex> vertices;
+    std::vector<DWORD> indices;
+
+    for (UINT i = 0; i < mesh->mNumVertices; i++) {
+        Vertex vertex;
+        vertex.pos.x = mesh->mVertices[i].x;
+        vertex.pos.y = mesh->mVertices[i].y;
+        vertex.pos.z = mesh->mVertices[i].z;
+
+        if (mesh->mTextureCoords[0]) {
+            vertex.texCoord.x = (float) mesh->mTextureCoords[0][i].x;
+            vertex.texCoord.y = (float) mesh->mTextureCoords[0][i].y;
+        }
+        vertices.push_back(vertex);
+    }
+
+    for (UINT i = 0; i < mesh->mNumFaces; i++) {
+        aiFace face = mesh->mFaces[i];
+        for (UINT j = 0; j < face.mNumIndices; j++)
+            indices.push_back(face.mIndices[j]);
+    }
+    std::vector<Texture> textures;
+    aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+    std::vector<Texture> diffuseTextures = LoadMaterialTextures(material, aiTextureType::aiTextureType_DIFFUSE, scene);
+    textures.insert(textures.end(), diffuseTextures.begin(), diffuseTextures.end());
+    return Mesh(device, deviceContext, vertices, indices, textures);
+}
+
+void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
+                 ID3D11RasterizerState *rsState) {
+    cb_vs_vertexshader->data.matr = worldMatrix * viewProjectionMatrix;
+    cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
+    cb_vs_vertexshader->ApplyChanges();
+    deviceContext->VSSetConstantBuffers(0, 1, cb_vs_vertexshader->GetAddressOf());
+    deviceContext->PSSetConstantBuffers(0, 1, cb_ps_pixelshader->GetAddressOf());
+
+    cb_ps_pixelshader->data.alpha = 1.0f;
+    cb_ps_pixelshader->ApplyChanges();
+
+    deviceContext->RSSetState(rsState);
+
+    for (int i = 0; i < meshes.size(); i++) {
+        meshes[i].Draw();
+    }
+}
+
+TextureStorageType Model::DetermineTextureStorageType(const aiScene *pScene, aiMaterial *pMat, unsigned int index,
+                                                      aiTextureType textureType) {
+    if (pMat->GetTextureCount(textureType) == 0)
+        return TextureStorageType::None;
+
+    aiString path;
+    pMat->GetTexture(textureType, index, &path);
+    std::string texturePath = path.C_Str();
+    if (texturePath[0] == '*') {
+        if (pScene->mTextures[0]->mHeight == 0) {
+            return TextureStorageType::EmbeddedIndexCompressed;
+        } else {
+            assert("SUPPORT DOES NOT EXIST YET FOR INDEXED NON COMPRESSED TEXTURES!" && 0);
+            return TextureStorageType::EmbeddedIndexNonCompressed;
+        }
+    }
+    if (auto pTex = pScene->GetEmbeddedTexture(texturePath.c_str())) {
+        if (pTex->mHeight == 0) {
+            return TextureStorageType::EmbeddedCompressed;
+        } else {
+            assert("SUPPORT DOES NOT EXIST YET FOR EMBEDDED NON COMPRESSED TEXTURES!" && 0);
+            return TextureStorageType::EmbeddedNonCompressed;
+        }
+    }
+    if (texturePath.find('.') != std::string::npos) {
+        return TextureStorageType::Disk;
+    }
+    return TextureStorageType::None;
+}
+
+std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextureType textureType,
+                                                 const aiScene *pScene) {
+    std::vector<Texture> materialTextures;
+    TextureStorageType storetype = TextureStorageType::Invalid;
+    unsigned int textureCount = pMaterial->GetTextureCount(textureType);
+
+    if (textureCount == 0)
     {
-        if (i % 2 == 0)
-            deviceContext->PSSetShader(ps1.GetShader(), nullptr, 0);
-        else
-            deviceContext->PSSetShader(ps2.GetShader(), nullptr, 0);
-        deviceContext->DrawIndexed(3, i*3, 0);
+        storetype = TextureStorageType::None;
+        aiColor3D aiColor(0.0f, 0.0f, 0.0f);
+        switch (textureType) {
+            case aiTextureType_DIFFUSE:
+                pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, aiColor);
+                if (aiColor.IsBlack())
+                {
+                    materialTextures.emplace_back(Texture(device, Colors::UnloadedTextureColor, textureType));
+                    return materialTextures;
+                }
+                materialTextures.emplace_back(Texture(device,
+                                                   Color(aiColor.r * 255, aiColor.g * 255, aiColor.b * 255),
+                                                   textureType));
+                return materialTextures;
+        }
+    } else {
+        for (UINT i = 0; i < textureCount; i++) {
+            aiString path;
+            pMaterial->GetTexture(textureType, i, &path);
+            TextureStorageType storetype = DetermineTextureStorageType(pScene, pMaterial, i, textureType);
+            switch (storetype) {
+                case TextureStorageType::Disk: {
+                    std::string filename = directory + '\\' + path.C_Str();
+                    Texture diskTexture(device, filename, textureType);
+                    materialTextures.push_back(diskTexture);
+                    break;
+                }
+            }
+        }
+
     }
-}
-
-void Model::UpdateWorldMatrix() {
-    worldMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z) * DirectX::XMMatrixTranslation(
-                            pos.x, pos.y, pos.z);
-    DirectX::XMMATRIX vecRotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(0.0f, rot.y, 0.0f);
-    vec_forward = XMVector3TransformCoord(DEFAULT_FORWARD_VECTOR, vecRotationMatrix);
-    vec_backward = XMVector3TransformCoord(DEFAULT_BACKWARD_VECTOR, vecRotationMatrix);
-    vec_left = XMVector3TransformCoord(DEFAULT_LEFT_VECTOR, vecRotationMatrix);
-    vec_right = XMVector3TransformCoord(DEFAULT_RIGHT_VECTOR, vecRotationMatrix);
-}
-
-const DirectX::XMVECTOR &Model::getPositionVector() const {
-    return posVector;
-}
-
-const DirectX::XMFLOAT3 &Model::getPositionFloat3() const {
-    return pos;
-}
-
-const DirectX::XMVECTOR &Model::getRotationVector() const {
-    return rotVector;
-}
-
-const DirectX::XMFLOAT3 &Model::getRotationFloat3() const {
-    return rot;
-}
-
-void Model::setPosition(const DirectX::XMVECTOR &pos) {
-    XMStoreFloat3(&this->pos, pos);
-    posVector = pos;
-    UpdateWorldMatrix();
-}
-
-void Model::setPosition(const DirectX::XMFLOAT3 &pos) {
-    this->pos = pos;
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::setPosition(float x, float y, float z) {
-    pos = DirectX::XMFLOAT3(x, y, z);
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustPosition(const DirectX::XMVECTOR &pos) {
-    posVector = DirectX::XMVectorAdd(posVector, pos);
-    XMStoreFloat3(&this->pos, posVector);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustPosition(const DirectX::XMFLOAT3 &pos) {
-    this->pos.x += pos.y;
-    this->pos.y += pos.y;
-    this->pos.z += pos.z;
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustPosition(float x, float y, float z) {
-    pos.x += x;
-    pos.y += y;
-    pos.z += z;
-    posVector = XMLoadFloat3(&pos);
-    UpdateWorldMatrix();
-}
-
-void Model::setRotation(const DirectX::XMVECTOR &rot) {
-    rotVector = rot;
-    XMStoreFloat3(&this->rot, rot);
-    UpdateWorldMatrix();
-}
-
-void Model::setRotation(const DirectX::XMFLOAT3 &rot) {
-    this->rot = rot;
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::setRotation(float x, float y, float z) {
-    rot = DirectX::XMFLOAT3(x, y, z);
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustRotation(const DirectX::XMVECTOR &rot) {
-    rotVector = DirectX::XMVectorAdd(rotVector, rot);
-    XMStoreFloat3(&this->rot, rotVector);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustRotation(const DirectX::XMFLOAT3 &rot) {
-    this->rot.x += rot.x;
-    this->rot.y += rot.y;
-    this->rot.z += rot.z;
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::adjustRotation(float x, float y, float z) {
-    this->rot.x += x;
-    this->rot.y += y;
-    this->rot.z += z;
-    rotVector = XMLoadFloat3(&rot);
-    UpdateWorldMatrix();
-}
-
-void Model::setLookAtPos(DirectX::XMFLOAT3 lookAtPos) {
-    if (lookAtPos.x == pos.x && lookAtPos.y == pos.y && lookAtPos.z == pos.z)
-        return;
-
-    lookAtPos.x = pos.x - lookAtPos.x;
-    lookAtPos.y = pos.y - lookAtPos.y;
-    lookAtPos.z = pos.z - lookAtPos.z;
-
-    float pitch = 0.0f;
-    if (lookAtPos.y != 0.0f) {
-        const float distance = sqrt(lookAtPos.x * lookAtPos.x + lookAtPos.z * lookAtPos.z);
-        pitch = atan(lookAtPos.y / distance);
+    if (materialTextures.empty()) {
+        materialTextures.emplace_back(Texture(device, Colors::UnhandledTextureColor,
+                                           aiTextureType::aiTextureType_DIFFUSE));
     }
-
-    float yaw = 0.0f;
-    if (lookAtPos.x != 0.0f) {
-        yaw = atan(lookAtPos.x / lookAtPos.z);
-    }
-    if (lookAtPos.z > 0)
-        yaw += DirectX::XM_PI;
-
-    setRotation(pitch, yaw, 0.0f);
+    return materialTextures;
 }
 
-const DirectX::XMVECTOR &Model::getForwardVector() {
-    return vec_forward;
-}
 
-const DirectX::XMVECTOR &Model::getRightVector() {
-    return vec_right;
-}
-
-const DirectX::XMVECTOR &Model::getBackwardVector() {
-    return vec_backward;
-}
-
-const DirectX::XMVECTOR &Model::getLeftVector() {
-    return vec_left;
-}

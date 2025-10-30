@@ -1,10 +1,8 @@
 #include "KeyboardClass.h"
 
-KeyboardClass::KeyboardClass() {
-    for (int i = 0; i < 256; i++) {
-        keyStates[i] = false;
-    }
-}
+KeyboardClass::KeyboardClass()
+    : keyStates{}
+{}
 
 bool KeyboardClass::KeyIsPressed(const unsigned char keycode) {
     return keyStates[keycode];
@@ -32,7 +30,7 @@ unsigned char KeyboardClass::ReadChar() {
     if (charBuffer.empty()) {
         return 0u;
     } else {
-        unsigned char e = this->charBuffer.front();
+        unsigned char e = charBuffer.front();
         charBuffer.pop();
         return e;
     }

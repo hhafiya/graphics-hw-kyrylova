@@ -5,13 +5,9 @@
 class Timer {
 public:
     Timer();
-
     double GetMilisecondsElapsed();
-
     void Restart();
-
     bool Stop();
-
     bool Start();
 
 private:

@@ -1,18 +1,18 @@
 #include "RenderWindow.h"
-#include "StringConverter.h"
+#include "StringHelper.h"
 #include <memory>
 
-bool RenderWindow::Initialize(HINSTANCE hInstance,
-                              std::string window_title,
-                              std::string window_class,
-                              int width, int height) {
-    this->hInstance = hInstance;
-    this->window_title = window_title;
-    this->window_class = window_class;
-    this->width = width;
-    this->height = height;
-    window_title_wide = StringConverter::StringToWide(window_title);
-    window_class_wide = StringConverter::StringToWide(window_class);
+bool RenderWindow::Initialize(HINSTANCE m_hInstance,
+                              std::string &m_window_title,
+                              std::string &m_window_class,
+                              int m_width, int m_height) {
+    hInstance = m_hInstance;
+    window_title = m_window_title;
+    window_class = m_window_class;
+    width = m_width;
+    height = m_height;
+    window_title_wide = StringHelper::StringToWide(window_title);
+    window_class_wide = StringHelper::StringToWide(window_class);
 
     RegisterWindowClass();
 
@@ -75,6 +75,11 @@ RenderWindow::~RenderWindow() {
     }
 }
 
+void RenderWindow::SetInputDevices(KeyboardClass* kb, MouseClass* ms) {
+    keyboard = kb;
+    mouse = ms;
+}
+
 bool RenderWindow::ProcessMessages() {
     MSG message = {};
 
@@ -132,12 +137,12 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
         //Keyboard Messages
         case WM_CHAR: {
             unsigned char ch = static_cast<unsigned char>(wParam);
-            if (keyboard.IsCharsAutoRepeat()) {
-                keyboard.OnChar(ch);
+            if (keyboard->IsCharsAutoRepeat()) {
+                keyboard->OnChar(ch);
             } else {
                 const bool wasPressed = lParam & 0x40000000;
                 if (!wasPressed) {
-                    keyboard.OnChar(ch);
+                    keyboard->OnChar(ch);
                 }
             }
             return 0;
@@ -154,8 +159,8 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
                 else if (sc == rsc) vk = VK_RSHIFT;
             }
 
-            if (keyboard.IsKeysAutoRepeat() || !wasPressed) {
-                keyboard.OnKeyPressed(static_cast<unsigned char>(vk));
+            if (keyboard->IsKeysAutoRepeat() || !wasPressed) {
+                keyboard->OnKeyPressed(static_cast<unsigned char>(vk));
             }
             return 0;
         }
@@ -170,59 +175,59 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
                 else if (sc == rsc) vk = VK_RSHIFT;
             }
 
-            keyboard.OnKeyReleased(static_cast<unsigned char>(vk));
+            keyboard->OnKeyReleased(static_cast<unsigned char>(vk));
             return 0;
         }
         //Mouse messages
         case WM_MOUSEMOVE: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnMouseMove(x, y);
+            mouse->OnMouseMove(x, y);
             return 0;
         }
         case WM_LBUTTONDOWN: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnLeftPressed(x, y);
+            mouse->OnLeftPressed(x, y);
             return 0;
         }
         case WM_RBUTTONDOWN: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnRightPressed(x, y);
+            mouse->OnRightPressed(x, y);
             return 0;
         }
         case WM_MBUTTONDOWN: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnMiddlePressed(x, y);
+            mouse->OnMiddlePressed(x, y);
             return 0;
         }
         case WM_LBUTTONUP: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnLeftReleased(x, y);
+            mouse->OnLeftReleased(x, y);
             return 0;
         }
         case WM_RBUTTONUP: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnRightReleased(x, y);
+            mouse->OnRightReleased(x, y);
             return 0;
         }
         case WM_MBUTTONUP: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
-            mouse.OnMiddleReleased(x, y);
+            mouse->OnMiddleReleased(x, y);
             return 0;
         }
         case WM_MOUSEWHEEL: {
             int x = LOWORD(lParam);
             int y = HIWORD(lParam);
             if (GET_WHEEL_DELTA_WPARAM(wParam) > 0) {
-                mouse.OnWheelUp(x, y);
+                mouse->OnWheelUp(x, y);
             } else if (GET_WHEEL_DELTA_WPARAM(wParam) < 0) {
-                mouse.OnWheelDown(x, y);
+                mouse->OnWheelDown(x, y);
             }
             return 0;
         }
@@ -236,7 +241,7 @@ LRESULT RenderWindow::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
                                     sizeof(RAWINPUTHEADER)) == dataSize) {
                     RAWINPUT *raw = reinterpret_cast<RAWINPUT *>(rawdata.get());
                     if (raw->header.dwType == RIM_TYPEMOUSE) {
-                        mouse.OnMouseMoveRaw(raw->data.mouse.lLastX, raw->data.mouse.lLastY);
+                        mouse->OnMouseMoveRaw(raw->data.mouse.lLastX, raw->data.mouse.lLastY);
                     }
                 }
             }

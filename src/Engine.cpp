@@ -1,16 +1,21 @@
 #include "Engine.h"
+#include <fstream>
+#include <iostream>
 
 bool Engine::Initialize(HINSTANCE hInstance,
                         std::string window_title,
                         std::string window_class,
                         int width, int height) {
     timer.Start();
-    if (!this->render_window.Initialize(hInstance,
+    if (!render_window.Initialize(hInstance,
                                         window_title,
                                         window_class,
                                         width, height)) {
         return false;
     };
+
+    render_window.SetInputDevices(&keyboard, &mouse);
+
     HWND hwnd = render_window.GetHWND();
     if (!gfx.Initialize(hwnd, width, height)) {
         return false;
@@ -19,13 +24,20 @@ bool Engine::Initialize(HINSTANCE hInstance,
 }
 
 bool Engine::ProcessMessages() {
-    return this->render_window.ProcessMessages();
+    return render_window.ProcessMessages();
 }
 
 void Engine::Render() {
+    timer.Restart();
     gfx.Render();
+    float frameTime = timer.GetMilisecondsElapsed();
+    std::cout << "Frame time: " << frameTime << " ms\n";
+    std::ofstream file("frametimes_100000_with.txt", std::ios::app);
+    if (file.is_open()) {
+        file << frameTime << "\n";
+        file.close();
+    }
 }
-
 
 void Engine::Update() {
     float dt = timer.GetMilisecondsElapsed();
@@ -46,10 +58,11 @@ void Engine::Update() {
             }
         }
     }
+    gfx.gameObject.setPosition(45.0f, 0.0f, -1.0f);
+    gfx.gameObject.setUniformScale(3.0f);
 
-    gfx.model.adjustRotation(0.0f * dt, 0.001f * dt, 0.0f);
 
-    const float cameraSpeed = 0.001f;
+    const float cameraSpeed = 0.01f;
     if (keyboard.KeyIsPressed('W')) {
         gfx.camera.adjustPosition(
         DirectX::XMVectorScale(gfx.camera.getForwardVector(), cameraSpeed * dt));

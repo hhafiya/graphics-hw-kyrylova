@@ -11,7 +11,7 @@ void ErrorLogger::Log(HRESULT hr, std::string message) {
     _com_error error(hr);
     std::wstringstream ws;
     ws << L"Error: "
-            << StringConverter::StringToWide(message)
+            << StringHelper::StringToWide(message)
             << L"\n"
             << error.ErrorMessage();
     std::wstring error_message = ws.str();

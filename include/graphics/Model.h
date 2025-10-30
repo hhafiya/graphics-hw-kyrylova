@@ -6,83 +6,29 @@
 #include "IndexBuffer.h"
 #include "ConstantBuffer.h"
 #include "Shaders.h"
+#include "Mesh.h"
 
 class Model {
 public:
-    bool Initialize(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
-                    ConstantBuffer<CB_VS_vertexshader> &constantBuffer);
+    bool Initialize(const std::string filePath, ID3D11Device *device, ID3D11DeviceContext *deviceContext,
+                    ConstantBuffer<CB_VS_vertexshader> &cb_vs_vertexshader,
+                    ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixelshader);
 
-    void Draw(const DirectX::XMMATRIX &viewProjectionMatrix);
-
-    void DrawWithLoop(const DirectX::XMMATRIX &viewProj, VertexShader& vs, PixelShader& ps1, PixelShader& ps2);
-
-    const DirectX::XMVECTOR &getPositionVector() const;
-
-    const DirectX::XMFLOAT3 &getPositionFloat3() const;
-
-    const DirectX::XMVECTOR &getRotationVector() const;
-
-    const DirectX::XMFLOAT3 &getRotationFloat3() const;
-
-    void setPosition(const DirectX::XMVECTOR &pos);
-
-    void setPosition(const DirectX::XMFLOAT3 &pos);
-
-    void setPosition(float x, float y, float z);
-
-    void adjustPosition(const DirectX::XMVECTOR &pos);
-
-    void adjustPosition(const DirectX::XMFLOAT3 &pos);
-
-    void adjustPosition(float x, float y, float z);
-
-    void setRotation(const DirectX::XMVECTOR &rot);
-
-    void setRotation(const DirectX::XMFLOAT3 &rot);
-
-    void setRotation(float x, float y, float z);
-
-    void adjustRotation(const DirectX::XMVECTOR &rot);
-
-    void adjustRotation(const DirectX::XMFLOAT3 &rot);
-
-    void adjustRotation(float x, float y, float z);
-
-    void setLookAtPos(DirectX::XMFLOAT3 lookAtPos);
-
-    const DirectX::XMVECTOR &getForwardVector();
-
-    const DirectX::XMVECTOR &getRightVector();
-
-    const DirectX::XMVECTOR &getBackwardVector();
-
-    const DirectX::XMVECTOR &getLeftVector();
-
+    void Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix, ID3D11RasterizerState *rsState);
+    const std::vector<Mesh>& GetMeshes() const { return meshes; }
 private:
-    void UpdateWorldMatrix();
+
+    std::vector<Mesh> meshes;
+    bool LoadModel(const std::string filePath);
+    void ProcessNode(aiNode *node, const aiScene *scene);
+    Mesh ProcessMesh(aiMesh *mesh, const aiScene *scene);
+    TextureStorageType DetermineTextureStorageType(const aiScene* pScene, aiMaterial* pMat, unsigned int index, aiTextureType textureType);
+    std::vector<Texture> LoadMaterialTextures(aiMaterial* pMaterial, aiTextureType textureType, const aiScene* pScene);
 
     ID3D11Device *device = nullptr;
     ID3D11DeviceContext *deviceContext = nullptr;
-    ConstantBuffer<CB_VS_vertexshader> *constantBuffer = nullptr;
-
-    VertexBuffer<Vertex> vertexBuffer;
-    IndexBuffer indexBuffer;
-    DirectX::XMMATRIX worldMatrix = DirectX::XMMatrixIdentity();
-
-    DirectX::XMVECTOR posVector;
-    DirectX::XMVECTOR rotVector;
-    DirectX::XMFLOAT3 pos;
-    DirectX::XMFLOAT3 rot;
-
-    const DirectX::XMVECTOR DEFAULT_FORWARD_VECTOR = DirectX::XMVectorSet(0.0f, 0.0f, 1.0f, 0.0f);
-    const DirectX::XMVECTOR DEFAULT_UP_VECTOR = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-    const DirectX::XMVECTOR DEFAULT_BACKWARD_VECTOR = DirectX::XMVectorSet(0.0f, 0.0f, -1.0f, 0.0f);
-    const DirectX::XMVECTOR DEFAULT_LEFT_VECTOR = DirectX::XMVectorSet(-1.0f, 0.0f, 0.0f, 0.0f);
-    const DirectX::XMVECTOR DEFAULT_RIGHT_VECTOR = DirectX::XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
-
-    DirectX::XMVECTOR vec_forward;
-    DirectX::XMVECTOR vec_left;
-    DirectX::XMVECTOR vec_right;
-    DirectX::XMVECTOR vec_backward;
+    ConstantBuffer<CB_VS_vertexshader> *cb_vs_vertexshader = nullptr;
+    ConstantBuffer<CB_PS_pixelshader> *cb_ps_pixelshader = nullptr;
+    std::string directory = "";
 };
 #endif //MODEL_H
