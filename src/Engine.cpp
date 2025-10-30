@@ -54,8 +54,8 @@ void Engine::Update() {
     gfx.cube.setPosition(30.0f, 0.0f, 0.0f);
     gfx.cat.setPosition(-40.0f, 5.0f, 20.0f);
     gfx.cube.setUniformScale(1.5f);
-    gfx.gameObject.setPosition(-40.0f, 0.0f, 0.0f);
-    gfx.gameObject.setUniformScale(3.0f);
+    gfx.bar.setPosition(-30.0f, 0.0f, 0.0f);
+    gfx.bar.setUniformScale(3.0f);
     gfx.elysia.setUniformScale(2.5f);
     gfx.elysia.setPosition(0.0f, 0.0f, 10.0f);
 

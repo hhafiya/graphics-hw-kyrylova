@@ -11,6 +11,7 @@ public:
         ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader,
         MeshSystem* meshSystem = nullptr,
         ShaderProgram *shaderProgram = nullptr);
+
     DirectX::XMFLOAT3 lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
     float lightStrength = 1.0f;
 

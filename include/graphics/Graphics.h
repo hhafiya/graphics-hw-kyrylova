@@ -15,7 +15,7 @@ public:
     void Render();
 
     Camera camera;
-    GameObject gameObject;
+    GameObject bar;
     GameObject cube;
     GameObject ground;
     GameObject cat;
@@ -23,6 +23,7 @@ public:
     Light light;
 
     MeshSystem meshSystem;
+
     ShaderProgram shaderhndl_mesh;
     ShaderProgram shaderhndl;
     ShaderProgram shaderhndl_nolight;

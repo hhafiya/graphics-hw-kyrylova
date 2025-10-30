@@ -17,14 +17,12 @@ public:
          std::vector<Texture> &textures, const DirectX::XMMATRIX &transformMatrix);
 
     Mesh(const Mesh &mesh);
+    [[nodiscard]] const DirectX::XMMATRIX& GetTransformMatrix() const;
 
-    void Draw();
-    const DirectX::XMMATRIX& GetTransformMatrix() const;
-
-    ID3D11Buffer* GetVertexBuffer() const { return vertexbuffer.Get(); }
-    ID3D11Buffer* GetIndexBuffer() const { return indexbuffer.Get(); }
-    const std::vector<Texture>& GetTextures() const { return textures; }
-    UINT GetIndexCount() const { return indexbuffer.IndexCount(); }
+    [[nodiscard]] ID3D11Buffer* GetVertexBuffer() const { return vertexbuffer.Get(); }
+    [[nodiscard]] ID3D11Buffer* GetIndexBuffer() const { return indexbuffer.Get(); }
+    [[nodiscard]] const std::vector<Texture>& GetTextures() const { return textures; }
+    [[nodiscard]] UINT GetIndexCount() const { return indexbuffer.IndexCount(); }
 
 private:
     VertexBuffer<Vertex> vertexbuffer;

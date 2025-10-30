@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "StringHelper.h"
 
 bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
                        ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,
@@ -8,12 +9,8 @@ bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D1
     cb_vs_vertexshader = &cb_vs_vershader;
     cb_ps_pixelshader = &cb_ps_pixshader;
 
-    try {
-        if (!LoadModel(filePath)) {
-            return false;
-        }
-    } catch (COMException &exception) {
-        ErrorLogger::Log(exception);
+    if (!LoadModel(filePath)) {
+        ErrorLogger::Log("Failed to load the model.");
         return false;
     }
     return true;
@@ -78,20 +75,6 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
     std::vector<Texture> diffuseTextures = LoadMaterialTextures(material, aiTextureType::aiTextureType_DIFFUSE, scene);
     textures.insert(textures.end(), diffuseTextures.begin(), diffuseTextures.end());
     return Mesh(device, deviceContext, vertices, indices, textures, transformMatrix);
-}
-
-void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
-                 ID3D11RasterizerState *rsState) {
-    cb_ps_pixelshader->ApplyChanges();
-
-    deviceContext->RSSetState(rsState);
-
-    for (int i = 0; i < meshes.size(); i++) {
-        cb_vs_vertexshader->data.matr = meshes[i].GetTransformMatrix() * worldMatrix;
-        cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
-        cb_vs_vertexshader->ApplyChanges();
-        meshes[i].Draw();
-    }
 }
 
 TextureStorageType Model::DetermineTextureStorageType(const aiScene *pScene, aiMaterial *pMat, unsigned int index,

@@ -12,8 +12,7 @@ private:
     UINT vertexCount = 0;
 
 public:
-    VertexBuffer() {
-    }
+    VertexBuffer() = default;
 
     VertexBuffer(const VertexBuffer<T>& rhs)
     {
@@ -22,31 +21,25 @@ public:
         stride = rhs.stride;
     }
 
-    VertexBuffer<T> & operator=(const VertexBuffer<T>& a)
-    {
-        buffer = a.buffer;
-        vertexCount = a.vertexCount;
-        stride = a.stride;
-        return *this;
-    }
+    VertexBuffer<T>& operator=(const VertexBuffer<T>&) = default;
 
-    ID3D11Buffer *Get() const {
+    [[nodiscard]] ID3D11Buffer *Get() const {
         return buffer.Get();
     }
 
-    ID3D11Buffer *const*GetAddressOf() const {
+    [[nodiscard]] ID3D11Buffer *const*GetAddressOf() const {
         return buffer.GetAddressOf();
     }
 
-    UINT VertexCount() const {
+    [[nodiscard]] UINT VertexCount() const {
         return vertexCount;
     }
 
-    const UINT Stride() const {
+    [[nodiscard]] UINT Stride() const {
         return stride;
     }
 
-    const UINT *StridePtr() const {
+    [[nodiscard]] const UINT *StridePtr() const {
         return &stride;
     }
 

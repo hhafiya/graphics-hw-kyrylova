@@ -5,7 +5,7 @@ bool Light::Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext,
                         ConstantBuffer<CB_VS_vertexshader>& cb_vs_vertexshader,
                         ConstantBuffer<CB_PS_pixelshader>& cb_ps_pixshader,
                         MeshSystem* meshSystem, ShaderProgram* shaderProgram) {
-    if (!GetModel().Initialize("..\\data\\Light\\light.fbx", device, deviceContext,
+    if (!GetModel().Initialize(R"(..\data\Light\light.fbx)", device, deviceContext,
                                cb_vs_vertexshader, cb_ps_pixshader))
         return false;
 

@@ -132,3 +132,27 @@ void Transformable::UpdateDirectionVectors() {
     vec_left_noY     = DirectX::XMVectorNegate(vec_right_noY);
 
 };
+
+const DirectX::XMVECTOR &Transformable::getForwardVector(bool omitY) {
+    if (omitY)
+        return vec_forward_noY;
+    return vec_forward;
+}
+
+const DirectX::XMVECTOR &Transformable::getRightVector(bool omitY) {
+    if (omitY)
+        return vec_right_noY;
+    return vec_right;
+}
+
+const DirectX::XMVECTOR &Transformable::getBackwardVector(bool omitY) {
+    if (omitY)
+        return vec_backward_noY;
+    return vec_backward;
+}
+
+const DirectX::XMVECTOR &Transformable::getLeftVector(bool omitY) {
+    if (omitY)
+        return vec_left_noY;
+    return vec_left;
+}

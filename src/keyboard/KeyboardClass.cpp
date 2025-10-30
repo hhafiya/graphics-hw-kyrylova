@@ -38,12 +38,12 @@ unsigned char KeyboardClass::ReadChar() {
 
 void KeyboardClass::OnKeyPressed(const unsigned char key) {
     keyStates[key] = true;
-    keyBuffer.push(KeyboardEvent(KeyboardEvent::EventType::Press, key));
+    keyBuffer.emplace(KeyboardEvent::EventType::Press, key);
 }
 
 void KeyboardClass::OnKeyReleased(const unsigned char key) {
     keyStates[key] = false;
-    keyBuffer.push(KeyboardEvent(KeyboardEvent::EventType::Release, key));
+    keyBuffer.emplace(KeyboardEvent::EventType::Release, key);
 }
 
 void KeyboardClass::OnChar(const unsigned char key) {
@@ -66,11 +66,11 @@ void KeyboardClass::DisableAutoRepeatChars() {
     autoRepeatChars = false;
 }
 
-bool KeyboardClass::IsKeysAutoRepeat() {
+bool KeyboardClass::IsKeysAutoRepeat() const{
     return autoRepeatKeys;
 }
 
-bool KeyboardClass::IsCharsAutoRepeat() {
+bool KeyboardClass::IsCharsAutoRepeat() const{
     return autoRepeatChars;
 }
 ;

@@ -8,22 +8,17 @@
 
 template<class T>
 class ConstantBuffer {
-private:
+public:
     ConstantBuffer(const ConstantBuffer<T> &rhs) = delete;
 
-private:
-    Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-    ID3D11DeviceContext *deviceContext = nullptr;
-
-public:
     ConstantBuffer() = default;
     T data;
 
-    ID3D11Buffer *Get() const {
+    [[nodiscard]] ID3D11Buffer *Get() const {
         return buffer.Get();
     }
 
-    ID3D11Buffer *const*GetAddressOf() const {
+    [[nodiscard]] ID3D11Buffer *const*GetAddressOf() const {
         return buffer.GetAddressOf();
     }
 
@@ -40,7 +35,7 @@ public:
         desc.MiscFlags = 0;
         desc.ByteWidth = static_cast<UINT>(sizeof(T) + (16 - (sizeof(T) % 16)));
         desc.StructureByteStride = 0;
-        HRESULT hr = device->CreateBuffer(&desc, 0, buffer.GetAddressOf());
+        HRESULT hr = device->CreateBuffer(&desc, nullptr, buffer.GetAddressOf());
         return hr;
     }
 
@@ -56,5 +51,9 @@ public:
         deviceContext->Unmap(buffer.Get(), 0);
         return true;
     }
+private:
+    Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
+    ID3D11DeviceContext *deviceContext = nullptr;
+
 };
 #endif //CONSTANTBUFFER_H

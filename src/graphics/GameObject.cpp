@@ -22,39 +22,11 @@ bool GameObject::Initialize(const std::string& filePath,
     return true;
 }
 
-void GameObject::Draw(const DirectX::XMMATRIX& viewProjectionMatrix, ID3D11RasterizerState* rsState) {
-    model.Draw(worldMatrix, viewProjectionMatrix, rsState);
-}
-
 void GameObject::UpdateTransform() {
     DirectX::XMMATRIX scaleMatrix = DirectX::XMMatrixScalingFromVector(scaleVector);
     DirectX::XMMATRIX rotationMatrix = DirectX::XMMatrixRotationRollPitchYaw(rot.x, rot.y, rot.z);
     DirectX::XMMATRIX translationMatrix = DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
     worldMatrix = scaleMatrix * rotationMatrix * translationMatrix;
-}
-
-const DirectX::XMVECTOR &GameObject::getForwardVector(bool omitY) {
-    if (omitY)
-        return vec_forward_noY;
-    return vec_forward;
-}
-
-const DirectX::XMVECTOR &GameObject::getRightVector(bool omitY) {
-    if (omitY)
-        return vec_right_noY;
-    return vec_right;
-}
-
-const DirectX::XMVECTOR &GameObject::getBackwardVector(bool omitY) {
-    if (omitY)
-        return vec_backward_noY;
-    return vec_backward;
-}
-
-const DirectX::XMVECTOR &GameObject::getLeftVector(bool omitY) {
-    if (omitY)
-        return vec_left_noY;
-    return vec_left;
 }
 
 const DirectX::XMVECTOR& GameObject::getScaleVector() const {

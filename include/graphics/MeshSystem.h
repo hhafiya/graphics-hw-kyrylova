@@ -1,7 +1,6 @@
 #ifndef MESHSYSTEM_H
 #define MESHSYSTEM_H
 #include "Camera.h"
-
 #include "InstanceBuffer.h"
 #include "Texture.h"
 #include "Model.h"
@@ -56,17 +55,17 @@ struct Object {
 class MeshSystem {
 public:
     MeshSystem() = default;
-    ~MeshSystem() = default;
+    ~MeshSystem();
 
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context);
-    std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders, bool instanced = false);
+    std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders);
     void AddInstanced(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
     void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
     void DrawNonInstanced();
     void DrawInstanced();
 
-    void RegisterGameObject(const GameObject& obj, ConstantBufferSet& cbSet, bool instanced);
-    void AddInstancesGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
+    void CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys, ConstantBufferSet &cbSet);
+    void CreateInstancedGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
                                       int rows, int cols,
                                       int total, float spacing,
                                       ConstantBufferSet &cbSet);
@@ -81,8 +80,10 @@ private:
     std::vector<Object> instancedObjects;
     std::vector<Object> nonInstancedObjects;
 
-    std::vector<std::unique_ptr<MeshBuffers>> buffersList;
-    std::vector<std::unique_ptr<Material>> materialsList;
+    std::vector<MeshBuffers*> buffersList;
+    std::vector<Material*> materialsList;
+
+    void ClearBuffers();
 };
 
 inline ID3D11ShaderResourceView *FindDiffuse(Material &material) {

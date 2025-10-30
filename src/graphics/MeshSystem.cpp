@@ -9,27 +9,26 @@ bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
     return instanceBuffer.Initialize(dev, 256);
 }
 
-std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgram *shaderProgram, bool instanced) {
+std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgram *shaderProgram) {
     std::vector<ObjectKey> keys;
     const auto &meshes = model.GetMeshes();
     keys.reserve(meshes.size());
 
     for (const auto &mesh : meshes) {
         //buffer struct
-        auto buffers = std::make_unique<MeshBuffers>();
-        buffers->vertexBuffer = mesh.GetVertexBuffer();
-        buffers->indexBuffer = mesh.GetIndexBuffer();
-        buffers->indexCount = mesh.GetIndexCount();
-        buffers->localMatrix = mesh.GetTransformMatrix();
+        auto *pbuffer = new MeshBuffers();
+        pbuffer->vertexBuffer = mesh.GetVertexBuffer();
+        pbuffer->indexBuffer = mesh.GetIndexBuffer();
+        pbuffer->indexCount = mesh.GetIndexCount();
+        pbuffer->localMatrix = mesh.GetTransformMatrix();
 
         //material struct
-        auto material = std::make_unique<Material>();
-        material->textures = mesh.GetTextures();
+        auto *pmaterial = new Material();
+        pmaterial->textures = mesh.GetTextures();
 
-        MeshBuffers *pbuffer = buffers.get();
-        Material *pmaterial = material.get();
-        buffersList.push_back(std::move(buffers));
-        materialsList.push_back(std::move(material));
+        buffersList.push_back(pbuffer);
+        materialsList.push_back(pmaterial);
+
         ObjectKey key{shaderProgram, pbuffer, pmaterial};
         keys.push_back(key);
     }
@@ -109,13 +108,12 @@ void MeshSystem::DrawInstanced() {
     }
 
     for (auto &object : instancedObjects) {
-        const UINT instances = static_cast<UINT>(object.instances.size());
-        if (instances == 0) continue;
-
-        if (!object.key.meshBuffers || !object.key.shaderProgram) {
-            ErrorLogger::Log("Instanced object misses buffer or shader");
+        if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
+            ErrorLogger::Log("Instanced object misses buffer, shader or instances");
             continue;
         }
+        const UINT instances = static_cast<UINT>(object.instances.size());
+        if (instances == 0) continue;
 
         context->VSSetShader(object.key.shaderProgram->vertexShader, nullptr, 0);
         context->PSSetShader(object.key.shaderProgram->pixelShader, nullptr, 0);
@@ -164,13 +162,22 @@ void MeshSystem::DrawInstanced() {
         }
         context->DrawIndexedInstanced(object.key.meshBuffers->indexCount, instances, 0, 0, 0);
     }
-    for (auto &bucket : instancedObjects) {
-        bucket.instances.clear();
+    for (auto &obj : instancedObjects) {
+        obj.instances.clear();
     }
 }
 
+void MeshSystem::CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys,
+                                      ConstantBufferSet &cbSet) {
+    DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
+    DirectX::XMFLOAT4X4 worldF{};
+    DirectX::XMStoreFloat4x4(&worldF, objWorld);
+    for (auto &key: keys) {
+        AddNonInstanced(key, worldF, cbSet);
+    }
+}
 
-void MeshSystem::AddInstancesGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
+void MeshSystem::CreateInstancedGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
                                       int rows, int cols,
                                       int total,
                                       float spacing, ConstantBufferSet &cbSet) {
@@ -185,7 +192,7 @@ void MeshSystem::AddInstancesGrid(const GameObject &obj, const std::vector<Objec
                 j * spacing
             );
             DirectX::XMMATRIX finalWorld = objWorld * translation;
-            DirectX::XMFLOAT4X4 worldF;
+            DirectX::XMFLOAT4X4 worldF{};
             DirectX::XMStoreFloat4x4(&worldF, finalWorld);
 
             for (auto &key: keys) {
@@ -194,4 +201,22 @@ void MeshSystem::AddInstancesGrid(const GameObject &obj, const std::vector<Objec
             ++placed;
         }
     }
+}
+
+void MeshSystem::ClearBuffers() {
+    for (auto p : buffersList) {
+        if (p) delete p;
+    }
+    buffersList.clear();
+
+    for (auto m : materialsList) {
+        if (m) delete m;
+    }
+    materialsList.clear();
+}
+
+MeshSystem::~MeshSystem() {
+    nonInstancedObjects.clear();
+    instancedObjects.clear();
+    ClearBuffers();
 }

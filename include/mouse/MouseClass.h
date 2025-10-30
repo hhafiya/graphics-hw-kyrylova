@@ -16,11 +16,11 @@ public:
     void OnWheelDown(int x, int y);
     void OnMouseMove(int x, int y);
     void OnMouseMoveRaw(int x, int y);
-    bool IsLeftDown() const;
-    bool IsMiddleDown() const;
-    bool IsRightDown() const;
-    int GetPosX() const;
-    int GetPosY() const;
+    [[nodiscard]] bool IsLeftDown() const;
+    [[nodiscard]] bool IsMiddleDown() const;
+    [[nodiscard]] bool IsRightDown() const;
+    [[nodiscard]] int GetPosX() const;
+    [[nodiscard]] int GetPosY() const;
     MousePoint GetPos();
     bool EventBufferIsEmpty();
     MouseEvent ReadEvent();

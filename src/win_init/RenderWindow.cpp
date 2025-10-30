@@ -33,12 +33,12 @@ bool RenderWindow::Initialize(HINSTANCE m_hInstance,
         WS_OVERLAPPEDWINDOW,
         posX, posY,
         winWidth, winHeight,
-        NULL,
-        NULL,
+        nullptr,
+        nullptr,
         hInstance,
         this);
 
-    if (handle == NULL) {
+    if (handle == nullptr) {
         ErrorLogger::Log(GetLastError(), "CreateWindowEx failed for window: " + window_title);
         return false;
     }
@@ -51,7 +51,7 @@ bool RenderWindow::Initialize(HINSTANCE m_hInstance,
         rid.usUsagePage = 0x01; //Mouse
         rid.usUsage = 0x02;
         rid.dwFlags = 0;
-        rid.hwndTarget = NULL;
+        rid.hwndTarget = nullptr;
 
         if (RegisterRawInputDevices(&rid, 1, sizeof(rid)) == FALSE) {
             ErrorLogger::Log(GetLastError(), "Failed to register raw input devices.");
@@ -69,7 +69,7 @@ bool RenderWindow::Initialize(HINSTANCE m_hInstance,
 }
 
 RenderWindow::~RenderWindow() {
-    if (handle != NULL) {
+    if (handle != nullptr) {
         DestroyWindow(handle);
         UnregisterClassW(window_class_wide.c_str(), hInstance);
     }
@@ -83,7 +83,7 @@ void RenderWindow::SetInputDevices(KeyboardClass* kb, MouseClass* ms) {
 bool RenderWindow::ProcessMessages() {
     MSG message = {};
 
-    while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE)) {
+    while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
         TranslateMessage(&message);
         DispatchMessageW(&message);
 
@@ -101,7 +101,7 @@ void RenderWindow::RegisterWindowClass() {
     wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
     wc.lpfnWndProc = WindowProc;
     wc.hInstance = hInstance;
-    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.lpszClassName = window_class_wide.c_str();
 
     RegisterClassEx(&wc);
