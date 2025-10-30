@@ -54,21 +54,24 @@ void Engine::Update() {
     gfx.cube.setPosition(30.0f, 0.0f, 0.0f);
     gfx.cat.setPosition(-40.0f, 5.0f, 20.0f);
     gfx.cube.setUniformScale(1.5f);
-    gfx.gameObject.setPosition(-20.0f, 0.0f, 0.0f);
+    gfx.gameObject.setPosition(-40.0f, 0.0f, 0.0f);
     gfx.gameObject.setUniformScale(3.0f);
     gfx.elysia.setUniformScale(2.5f);
     gfx.elysia.setPosition(0.0f, 0.0f, 10.0f);
 
-    // const float cubeSpeed = 0.05f;
-    //
-    //
-    // if (keyboard.KeyIsPressed('I')) gfx.cube.adjustPosition(0.0f, 0.0f, cubeSpeed * dt);
-    // if (keyboard.KeyIsPressed('K')) gfx.cube.adjustPosition(0.0f, 0.0f, -cubeSpeed * dt);
-    // if (keyboard.KeyIsPressed('J')) gfx.cube.adjustPosition(-cubeSpeed * dt, 0.0f, 0.0f);
-    // if (keyboard.KeyIsPressed('L')) gfx.cube.adjustPosition(cubeSpeed * dt, 0.0f, 0.0f);
+    const float cubeSpeed = 0.05f;
 
 
-    const float cameraSpeed = 0.01f;
+    if (keyboard.KeyIsPressed('I')) gfx.cube.adjustPosition(0.0f, 0.0f, cubeSpeed * dt);
+    if (keyboard.KeyIsPressed('K')) gfx.cube.adjustPosition(0.0f, 0.0f, -cubeSpeed * dt);
+    if (keyboard.KeyIsPressed('J')) gfx.cube.adjustPosition(-cubeSpeed * dt, 0.0f, 0.0f);
+    if (keyboard.KeyIsPressed('L')) gfx.cube.adjustPosition(cubeSpeed * dt, 0.0f, 0.0f);
+
+
+    float cameraSpeed = 0.01f;
+    if (keyboard.KeyIsPressed('Q')) {
+        cameraSpeed = 0.06f;
+    }
     if (keyboard.KeyIsPressed('W')) {
         gfx.camera.adjustPosition(
         DirectX::XMVectorScale(gfx.camera.getForwardVector(), cameraSpeed * dt));
@@ -97,7 +100,7 @@ void Engine::Update() {
     }
     if (keyboard.KeyIsPressed('C')) {
         DirectX::XMVECTOR lightPosition = gfx.camera.getPositionVector();
-        DirectX::XMVECTOR forward = DirectX::XMVectorScale(gfx.camera.getForwardVector(), 8.0f);
+        DirectX::XMVECTOR forward = DirectX::XMVectorScale(gfx.camera.getForwardVector(), 2.0f);
 
         lightPosition = DirectX::XMVectorAdd(lightPosition, forward);
         gfx.light.setPosition(lightPosition);

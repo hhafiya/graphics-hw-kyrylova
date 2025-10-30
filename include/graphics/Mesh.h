@@ -14,11 +14,12 @@ class Mesh {
 public:
     Mesh(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
          std::vector<Vertex> &vertices, std::vector<DWORD> &indices,
-         std::vector<Texture> &textures);
+         std::vector<Texture> &textures, const DirectX::XMMATRIX &transformMatrix);
 
     Mesh(const Mesh &mesh);
 
     void Draw();
+    const DirectX::XMMATRIX& GetTransformMatrix() const;
 
     ID3D11Buffer* GetVertexBuffer() const { return vertexbuffer.Get(); }
     ID3D11Buffer* GetIndexBuffer() const { return indexbuffer.Get(); }
@@ -30,6 +31,7 @@ private:
     IndexBuffer indexbuffer;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> deviceContext;
     std::vector<Texture> textures;
+    DirectX::XMMATRIX transformMatrix;
 };
 
 #endif //MESH_H

@@ -27,22 +27,23 @@ bool Model::LoadModel(const std::string filePath) {
     if (pScene == nullptr)
         return false;
 
-    ProcessNode(pScene->mRootNode, pScene);
+    ProcessNode(pScene->mRootNode, pScene, DirectX::XMMatrixIdentity());
     return true;
 }
 
-void Model::ProcessNode(aiNode *node, const aiScene *scene) {
+void Model::ProcessNode(aiNode *node, const aiScene *scene, const DirectX::XMMATRIX &parentTransformMatrix) {
+    DirectX::XMMATRIX nodeTransformMatrix = DirectX::XMMatrixTranspose(DirectX::XMMATRIX(&node->mTransformation.a1)) * parentTransformMatrix;
     for (UINT i = 0; i < node->mNumMeshes; i++) {
         aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
-        meshes.push_back(ProcessMesh(mesh, scene));
+        meshes.push_back(ProcessMesh(mesh, scene, nodeTransformMatrix));
     }
 
     for (UINT i = 0; i < node->mNumChildren; i++) {
-        ProcessNode(node->mChildren[i], scene);
+        ProcessNode(node->mChildren[i], scene, nodeTransformMatrix);
     }
 }
 
-Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
+Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMATRIX &transformMatrix) {
     std::vector<Vertex> vertices;
     std::vector<DWORD> indices;
 
@@ -76,21 +77,19 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene) {
     aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
     std::vector<Texture> diffuseTextures = LoadMaterialTextures(material, aiTextureType::aiTextureType_DIFFUSE, scene);
     textures.insert(textures.end(), diffuseTextures.begin(), diffuseTextures.end());
-    return Mesh(device, deviceContext, vertices, indices, textures);
+    return Mesh(device, deviceContext, vertices, indices, textures, transformMatrix);
 }
 
 void Model::Draw(const DirectX::XMMATRIX &worldMatrix, const DirectX::XMMATRIX &viewProjectionMatrix,
-                 ID3D11RasterizerState *rsState, float alpha) {
-    cb_vs_vertexshader->data.matr = worldMatrix;
-    cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
-    cb_vs_vertexshader->ApplyChanges();
-
-    cb_ps_pixelshader->data.alpha = alpha;
+                 ID3D11RasterizerState *rsState) {
     cb_ps_pixelshader->ApplyChanges();
 
     deviceContext->RSSetState(rsState);
 
     for (int i = 0; i < meshes.size(); i++) {
+        cb_vs_vertexshader->data.matr = meshes[i].GetTransformMatrix() * worldMatrix;
+        cb_vs_vertexshader->data.matr = XMMatrixTranspose(cb_vs_vertexshader->data.matr);
+        cb_vs_vertexshader->ApplyChanges();
         meshes[i].Draw();
     }
 }

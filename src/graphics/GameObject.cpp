@@ -1,15 +1,16 @@
 #include "GameObject.h"
+#include "MeshSystem.h"
 
 bool GameObject::Initialize(const std::string& filePath,
                             ID3D11Device* device, ID3D11DeviceContext* deviceContext,
                             ConstantBuffer<CB_VS_vertexshader>& cb_vs_vertexshader,
                             ConstantBuffer<CB_PS_pixelshader>& cb_ps_pixelshader,
-                            MeshSystem* meshSystem, ShaderHandler* shaderHandler) {
+                            MeshSystem* meshSystem, ShaderProgram* shaderProgram) {
     if (!model.Initialize(filePath, device, deviceContext, cb_vs_vertexshader, cb_ps_pixelshader))
         return false;
 
-    if (meshSystem && shaderHandler) {
-        resolvers = meshSystem->RegisterModel(model, shaderHandler);
+    if (meshSystem && shaderProgram) {
+        keys = meshSystem->RegisterModel(model, shaderProgram);
     }
 
     setPosition(0.0f, 0.0f, 0.0f);
@@ -22,7 +23,7 @@ bool GameObject::Initialize(const std::string& filePath,
 }
 
 void GameObject::Draw(const DirectX::XMMATRIX& viewProjectionMatrix, ID3D11RasterizerState* rsState) {
-    model.Draw(worldMatrix, viewProjectionMatrix, rsState, alpha);
+    model.Draw(worldMatrix, viewProjectionMatrix, rsState);
 }
 
 void GameObject::UpdateTransform() {
@@ -80,12 +81,4 @@ void GameObject::setUniformScale(float s) {
     scale = { s, s, s };
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
-}
-
-void GameObject::setAlpha(float a) {
-    alpha = std::clamp(a, 0.0f, 1.0f);
-}
-
-float GameObject::getAlpha() const {
-    return alpha;
 }

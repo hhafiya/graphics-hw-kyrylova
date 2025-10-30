@@ -37,10 +37,10 @@ set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/${DXTK_CFG}/DirectXTK.lib")
 
 add_executable(graphics-hw-kyrylova WIN32
         src/Main.cpp
+        src/Engine.cpp
         src/win_init/StringHelper.cpp
         src/win_init/ErrorLogger.cpp
         src/win_init/RenderWindow.cpp
-        src/Engine.cpp
         src/keyboard/KeyboardEvent.cpp
         src/keyboard/KeyboardClass.cpp
         src/mouse/MouseClass.cpp

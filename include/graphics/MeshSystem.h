@@ -5,65 +5,72 @@
 #include "InstanceBuffer.h"
 #include "Texture.h"
 #include "Model.h"
+#include "GameObject.h"
 
-class GameObject;
+
+struct ConstantBufferSet {
+    ConstantBuffer<CB_VS_vertexshader> *vertextConstantBuf = nullptr;
+    ConstantBuffer<CB_PS_pixelshader> *pixelConstantBuf = nullptr;
+};
 
 struct InstanceData
 {
-    DirectX::XMFLOAT4X4 world;
+    DirectX::XMFLOAT4X4 worldMatrix;
+    ConstantBufferSet *cbSet = nullptr;
 };
 
-struct ShaderHandler {
-    ID3D11VertexShader* vershader = nullptr;
-    ID3D11PixelShader* pixelshader = nullptr;
-    ID3D11InputLayout*  inplayout = nullptr;
+struct ShaderProgram {
+    ID3D11VertexShader *vertexShader = nullptr;
+    ID3D11PixelShader *pixelShader = nullptr;
+    ID3D11InputLayout *inputLayout = nullptr;
 };
 
-struct BufferHandler{
-    ID3D11Buffer* verbuf = nullptr;
-    ID3D11Buffer* indbuf = nullptr;
+struct MeshBuffers {
+    ID3D11Buffer *vertexBuffer = nullptr;
+    ID3D11Buffer *indexBuffer = nullptr;
     UINT indexCount = 0;
+    DirectX::XMMATRIX localMatrix = DirectX::XMMatrixIdentity();
 };
 
 struct Material {
     std::vector<Texture> textures;
 };
 
-struct BatchResolver {
-    ShaderHandler shaders;
-    BufferHandler* buffers;
-    Material* materials;
-    float alpha = 1.0f;
+struct ObjectKey {
+    ShaderProgram* shaderProgram = nullptr;
+    MeshBuffers* meshBuffers = nullptr;
+    Material* materials = nullptr;
 
-    bool operator==(const BatchResolver& o) const {
-        return (shaders.vershader == o.shaders.vershader) &&
-                    (shaders.pixelshader == o.shaders.pixelshader) &&
-                        (shaders.inplayout == o.shaders.inplayout) &&
-                            (buffers == o.buffers) &&
-                                (materials == o.materials);
+    bool operator==(const ObjectKey& b) const noexcept {
+        return (shaderProgram == b.shaderProgram) &&
+                    (meshBuffers == b.meshBuffers) &&
+                        (materials == b.materials);
     }
 };
 
-struct BatchBucket {
-    BatchResolver resolver;
+struct Object {
+    ObjectKey key;
     std::vector<InstanceData> instances;
 };
 
 class MeshSystem {
 public:
+    MeshSystem() = default;
+    ~MeshSystem() = default;
+
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context);
-    std::vector<BatchResolver> RegisterModel(const Model &model, ShaderHandler *shaders);
-    BatchResolver RegisterModelRaw(ID3D11Buffer* verbuf, ID3D11Buffer* indbuf, UINT indexCount,
-        ID3D11ShaderResourceView* diffuseSRV, ShaderHandler *shaders);
-    void AddInstance(const BatchResolver& resolve, const DirectX::XMFLOAT4X4& world, float alpha);
-    void SetPCBuffer(ConstantBuffer<CB_PS_pixelshader> *buffer);
-    void RenderAll();
+    std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders, bool instanced = false);
+    void AddInstanced(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
+    void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
+    void DrawNonInstanced();
+    void DrawInstanced();
 
-    Camera camera;
-
-    void AddInstancesGrid(const GameObject &obj, const std::vector<BatchResolver> &resolvers,
+    void RegisterGameObject(const GameObject& obj, ConstantBufferSet& cbSet, bool instanced);
+    void AddInstancesGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
                                       int rows, int cols,
-                                      int total, float spacing);
+                                      int total, float spacing,
+                                      ConstantBufferSet &cbSet);
+    Camera camera;
 
 private:
     ID3D11Device* device = nullptr;
@@ -71,10 +78,19 @@ private:
 
     InstanceBuffer<InstanceData> instanceBuffer;
 
-    std::vector<BatchBucket> buckets;
+    std::vector<Object> instancedObjects;
+    std::vector<Object> nonInstancedObjects;
 
-    std::vector<std::unique_ptr<BufferHandler>> bufPool;
-    std::vector<std::unique_ptr<Material>> materialPool;
-    ConstantBuffer<CB_PS_pixelshader>* sharedPCB = nullptr;
+    std::vector<std::unique_ptr<MeshBuffers>> buffersList;
+    std::vector<std::unique_ptr<Material>> materialsList;
 };
+
+inline ID3D11ShaderResourceView *FindDiffuse(Material &material) {
+    for (auto &texture : material.textures) {
+        if (texture.GetType() == aiTextureType_DIFFUSE) {
+            return texture.GetTextureResourceView();
+        }
+    }
+    return nullptr;
+}
 #endif //MESHSYSTEM_H

@@ -16,16 +16,6 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::Render() {
-    pcb.data.dynamycLightColor = light.lightColor;
-    pcb.data.dynamycLightIntensity = light.lightStrength;
-    pcb.data.dynamycLightPosition = light.getPositionFloat3();
-    pcb.data.dynamicLightAttenuation_A = light.attenuation_a;
-    pcb.data.dynamicLightAttenuation_B = light.attenuation_b;
-    pcb.data.dynamicLightAttenuation_C = light.attenuation_c;
-
-    pcb.ApplyChanges();
-    deviceContext->PSSetConstantBuffers(0, 1, pcb.GetAddressOf());
-
     float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
@@ -34,47 +24,77 @@ void Graphics::Render() {
     deviceContext->OMSetDepthStencilState(depthStencilState.Get(), 0);
     deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
-    deviceContext->PSSetShader(pixelShader.GetShader(), nullptr, 0);
+
+    pcb.data.dynamycLightColor = light.lightColor;
+    pcb.data.dynamycLightIntensity = light.lightStrength;
+    pcb.data.dynamycLightPosition = light.getPositionFloat3();
+    pcb.data.dynamicLightAttenuation_A = light.attenuation_a;
+    pcb.data.dynamicLightAttenuation_B = light.attenuation_b;
+    pcb.data.dynamicLightAttenuation_C = light.attenuation_c;
+    pcb.ApplyChanges();
+    deviceContext->PSSetConstantBuffers(0, 1, pcb.GetAddressOf());
+
     DirectX::XMMATRIX viewProj = camera.getViewMatrix() * camera.getProjectionMatrix();
-    DirectX::XMMATRIX world = DirectX::XMMatrixIdentity();
     //b0
     vcbViewProj.data.matr = DirectX::XMMatrixTranspose(viewProj);
     vcbViewProj.ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, vcbViewProj.GetAddressOf());
-    //b1
-    vcbWorld.data.matr = DirectX::XMMatrixTranspose(world);
-    vcbWorld.ApplyChanges();
-    deviceContext->VSSetConstantBuffers(1, 1, vcbWorld.GetAddressOf());
 
-    //non instanced
-    deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
-    deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
-
-    elysia.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-
-    ground.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-
-    {
-        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
-        gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    DirectX::XMMATRIX worldMatr = elysia.GetWorldMatrix();
+    DirectX::XMFLOAT4X4 worldFloat4x4;
+    DirectX::XMStoreFloat4x4(&worldFloat4x4, worldMatr);
+    for (auto &key : elysia.GetKeys()) {
+        meshSystem.AddNonInstanced(key, worldFloat4x4, cbSetNonInstanced);
     }
 
-    // mesh system
-    deviceContext->VSSetShader(vertexShaderMesh.GetShader(), nullptr, 0);
-    deviceContext->IASetInputLayout(vertexShaderMesh.GetInputLayout());
+    DirectX::XMMATRIX worldMatr2 = gameObject.GetWorldMatrix();
+    DirectX::XMFLOAT4X4 worldFloat4x42;
+    DirectX::XMStoreFloat4x4(&worldFloat4x42, worldMatr2);
+    for (auto &key : gameObject.GetKeys()) {
+        meshSystem.AddNonInstanced(key, worldFloat4x42, cbSetNonInstanced);
+    }
+    meshSystem.AddInstancesGrid(cat, cat.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
-    meshSystem.AddInstancesGrid(cat, cat.GetResolvers(), 5, 2, 10, 6.5f);
-    meshSystem.AddInstancesGrid(cube, cube.GetResolvers(), 4, 3, 9, 4.5f);
+    DirectX::XMMATRIX worldMatr3 = ground.GetWorldMatrix();
+    DirectX::XMFLOAT4X4 worldFloat4x43;
+    DirectX::XMStoreFloat4x4(&worldFloat4x43, worldMatr3);
+    for (auto &key : ground.GetKeys()) {
+        meshSystem.AddNonInstanced(key, worldFloat4x43, cbSetNonInstanced);
+    }
 
-    meshSystem.RenderAll();
+    DirectX::XMMATRIX worldMatr4 = light.GetWorldMatrix();
+    DirectX::XMFLOAT4X4 worldFloat4x44;
+    DirectX::XMStoreFloat4x4(&worldFloat4x44, worldMatr4);
+    for (auto &key : light.GetKeys()) {
+        meshSystem.AddNonInstanced(key, worldFloat4x44, cbSetNonInstanced);
+    }
 
+    meshSystem.DrawNonInstanced();
+    meshSystem.AddInstancesGrid(cube, cube.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
+
+    meshSystem.DrawInstanced();
+
+    // {
+    //     gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerStateFront.Get());
+    //     gameObject.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    // }
+    //
+    // // mesh system
+    // deviceContext->VSSetShader(vertexShaderMesh.GetShader(), nullptr, 0);
+    // deviceContext->IASetInputLayout(vertexShaderMesh.GetInputLayout());
+    //
+    // meshSystem.AddInstancesGrid(cat, cat.GetResolvers(), 5, 2, 10, 6.5f);
+    // meshSystem.AddInstancesGrid(cube, cube.GetResolvers(), 4, 3, 9, 4.5f);
+    //
+    // meshSystem.RenderAll();
+    //
     //light
-    {
-        deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
-        deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
-        deviceContext->PSSetShader(pixelShaderNoLight.GetShader(), nullptr, 0);
-        light.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
-    }
+    // {
+    //     deviceContext->VSSetShader(vertexShader.GetShader(), nullptr, 0);
+    //     deviceContext->IASetInputLayout(vertexShader.GetInputLayout());
+    //     deviceContext->PSSetShader(pixelShaderNoLight.GetShader(), nullptr, 0);
+    //     light.Draw(camera.getViewMatrix() * camera.getProjectionMatrix(), rasterizerState.Get());
+    // }
     swapChain->Present(0, 0);
 }
 
@@ -243,11 +263,6 @@ bool Graphics::InitializeShaders() {
     if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout_mesh, numElements))
         return false;
 
-    //mesh system
-    shaderhndl_mesh.vershader = vertexShaderMesh.GetShader();
-    shaderhndl_mesh.pixelshader = pixelShader.GetShader();
-    shaderhndl_mesh.inplayout = vertexShaderMesh.GetInputLayout();
-
     D3D11_INPUT_ELEMENT_DESC layout[] =
 {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
@@ -263,13 +278,22 @@ bool Graphics::InitializeShaders() {
 
     if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, numElements))
         return false;
-
     if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso"))
         return false;
-
     if (!pixelShaderNoLight.Initialize(device, L"shaders/shader_ps_no_light.cso"))
         return false;
 
+    shaderhndl_mesh.vertexShader = vertexShaderMesh.GetShader();
+    shaderhndl_mesh.pixelShader = pixelShader.GetShader();
+    shaderhndl_mesh.inputLayout = vertexShaderMesh.GetInputLayout();
+
+    shaderhndl.vertexShader = vertexShader.GetShader();
+    shaderhndl.pixelShader = pixelShader.GetShader();
+    shaderhndl.inputLayout = vertexShader.GetInputLayout();
+
+    shaderhndl_nolight.vertexShader = vertexShader.GetShader();
+    shaderhndl_nolight.pixelShader = pixelShaderNoLight.GetShader();
+    shaderhndl_nolight.inputLayout = vertexShader.GetInputLayout();
 
     return true;
 }
@@ -291,20 +315,24 @@ bool Graphics::InitializeScene() {
         pcb.data.lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
         pcb.data.lightIntensity = 0.1f;
 
-        meshSystem.SetPCBuffer(&pcb);
-
-        if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb))
+        if (!gameObject.Initialize("..\\data\\japanese-bar\\japanese-bar.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
             ErrorLogger::Log( "Model is not initialized.");
         if (!cube.Initialize("..\\data\\cube\\cube.obj", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
             ErrorLogger::Log( "Model is not initialized.");
-        if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb))
+        if (!ground.Initialize("..\\data\\ground\\ground.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
             ErrorLogger::Log( "Model is not initialized.");
         if (!cat.Initialize("..\\data\\cat\\cat.obj", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
             ErrorLogger::Log( "Model is not initialized.");
-        if (!elysia.Initialize("..\\data\\Elysia\\Untitled.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb))
+        if (!elysia.Initialize("..\\data\\Elysia\\Untitled.obj", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
             ErrorLogger::Log( "Model is not initialized.");
-        if (!light.Initialize(device.Get(), deviceContext.Get(), vcbWorld, pcb))
+        if (!light.Initialize(device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl_nolight))
             ErrorLogger::Log( "Light is not initialized.");
+
+        cbSetInstanced.vertextConstantBuf = &vcbViewProj;
+        cbSetInstanced.pixelConstantBuf = &pcb;
+
+        cbSetNonInstanced.vertextConstantBuf = &vcbWorld;
+        cbSetNonInstanced.pixelConstantBuf = &pcb;
 
         camera.setPosition(0.0f, 5.0f, 0.0f);
         camera.setProjectionValues(90.0f,(static_cast<float>(windowWidth)

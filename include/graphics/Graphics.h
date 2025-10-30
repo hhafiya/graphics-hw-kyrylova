@@ -23,7 +23,9 @@ public:
     Light light;
 
     MeshSystem meshSystem;
-    ShaderHandler shaderhndl_mesh;
+    ShaderProgram shaderhndl_mesh;
+    ShaderProgram shaderhndl;
+    ShaderProgram shaderhndl_nolight;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -41,13 +43,16 @@ private:
 
     VertexShader vertexShaderMesh;
 
-    ConstantBuffer<CB_VS_vertexshader> vcbViewProj;
-    ConstantBuffer<CB_PS_pixelshader> pcb;
-    ConstantBuffer<CB_VS_vertexshader> vcbWorld;
+    ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
+    ConstantBuffer<CB_PS_pixelshader> pcb{};
+    ConstantBuffer<CB_VS_vertexshader> vcbWorld{};
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;
     Microsoft::WRL::ComPtr<ID3D11BlendState> blendState;
+
+    ConstantBufferSet cbSetInstanced{};
+    ConstantBufferSet cbSetNonInstanced{};
 
 
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;
