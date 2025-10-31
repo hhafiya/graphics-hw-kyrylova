@@ -27,12 +27,14 @@ void Light::Apply(PointLightData &data) const {
     data.dynamicLightAttenuation_A = attenuation_a;
     data.dynamicLightAttenuation_B = attenuation_b;
     data.dynamicLightAttenuation_C = attenuation_c;
+    data.specularEnabled = specularEnabled;
 }
 
 void Light::Apply(DirectionalLightData &data) const {
     data.dynamicLightColor = lightColor;
     data.dynamicLightIntensity = lightIntensity;
     data.dynamicLightDirection = direction;
+    data.specularEnabled = specularEnabled;
 }
 
 void Light::Apply(SpotLightData &data) const {
@@ -44,12 +46,17 @@ void Light::Apply(SpotLightData &data) const {
     data.dynamicLightAttenuation_A = attenuation_a;
     data.dynamicLightAttenuation_B = attenuation_b;
     data.dynamicLightAttenuation_C = attenuation_c;
+    data.specularEnabled = specularEnabled;
 }
 
 void Light::ApplyToBuffers(CB_PointLights& pointCB,
                         CB_DirectionalLights& dirCB,
-                        CB_SpotLights& spotCB) const
+                        CB_SpotLights& spotCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
+                        const DirectX::XMFLOAT3& camPos) const
 {
+    if (specularEnabled) {
+        SetSpecularData(pixelCB, camPos);
+    }
     switch (type) {
         case LightType::Point:
             Apply(pointCB.pointLights[pointCB.pointLightCount]);
@@ -106,3 +113,20 @@ void Light::SetSpotCutoff(float cutoff) {
     spotCutoff = cutoff;
 }
 
+void Light::EnableSpecular() {
+    specularEnabled = true;
+}
+
+void Light::SetSpecularData(ConstantBuffer<CB_PS_pixelshader>& pixelCB, const DirectX::XMFLOAT3& camPos) const {
+    pixelCB.data.cameraPosition = camPos;
+    pixelCB.data.specularIntensity = specularIntensity;
+    pixelCB.data.specularPower = specularPower;
+}
+
+void Light::SetSpecularIntensity(float intensity) {
+    specularIntensity = intensity;
+}
+
+void Light::SetSpecularPower(float power) {
+    specularPower = power;
+}

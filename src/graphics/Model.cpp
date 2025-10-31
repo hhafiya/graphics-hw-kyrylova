@@ -1,7 +1,7 @@
 #include "Model.h"
 #include "StringHelper.h"
 
-bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
+bool Model::Initialize(const std::string& filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
                        ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,
                        ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
     device = m_device;
@@ -16,7 +16,7 @@ bool Model::Initialize(const std::string filePath, ID3D11Device *m_device, ID3D1
     return true;
 }
 
-bool Model::LoadModel(const std::string filePath) {
+bool Model::LoadModel(const std::string& filePath) {
     directory = StringHelper::GetDirectoryFromPath(filePath);
     Assimp::Importer importer;
     const aiScene *pScene = importer.ReadFile(filePath,
@@ -125,9 +125,9 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
                     materialTextures.emplace_back(Texture(device, Colors::UnloadedTextureColor, textureType));
                     return materialTextures;
                 }
-                materialTextures.emplace_back(Texture(device,
+                materialTextures.emplace_back(device,
                                                    Color(aiColor.r * 255, aiColor.g * 255, aiColor.b * 255),
-                                                   textureType));
+                                                   textureType);
                 return materialTextures;
         }
     } else {
@@ -147,8 +147,8 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
 
     }
     if (materialTextures.empty()) {
-        materialTextures.emplace_back(Texture(device, Colors::UnhandledTextureColor,
-                                           aiTextureType::aiTextureType_DIFFUSE));
+        materialTextures.emplace_back(device, Colors::UnhandledTextureColor,
+                                           aiTextureType::aiTextureType_DIFFUSE);
     }
     return materialTextures;
 }

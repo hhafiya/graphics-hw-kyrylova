@@ -59,8 +59,6 @@ void Engine::Update() {
     gfx.elysia.SetUniformScale(2.5f);
     gfx.elysia.SetPosition(0.0f, 0.0f, 10.0f);
 
-    gfx.lights[1].SetPosition(0.0f, 10.0f, 0.0f);
-
     const float cubeSpeed = 0.05f;
 
 

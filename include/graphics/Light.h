@@ -30,6 +30,11 @@ public:
     DirectX::XMFLOAT3 spotDirection = { 0.0f, -1.0f, -1.0f };
     float spotCutoff = 0.9f;
 
+    bool specularEnabled = false;
+    DirectX::XMFLOAT3 cameraPosition{};
+    float specularIntensity = 1.0;
+    float specularPower = 1.0;
+
     LightType type = LightType::Point;
 
     void Apply(PointLightData &data) const;
@@ -38,7 +43,8 @@ public:
 
     void ApplyToBuffers(CB_PointLights& pointCB,
                         CB_DirectionalLights& dirCB,
-                        CB_SpotLights& spotCB) const;
+                        CB_SpotLights& spotCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
+                        const DirectX::XMFLOAT3& camPos) const;
 
     void SetColor(const DirectX::XMFLOAT3& color);
     void SetIntensity(float intensity);
@@ -48,5 +54,11 @@ public:
     void SetDirection(const DirectX::XMVECTOR& dir);
     void SetSpotDirection(const DirectX::XMVECTOR& dir);
     void SetSpotCutoff(float cutoff);
+
+    void EnableSpecular();
+    void SetSpecularData(ConstantBuffer<CB_PS_pixelshader>& pixelCB, const DirectX::XMFLOAT3& camPos) const;
+    void SetSpecularIntensity(float intensity);
+    void SetSpecularPower(float power);
+
 };
 #endif //LIGHT_H

@@ -27,7 +27,8 @@ struct PointLightData {
 
     float dynamicLightAttenuation_B;
     float dynamicLightAttenuation_C;
-    float padding[2];
+    int specularEnabled;
+    float padding;
 };
 
 struct DirectionalLightData {
@@ -35,7 +36,7 @@ struct DirectionalLightData {
     float dynamicLightIntensity;
 
     DirectX::XMFLOAT3 dynamicLightDirection;
-    float padding;
+    int specularEnabled;
 };
 
 struct SpotLightData {
@@ -50,7 +51,7 @@ struct SpotLightData {
     float dynamicLightSpotCutoff;
     float padding;
     DirectX::XMFLOAT3 dynamicLightDirection;
-    float padding2;
+    int specularEnabled;
 };
 
 struct CB_PointLights {

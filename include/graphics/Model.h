@@ -10,7 +10,7 @@
 
 class Model {
 public:
-    bool Initialize(std::string filePath, ID3D11Device *device, ID3D11DeviceContext *deviceContext,
+    bool Initialize(const std::string& filePath, ID3D11Device *device, ID3D11DeviceContext *deviceContext,
                     ConstantBuffer<CB_VS_vertexshader> &cb_vs_vertexshader,
                     ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixelshader);
     [[nodiscard]] const std::vector<Mesh>& GetMeshes() const { return meshes; }
@@ -18,7 +18,7 @@ public:
 private:
 
     std::vector<Mesh> meshes;
-    bool LoadModel(std::string filePath);
+    bool LoadModel(const std::string& filePath);
     void ProcessNode(aiNode *node, const aiScene *scene, const DirectX::XMMATRIX &parentTransformMatrix);
     Mesh ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMATRIX &TransformMatrix);
     TextureStorageType DetermineTextureStorageType(const aiScene* pScene, aiMaterial* pMat, unsigned int index, aiTextureType textureType);

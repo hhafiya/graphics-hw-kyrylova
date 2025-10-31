@@ -28,19 +28,23 @@ void Graphics::Render() {
 
     cBuffers.ResetLightCounts();
 
-    for (Light& light : lights) {
-        light.ApplyToBuffers(cBuffers.pointLightCB.data, cBuffers.dirLightCB.data, cBuffers.spotLightCB.data);
-    }
+    DirectX::XMFLOAT3 camPos{};
+    DirectX::XMStoreFloat3(&camPos, camera.GetPositionVector());
 
-    deviceContext->PSSetConstantBuffers(0, 1, cBuffers.pixelCB.GetAddressOf());
-    deviceContext->PSSetConstantBuffers(1, 1, cBuffers.pointLightCB.GetAddressOf());
-    deviceContext->PSSetConstantBuffers(2, 1, cBuffers.dirLightCB.GetAddressOf());
-    deviceContext->PSSetConstantBuffers(3, 1, cBuffers.spotLightCB.GetAddressOf());
+    for (Light& light : lights) {
+        light.SetSpecularData(cBuffers.pixelCB, camPos);
+        light.ApplyToBuffers(cBuffers.pointLightCB.data, cBuffers.dirLightCB.data, cBuffers.spotLightCB.data, cBuffers.pixelCB, camPos);
+    }
 
     cBuffers.pointLightCB.ApplyChanges();
     cBuffers.dirLightCB.ApplyChanges();
     cBuffers.spotLightCB.ApplyChanges();
     cBuffers.pixelCB.ApplyChanges();
+
+    deviceContext->PSSetConstantBuffers(0, 1, cBuffers.pixelCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(1, 1, cBuffers.pointLightCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(2, 1, cBuffers.dirLightCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(3, 1, cBuffers.spotLightCB.GetAddressOf());
 
     DirectX::XMMATRIX viewProj = camera.GetViewMatrix() * camera.GetProjectionMatrix();
     //b0
@@ -337,6 +341,25 @@ bool Graphics::InitializeScene() {
     lights[0].type = LightType::Spot;
     lights[1].type = LightType::Directional;
     lights[2].type = LightType::Point;
+
+    lights[0].EnableSpecular();
+    lights[0].SetIntensity(0.9f);
+    lights[0].SetSpecularIntensity(1.5f);
+    lights[0].SetSpecularPower(1.0f);
+    lights[0].SetColor({ 1.0f, 0.8f, 0.9f });
+    //
+    lights[1].EnableSpecular();
+    lights[1].SetSpecularIntensity(0.8f);
+    lights[1].SetSpecularPower(1.0f);
+    lights[1].SetColor({ 1.0f, 0.95f, 0.84f });
+    //
+    lights[2].EnableSpecular();
+    lights[2].SetIntensity(2.0f);
+    lights[2].SetSpecularIntensity(1.5f);
+    lights[2].SetSpecularPower(128.0f);
+    lights[2].SetAttenuation(1.0f, 0.09f, 0.032f);
+    lights[2].SetColor({0.6f, 0.8f, 1.0f});
+
 
     cbSetInstanced.vertextConstantBuf = &cBuffers.vcbViewProj;
     cbSetInstanced.pixelConstantBuf = &cBuffers.pixelCB;
