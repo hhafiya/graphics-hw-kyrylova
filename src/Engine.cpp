@@ -59,14 +59,6 @@ void Engine::Update() {
     gfx.elysia.SetUniformScale(2.5f);
     gfx.elysia.SetPosition(0.0f, 0.0f, 10.0f);
 
-    const float cubeSpeed = 0.05f;
-
-
-    if (keyboard.KeyIsPressed('I')) gfx.cube.AdjustPosition(0.0f, 0.0f, cubeSpeed * dt);
-    if (keyboard.KeyIsPressed('K')) gfx.cube.AdjustPosition(0.0f, 0.0f, -cubeSpeed * dt);
-    if (keyboard.KeyIsPressed('J')) gfx.cube.AdjustPosition(-cubeSpeed * dt, 0.0f, 0.0f);
-    if (keyboard.KeyIsPressed('L')) gfx.cube.AdjustPosition(cubeSpeed * dt, 0.0f, 0.0f);
-
 
     float cameraSpeed = 0.01f;
     if (keyboard.KeyIsPressed('Q')) {
