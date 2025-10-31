@@ -19,6 +19,8 @@ public:
 
     void Render();
 
+    int activeLightIndex = 0;
+
 private:
     RenderWindow render_window;
     KeyboardClass keyboard;

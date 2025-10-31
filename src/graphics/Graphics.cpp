@@ -57,6 +57,7 @@ void Graphics::Render() {
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(lights[0], lights[0].GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(lights[1], lights[1].GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(lights[2], lights[2].GetKeys(), cbSetNonInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.DrawNonInstanced();
@@ -325,13 +326,17 @@ bool Graphics::InitializeScene() {
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
 
-    lights.resize(2);
+    lights.resize(3);
     if (!lights[0].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
     if (!lights[1].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
+    if (!lights[2].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 1 is not initialized.");
+
     lights[0].type = LightType::Spot;
     lights[1].type = LightType::Directional;
+    lights[2].type = LightType::Point;
 
     cbSetInstanced.vertextConstantBuf = &cBuffers.vcbViewProj;
     cbSetInstanced.pixelConstantBuf = &cBuffers.pixelCB;
