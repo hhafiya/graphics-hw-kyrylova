@@ -26,12 +26,12 @@ void Graphics::Render() {
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
     deviceContext->RSSetState(rasterizerState.Get());
 
-    pcb.data.dynamycLightColor = light.lightColor;
-    pcb.data.dynamycLightIntensity = light.lightStrength;
-    pcb.data.dynamycLightPosition = light.getPositionFloat3();
-    pcb.data.dynamicLightAttenuation_A = light.attenuation_a;
-    pcb.data.dynamicLightAttenuation_B = light.attenuation_b;
-    pcb.data.dynamicLightAttenuation_C = light.attenuation_c;
+    pcb.data.lightCount = static_cast<int>(lights.size());
+    for (int i = 0; i < pcb.data.lightCount && i < 8; ++i)
+    {
+        lights[i].Apply(pcb.data.lights[i]);
+    }
+
     pcb.ApplyChanges();
     deviceContext->PSSetConstantBuffers(0, 1, pcb.GetAddressOf());
 
@@ -48,7 +48,8 @@ void Graphics::Render() {
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(light, light.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(lights[0], lights[0].GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(lights[1], lights[1].GetKeys(), cbSetNonInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.DrawNonInstanced();
@@ -298,8 +299,8 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    pcb.data.lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-    pcb.data.lightIntensity = 0.1f;
+    pcb.data.ambientColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
+    pcb.data.ambientIntensity = 0.1f;
 
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
@@ -311,8 +312,14 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "Model is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
-    if (!light.Initialize(device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl_nolight))
-        ErrorLogger::Log( "Light is not initialized.");
+
+    lights.resize(2);
+    if (!lights[0].Initialize(device.Get(), deviceContext.Get(),vcbWorld, pcb, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 0 is not initialized.");
+    if (!lights[1].Initialize(device.Get(), deviceContext.Get(),vcbWorld, pcb, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 1 is not initialized.");
+    lights[0].type = LightType::Spot;
+    lights[1].type = LightType::Directional;
 
     cbSetInstanced.vertextConstantBuf = &vcbViewProj;
     cbSetInstanced.pixelConstantBuf = &pcb;

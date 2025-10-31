@@ -19,3 +19,30 @@ bool Light::Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext,
 
     return true;
 }
+
+void Light::Apply(LightData& data) const {
+    data.lightType = static_cast<int>(type);
+    data.dynamicLightColor = lightColor;
+    data.dynamicLightIntensity = lightStrength;
+
+    switch (type) {
+        case LightType::Point:
+            data.dynamicLightPosition = getPositionFloat3();
+            data.dynamicLightAttenuation_A = attenuation_a;
+            data.dynamicLightAttenuation_B = attenuation_b;
+            data.dynamicLightAttenuation_C = attenuation_c;
+        break;
+        case LightType::Directional:
+            data.dynamicLightDirection = direction;
+        break;
+        case LightType::Spot:
+            data.dynamicLightPosition = getPositionFloat3();
+            data.dynamicLightSpotDirection = spotDirection;
+            data.dynamicLightSpotCutoff = spotCutoff;
+            data.dynamicLightAttenuation_A = attenuation_a;
+            data.dynamicLightAttenuation_B = attenuation_b;
+            data.dynamicLightAttenuation_C = attenuation_c;
+        break;
+    }
+}
+

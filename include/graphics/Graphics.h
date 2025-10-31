@@ -20,7 +20,8 @@ public:
     GameObject ground;
     GameObject cat;
     GameObject elysia;
-    Light light;
+
+    std::vector<Light> lights;
 
     MeshSystem meshSystem;
 

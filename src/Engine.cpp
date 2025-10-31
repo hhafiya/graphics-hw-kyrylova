@@ -59,6 +59,8 @@ void Engine::Update() {
     gfx.elysia.setUniformScale(2.5f);
     gfx.elysia.setPosition(0.0f, 0.0f, 10.0f);
 
+    gfx.lights[1].setPosition(0.0f, 10.0f, 0.0f);
+
     const float cubeSpeed = 0.05f;
 
 
@@ -103,7 +105,7 @@ void Engine::Update() {
         DirectX::XMVECTOR forward = DirectX::XMVectorScale(gfx.camera.getForwardVector(), 2.0f);
 
         lightPosition = DirectX::XMVectorAdd(lightPosition, forward);
-        gfx.light.setPosition(lightPosition);
-        gfx.light.setRotation(gfx.camera.getRotationVector());
+        gfx.lights[0].setPosition(lightPosition);
+        gfx.lights[0].setRotation(gfx.camera.getRotationVector());
     }
 }

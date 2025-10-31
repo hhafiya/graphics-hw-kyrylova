@@ -1,7 +1,7 @@
 #include "MeshSystem.h"
-#include "GameObject.h"
 #include "ErrorLogger.h"
 #include "VertexBuffer.h"
+#include "GameObject.h"
 
 bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
     device = dev;

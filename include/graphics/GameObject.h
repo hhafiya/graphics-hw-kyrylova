@@ -3,11 +3,9 @@
 
 #include "Transformable.h"
 #include "Model.h"
+#include "MeshSystem.h"
 #include <vector>
 
-class MeshSystem;
-class ShaderProgram;
-struct ObjectKey;
 
 class GameObject : public Transformable {
 public:

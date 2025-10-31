@@ -4,8 +4,8 @@
 #include "InstanceBuffer.h"
 #include "Texture.h"
 #include "Model.h"
-#include "GameObject.h"
 
+class GameObject;
 
 struct ConstantBufferSet {
     ConstantBuffer<CB_VS_vertexshader> *vertextConstantBuf = nullptr;
