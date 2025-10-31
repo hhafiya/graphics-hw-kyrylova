@@ -1,15 +1,15 @@
 #include "Camera.h"
 
-void Camera::setProjectionValues(float fovDegrees, float aspectRatio, float nearZ, float farZ) {
+void Camera::SetProjectionValues(float fovDegrees, float aspectRatio, float nearZ, float farZ) {
     float fovRadians = (fovDegrees / 360.0f) * DirectX::XM_2PI;
     projectionMatrix = DirectX::XMMatrixPerspectiveFovLH(fovRadians, aspectRatio, nearZ, farZ);
 }
 
-const DirectX::XMMATRIX &Camera::getViewMatrix() const {
+const DirectX::XMMATRIX &Camera::GetViewMatrix() const {
     return viewMatrix;
 }
 
-const DirectX::XMMATRIX &Camera::getProjectionMatrix() const {
+const DirectX::XMMATRIX &Camera::GetProjectionMatrix() const {
     return projectionMatrix;
 }
 

@@ -13,36 +13,96 @@ bool Light::Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext,
         keys = meshSystem->RegisterModel(GetModel(), shaderProgram);
     }
 
-    setPosition(0.0f, 0.0f, 0.0f);
-    setRotation(0.0f, 0.0f, 0.0f);
-    setScale(1.0f, 1.0f, 1.0f);
+    SetPosition(0.0f, 0.0f, 0.0f);
+    SetRotation(0.0f, 0.0f, 0.0f);
+    SetScale(1.0f, 1.0f, 1.0f);
 
     return true;
 }
 
-void Light::Apply(LightData& data) const {
-    data.lightType = static_cast<int>(type);
+void Light::Apply(PointLightData &data) const {
     data.dynamicLightColor = lightColor;
-    data.dynamicLightIntensity = lightStrength;
+    data.dynamicLightIntensity = lightIntensity;
+    data.dynamicLightPosition = GetPositionFloat3();
+    data.dynamicLightAttenuation_A = attenuation_a;
+    data.dynamicLightAttenuation_B = attenuation_b;
+    data.dynamicLightAttenuation_C = attenuation_c;
+}
 
+void Light::Apply(DirectionalLightData &data) const {
+    data.dynamicLightColor = lightColor;
+    data.dynamicLightIntensity = lightIntensity;
+    data.dynamicLightDirection = direction;
+}
+
+void Light::Apply(SpotLightData &data) const {
+    data.dynamicLightColor = lightColor;
+    data.dynamicLightIntensity = lightIntensity;
+    data.dynamicLightPosition = GetPositionFloat3();
+    data.dynamicLightDirection = spotDirection;
+    data.dynamicLightSpotCutoff = spotCutoff;
+    data.dynamicLightAttenuation_A = attenuation_a;
+    data.dynamicLightAttenuation_B = attenuation_b;
+    data.dynamicLightAttenuation_C = attenuation_c;
+}
+
+void Light::ApplyToBuffers(CB_PointLights& pointCB,
+                        CB_DirectionalLights& dirCB,
+                        CB_SpotLights& spotCB) const
+{
     switch (type) {
         case LightType::Point:
-            data.dynamicLightPosition = getPositionFloat3();
-            data.dynamicLightAttenuation_A = attenuation_a;
-            data.dynamicLightAttenuation_B = attenuation_b;
-            data.dynamicLightAttenuation_C = attenuation_c;
+            Apply(pointCB.pointLights[pointCB.pointLightCount]);
+        pointCB.pointLightCount++;
         break;
         case LightType::Directional:
-            data.dynamicLightDirection = direction;
+            Apply(dirCB.dirLights[dirCB.dirLightCount]);
+        dirCB.dirLightCount++;
         break;
         case LightType::Spot:
-            data.dynamicLightPosition = getPositionFloat3();
-            data.dynamicLightSpotDirection = spotDirection;
-            data.dynamicLightSpotCutoff = spotCutoff;
-            data.dynamicLightAttenuation_A = attenuation_a;
-            data.dynamicLightAttenuation_B = attenuation_b;
-            data.dynamicLightAttenuation_C = attenuation_c;
+            Apply(spotCB.spotLights[spotCB.spotLightCount]);
+        spotCB.spotLightCount++;
         break;
     }
+}
+
+void Light::SetColor(const DirectX::XMFLOAT3& color) {
+    lightColor = color;
+}
+
+void Light::SetIntensity(float intensity) {
+    lightIntensity = intensity;
+}
+
+void Light::SetAttenuation(float a, float b, float c) {
+    attenuation_a = a;
+    attenuation_b = b;
+    attenuation_c = c;
+}
+
+void Light::SetDirection(const DirectX::XMFLOAT3& dir) {
+    DirectX::XMVECTOR v = DirectX::XMLoadFloat3(&dir);
+    v = DirectX::XMVector3Normalize(v);
+    DirectX::XMStoreFloat3(&direction, v);
+}
+
+void Light::SetSpotDirection(const DirectX::XMFLOAT3& dir) {
+    DirectX::XMVECTOR v = DirectX::XMLoadFloat3(&dir);
+    v = DirectX::XMVector3Normalize(v);
+    DirectX::XMStoreFloat3(&spotDirection, v);
+}
+
+void Light::SetDirection(const DirectX::XMVECTOR& dir) {
+    DirectX::XMVECTOR v = DirectX::XMVector3Normalize(dir);
+    DirectX::XMStoreFloat3(&direction, v);
+}
+
+void Light::SetSpotDirection(const DirectX::XMVECTOR& dir) {
+    DirectX::XMVECTOR v = DirectX::XMVector3Normalize(dir);
+    DirectX::XMStoreFloat3(&spotDirection, v);
+}
+
+void Light::SetSpotCutoff(float cutoff) {
+    spotCutoff = cutoff;
 }
 

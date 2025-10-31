@@ -7,7 +7,18 @@ struct CB_VS_vertexshader {
     DirectX::XMMATRIX matr;
 };
 
-struct LightData {
+struct CB_PS_pixelshader {
+    float ambientIntensity;
+    DirectX::XMFLOAT3 ambientColor;
+
+    DirectX::XMFLOAT3 cameraPosition;
+    float specularIntensity;
+
+    float specularPower;
+    float padding[3];
+};
+
+struct PointLightData {
     DirectX::XMFLOAT3 dynamicLightColor;
     float dynamicLightIntensity;
 
@@ -16,26 +27,48 @@ struct LightData {
 
     float dynamicLightAttenuation_B;
     float dynamicLightAttenuation_C;
-    float padding1[2];
-
-    DirectX::XMFLOAT3 dynamicLightDirection;
-    float padding2;
-
-    DirectX::XMFLOAT3 dynamicLightSpotDirection;
-    float dynamicLightSpotCutoff;
-
-    int lightType;
-    float padding3[3];
+    float padding[2];
 };
 
+struct DirectionalLightData {
+    DirectX::XMFLOAT3 dynamicLightColor;
+    float dynamicLightIntensity;
 
-struct CB_PS_pixelshader {
-    float ambientIntensity;
-    DirectX::XMFLOAT3 ambientColor;
+    DirectX::XMFLOAT3 dynamicLightDirection;
+    float padding;
+};
 
-    int lightCount;
-    float padding[3];
-    LightData lights[8];
+struct SpotLightData {
+    DirectX::XMFLOAT3 dynamicLightColor;
+    float dynamicLightIntensity;
+
+    DirectX::XMFLOAT3 dynamicLightPosition;
+    float dynamicLightAttenuation_A;
+
+    float dynamicLightAttenuation_B;
+    float dynamicLightAttenuation_C;
+    float dynamicLightSpotCutoff;
+    float padding;
+    DirectX::XMFLOAT3 dynamicLightDirection;
+    float padding2;
+};
+
+struct CB_PointLights {
+    int pointLightCount;
+    DirectX::XMFLOAT3 padding;
+    PointLightData pointLights[8];
+};
+
+struct CB_DirectionalLights {
+    int dirLightCount;
+    DirectX::XMFLOAT3 padding;
+    DirectionalLightData dirLights[1];
+};
+
+struct CB_SpotLights {
+    int spotLightCount;
+    DirectX::XMFLOAT3 padding;
+    SpotLightData spotLights[4];
 };
 
 #endif //CONSTANTBUFFERTYPES_H

@@ -1,28 +1,75 @@
-struct LightData
-{
-    float3 dynamicLightColor;
-    float dynamicLightIntensity;
-    float3 dynamicLightPosition;
-    float dynamicLightAttenuation_A;
-    float dynamicLightAttenuation_B;
-    float dynamicLightAttenuation_C;
-    float2 padding1;
-    float3 dynamicLightDirection;
-    float padding2;
-    float3 dynamicLightSpotDirection;
-    float dynamicLightSpotCutoff;
-    int lightType;
-    float3 padding3;
-};
-
 cbuffer pixelBuffer : register(b0)
 {
     float ambientIntensity;
     float3 ambientColor;
 
-    int lightCount;
-    float3 padding;
-    LightData lights[8];
+    float3 cameraPosition;
+    float specularIntensity;
+
+    float specularPower;
+    float3 padding1;
+};
+
+// Point light
+struct PointLightData
+{
+    float3 dynamicLightColor;
+    float dynamicLightIntensity;
+
+    float3 dynamicLightPosition;
+    float dynamicLightAttenuation_A;
+
+    float dynamicLightAttenuation_B;
+    float dynamicLightAttenuation_C;
+    float2 padding2;
+};
+
+cbuffer PointLightsBuffer : register(b1)
+{
+    int pointLightCount;
+    float3 padding3;
+    PointLightData pointLights[8];
+};
+
+// Directional light
+struct DirectionalLightData
+{
+    float3 dynamicLightColor;
+    float dynamicLightIntensity;
+
+    float3 dynamicLightDirection;
+    float padding4;
+};
+
+cbuffer DirectionalLightsBuffer : register(b2)
+{
+    int dirLightCount;
+    float3 padding5;
+    DirectionalLightData dirLights[1];
+};
+
+// Spot light
+struct SpotLightData
+{
+    float3 dynamicLightColor;
+    float dynamicLightIntensity;
+
+    float3 dynamicLightPosition;
+    float dynamicLightAttenuation_A;
+
+    float dynamicLightAttenuation_B;
+    float dynamicLightAttenuation_C;
+    float dynamicLightSpotCutoff;
+    float padding6;
+    float3 dynamicLightDirection;
+    float padding7;
+};
+
+cbuffer SpotLightsBuffer : register(b3)
+{
+    int spotLightCount;
+    float3 padding8;
+    SpotLightData spotLights[8];
 };
 
 struct PS_INPUT
@@ -36,7 +83,7 @@ struct PS_INPUT
 Texture2D objTexture : TEXTURE : register(t0);
 SamplerState objSamplerState : SAMPLER : register(s0);
 
-float3 ComputePointLight(LightData light, float3 worldPos, float3 normal)
+float3 ComputePointLight(PointLightData light, float3 worldPos, float3 normal)
 {
     float3 vectorToLight = normalize(light.dynamicLightPosition - worldPos);
     float3 diffuseLightIntensity = max(dot(vectorToLight, normal), 0);
@@ -49,18 +96,18 @@ float3 ComputePointLight(LightData light, float3 worldPos, float3 normal)
     return diffuseLight;
 }
 
-float3 ComputeDirectionalLight(LightData light, float3 normal)
+float3 ComputeDirectionalLight(DirectionalLightData light, float3 normal)
 {
     float3 lightDir = normalize(-light.dynamicLightDirection);
     float diffuseFactor = max(dot(normal, lightDir), 0);
     return diffuseFactor * light.dynamicLightIntensity * light.dynamicLightColor;
 }
 
-float3 ComputeSpotLight(LightData light, float3 worldPos, float3 normal)
+float3 ComputeSpotLight(SpotLightData light, float3 worldPos, float3 normal)
 {
     float3 toLight = normalize(light.dynamicLightPosition - worldPos);
 
-    float3 spotDir = normalize(-light.dynamicLightSpotDirection);
+    float3 spotDir = normalize(-light.dynamicLightDirection);
     float spotFactor = dot(toLight, spotDir);
 
     float innerCutoff = light.dynamicLightSpotCutoff;
@@ -87,17 +134,15 @@ float4 main(PS_INPUT input) : SV_TARGET
     float3 ambientLight = ambientIntensity * ambientColor;
     float3 appliedLight = ambientLight;
 
-    for(int i=0; i<lightCount; ++i)
-    {
-        LightData light = lights[i];
-        if (light.lightType == 0) { //Point
-            appliedLight += ComputePointLight(light, input.inWorldPos, input.inNormal);
-        } else if (light.lightType == 1) { //Directional
-            appliedLight += ComputeDirectionalLight(light, input.inNormal);
-        } else if (light.lightType == 2) { // Spot
-            appliedLight += ComputeSpotLight(light, input.inWorldPos, input.inNormal);
-        }
-    }
+    for (int i = 0; i < pointLightCount; ++i)
+        appliedLight += ComputePointLight(pointLights[i], input.inWorldPos, input.inNormal);
+
+    for (int i = 0; i < dirLightCount; ++i)
+        appliedLight += ComputeDirectionalLight(dirLights[i], input.inNormal);
+
+    for (int i = 0; i < spotLightCount; ++i)
+        appliedLight += ComputeSpotLight(spotLights[i], input.inWorldPos, input.inNormal);
+
     float3 finalColor = pixelColor * appliedLight;
 
     return float4(finalColor, 1.0);

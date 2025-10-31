@@ -9,6 +9,25 @@
 #include "ConstantBuffer.h"
 #include "Light.h"
 
+struct ConstantBuffers {
+    ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
+    ConstantBuffer<CB_VS_vertexshader> vcbWorld{};
+    ConstantBuffer<CB_PS_pixelshader> pixelCB{};
+    ConstantBuffer<CB_PointLights> pointLightCB{};
+    ConstantBuffer<CB_DirectionalLights> dirLightCB{};
+    ConstantBuffer<CB_SpotLights> spotLightCB{};
+
+    ConstantBuffers() {
+        ResetLightCounts();
+    }
+
+    void ResetLightCounts() {
+        pointLightCB.data.pointLightCount = 0;
+        dirLightCB.data.dirLightCount = 0;
+        spotLightCB.data.spotLightCount = 0;
+    }
+};
+
 class Graphics {
 public:
     bool Initialize(HWND hWnd, int width, int height);
@@ -45,9 +64,7 @@ private:
 
     VertexShader vertexShaderMesh;
 
-    ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
-    ConstantBuffer<CB_PS_pixelshader> pcb{};
-    ConstantBuffer<CB_VS_vertexshader> vcbWorld{};
+    ConstantBuffers cBuffers;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;

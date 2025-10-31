@@ -7,10 +7,10 @@
 class Camera : public Transformable {
 public:
     Camera() = default;
-    void setProjectionValues(float fovDegrees, float aspectRatio, float zNear, float zFar);
+    void SetProjectionValues(float fovDegrees, float aspectRatio, float zNear, float zFar);
 
-    [[nodiscard]] const DirectX::XMMATRIX &getViewMatrix() const;
-    [[nodiscard]] const DirectX::XMMATRIX &getProjectionMatrix() const;
+    [[nodiscard]] const DirectX::XMMATRIX &GetViewMatrix() const;
+    [[nodiscard]] const DirectX::XMMATRIX &GetProjectionMatrix() const;
 
     void RefreshCamera() { UpdateTransform(); }
 

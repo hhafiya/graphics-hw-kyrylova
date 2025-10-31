@@ -1,43 +1,43 @@
 #include "Transformable.h"
 
-const DirectX::XMVECTOR &Transformable::getPositionVector() const {
+const DirectX::XMVECTOR &Transformable::GetPositionVector() const {
     return posVector;
 }
 
-const DirectX::XMFLOAT3 &Transformable::getPositionFloat3() const {
+const DirectX::XMFLOAT3 &Transformable::GetPositionFloat3() const {
     return pos;
 }
 
-const DirectX::XMVECTOR &Transformable::getRotationVector() const {
+const DirectX::XMVECTOR &Transformable::GetRotationVector() const {
     return rotVector;
 }
 
-const DirectX::XMFLOAT3 &Transformable::getRotationFloat3() const {
+const DirectX::XMFLOAT3 &Transformable::GetRotationFloat3() const {
     return rot;
 }
 
-void Transformable::setPosition(const DirectX::XMVECTOR &m_pos) {
+void Transformable::SetPosition(const DirectX::XMVECTOR &m_pos) {
     XMStoreFloat3(&pos, m_pos);
     posVector = m_pos;
     UpdateTransform();
     UpdateDirectionVectors();
 }
 
-void Transformable::setPosition(float x, float y, float z) {
+void Transformable::SetPosition(float x, float y, float z) {
     pos = DirectX::XMFLOAT3(x, y, z);
     posVector = XMLoadFloat3(&pos);
     UpdateTransform();
     UpdateDirectionVectors();
 }
 
-void Transformable::adjustPosition(const DirectX::XMVECTOR &delta) {
+void Transformable::AdjustPosition(const DirectX::XMVECTOR &delta) {
     posVector = DirectX::XMVectorAdd(posVector, delta);
     XMStoreFloat3(&pos, posVector);
     UpdateTransform();
     UpdateDirectionVectors();
 }
 
-void Transformable::adjustPosition(float x, float y, float z) {
+void Transformable::AdjustPosition(float x, float y, float z) {
     pos.x += x;
     pos.y += y;
     pos.z += z;
@@ -46,21 +46,21 @@ void Transformable::adjustPosition(float x, float y, float z) {
     UpdateDirectionVectors();
 }
 
-void Transformable::setRotation(const DirectX::XMVECTOR &m_rot) {
+void Transformable::SetRotation(const DirectX::XMVECTOR &m_rot) {
     rotVector = m_rot;
     XMStoreFloat3(&rot, m_rot);
     UpdateTransform();
     UpdateDirectionVectors();
 }
 
-void Transformable::setRotation(float x, float y, float z) {
+void Transformable::SetRotation(float x, float y, float z) {
     rot = DirectX::XMFLOAT3(x, y, z);
     rotVector = XMLoadFloat3(&rot);
     UpdateTransform();
     UpdateDirectionVectors();
 }
 
-void Transformable::adjustRotation(const DirectX::XMVECTOR &deltaRot) {
+void Transformable::AdjustRotation(const DirectX::XMVECTOR &deltaRot) {
     rotVector = DirectX::XMVectorAdd(rotVector, deltaRot);
     constexpr float kEps = 0.001f;
     constexpr float kMaxPitch = DirectX::XM_PIDIV2 - kEps;
@@ -74,7 +74,7 @@ void Transformable::adjustRotation(const DirectX::XMVECTOR &deltaRot) {
 }
 
 
-void Transformable::adjustRotation(float x, float y, float z) {
+void Transformable::AdjustRotation(float x, float y, float z) {
     rot.x += x;
     rot.y += y;
     rot.z += z;
@@ -90,7 +90,7 @@ void Transformable::adjustRotation(float x, float y, float z) {
     UpdateDirectionVectors();
 }
 
-void Transformable::setLookAtPos(DirectX::XMFLOAT3 lookAtPos) {
+void Transformable::SetLookAtPos(DirectX::XMFLOAT3 lookAtPos) {
     if (lookAtPos.x == pos.x &&
         lookAtPos.y == pos.y &&
         lookAtPos.z == pos.z) {
@@ -113,7 +113,7 @@ void Transformable::setLookAtPos(DirectX::XMFLOAT3 lookAtPos) {
     if (lookAtPos.z > 0) {
         yaw += DirectX::XM_PI;
     }
-    setRotation(pitch, yaw, 0.0f);
+    SetRotation(pitch, yaw, 0.0f);
 }
 
 void Transformable::UpdateDirectionVectors() {
@@ -133,25 +133,25 @@ void Transformable::UpdateDirectionVectors() {
 
 };
 
-const DirectX::XMVECTOR &Transformable::getForwardVector(bool omitY) {
+const DirectX::XMVECTOR &Transformable::GetForwardVector(bool omitY) {
     if (omitY)
         return vec_forward_noY;
     return vec_forward;
 }
 
-const DirectX::XMVECTOR &Transformable::getRightVector(bool omitY) {
+const DirectX::XMVECTOR &Transformable::GetRightVector(bool omitY) {
     if (omitY)
         return vec_right_noY;
     return vec_right;
 }
 
-const DirectX::XMVECTOR &Transformable::getBackwardVector(bool omitY) {
+const DirectX::XMVECTOR &Transformable::GetBackwardVector(bool omitY) {
     if (omitY)
         return vec_backward_noY;
     return vec_backward;
 }
 
-const DirectX::XMVECTOR &Transformable::getLeftVector(bool omitY) {
+const DirectX::XMVECTOR &Transformable::GetLeftVector(bool omitY) {
     if (omitY)
         return vec_left_noY;
     return vec_left;

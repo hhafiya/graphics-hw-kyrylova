@@ -17,12 +17,12 @@ public:
                     MeshSystem* meshSystem = nullptr,
                     ShaderProgram *shaderProgram = nullptr);
 
-    [[nodiscard]] const DirectX::XMVECTOR& getScaleVector() const;
-    [[nodiscard]] const DirectX::XMFLOAT3& getScaleFloat3() const;
+    [[nodiscard]] const DirectX::XMVECTOR& GetScaleVector() const;
+    [[nodiscard]] const DirectX::XMFLOAT3& GetScaleFloat3() const;
 
-    void setScale(const DirectX::XMVECTOR& m_scale);
-    void setScale(float x, float y, float z);
-    void setUniformScale(float s);
+    void SetScale(const DirectX::XMVECTOR& m_scale);
+    void SetScale(float x, float y, float z);
+    void SetUniformScale(float s);
 
     [[nodiscard]] const DirectX::XMMATRIX& GetWorldMatrix() const { return worldMatrix; }
     Model& GetModel() { return model; }

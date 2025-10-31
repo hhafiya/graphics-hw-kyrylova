@@ -19,7 +19,7 @@ public:
         ShaderProgram *shaderProgram = nullptr);
 
     DirectX::XMFLOAT3 lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-    float lightStrength = 1.0f;
+    float lightIntensity = 1.0f;
 
     float attenuation_a = 0.6f;
     float attenuation_b = 0.005f;
@@ -30,26 +30,23 @@ public:
     DirectX::XMFLOAT3 spotDirection = { 0.0f, -1.0f, -1.0f };
     float spotCutoff = 0.9f;
 
-    LightType type;
-    void Apply(LightData& data) const;
+    LightType type = LightType::Point;
 
-    void SetColor(const DirectX::XMFLOAT3& color) { lightColor = color; }
-    void SetStrength(float strength) { lightStrength = strength; }
-    void SetDirection(const DirectX::XMFLOAT3& dir) {
-        DirectX::XMVECTOR v = DirectX::XMLoadFloat3(&dir);
-        v = DirectX::XMVector3Normalize(v);
-        DirectX::XMStoreFloat3(&direction, v);
-    }
-    void SetSpotDirection(const DirectX::XMFLOAT3& dir) {
-        DirectX::XMVECTOR v = DirectX::XMLoadFloat3(&dir);
-        v = DirectX::XMVector3Normalize(v);
-        DirectX::XMStoreFloat3(&spotDirection, v);
-    }
-    void SetSpotCutoff(float cutoff) { spotCutoff = cutoff; }
-    void SetAttenuation(float a, float b, float c) {
-        attenuation_a = a;
-        attenuation_b = b;
-        attenuation_c = c;
-    }
+    void Apply(PointLightData &data) const;
+    void Apply(DirectionalLightData &data) const;
+    void Apply(SpotLightData &data) const;
+
+    void ApplyToBuffers(CB_PointLights& pointCB,
+                        CB_DirectionalLights& dirCB,
+                        CB_SpotLights& spotCB) const;
+
+    void SetColor(const DirectX::XMFLOAT3& color);
+    void SetIntensity(float intensity);
+    void SetAttenuation(float a, float b, float c);
+    void SetDirection(const DirectX::XMFLOAT3& dir);
+    void SetSpotDirection(const DirectX::XMFLOAT3& dir);
+    void SetDirection(const DirectX::XMVECTOR& dir);
+    void SetSpotDirection(const DirectX::XMVECTOR& dir);
+    void SetSpotCutoff(float cutoff);
 };
 #endif //LIGHT_H

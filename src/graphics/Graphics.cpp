@@ -26,20 +26,27 @@ void Graphics::Render() {
     deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
     deviceContext->RSSetState(rasterizerState.Get());
 
-    pcb.data.lightCount = static_cast<int>(lights.size());
-    for (int i = 0; i < pcb.data.lightCount && i < 8; ++i)
-    {
-        lights[i].Apply(pcb.data.lights[i]);
+    cBuffers.ResetLightCounts();
+
+    for (Light& light : lights) {
+        light.ApplyToBuffers(cBuffers.pointLightCB.data, cBuffers.dirLightCB.data, cBuffers.spotLightCB.data);
     }
 
-    pcb.ApplyChanges();
-    deviceContext->PSSetConstantBuffers(0, 1, pcb.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(0, 1, cBuffers.pixelCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(1, 1, cBuffers.pointLightCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(2, 1, cBuffers.dirLightCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(3, 1, cBuffers.spotLightCB.GetAddressOf());
 
-    DirectX::XMMATRIX viewProj = camera.getViewMatrix() * camera.getProjectionMatrix();
+    cBuffers.pointLightCB.ApplyChanges();
+    cBuffers.dirLightCB.ApplyChanges();
+    cBuffers.spotLightCB.ApplyChanges();
+    cBuffers.pixelCB.ApplyChanges();
+
+    DirectX::XMMATRIX viewProj = camera.GetViewMatrix() * camera.GetProjectionMatrix();
     //b0
-    vcbViewProj.data.matr = DirectX::XMMatrixTranspose(viewProj);
-    vcbViewProj.ApplyChanges();
-    deviceContext->VSSetConstantBuffers(0, 1, vcbViewProj.GetAddressOf());
+    cBuffers.vcbViewProj.data.matr = DirectX::XMMatrixTranspose(viewProj);
+    cBuffers.vcbViewProj.ApplyChanges();
+    deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
 
     //draw
     meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
@@ -277,7 +284,7 @@ bool Graphics::InitializeShaders() {
 }
 
 bool Graphics::InitializeScene() {
-    HRESULT hr = vcbWorld.Initialize(device.Get(), deviceContext.Get());
+    HRESULT hr = cBuffers.vcbWorld.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to initialize vertex constant buffer.");
         return false;
@@ -287,48 +294,53 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    hr = vcbViewProj.Initialize(device.Get(), deviceContext.Get());
+    hr = cBuffers.vcbViewProj.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to initialize vertex constant buffer.");
         return false;
     }
 
-    hr = pcb.Initialize(device.Get(), deviceContext.Get());
-    if (FAILED(hr)) {
-        ErrorLogger::Log(hr, "Failed to initialize pixel constant buffer.");
-        return false;
-    }
+    hr = cBuffers.pixelCB.Initialize(device.Get(), deviceContext.Get());
+    if (FAILED(hr)) return false;
+    cBuffers.pixelCB.data.ambientIntensity = 0.1f;
+    cBuffers.pixelCB.data.ambientColor = {1.0f, 1.0f, 1.0f};
 
-    pcb.data.ambientColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
-    pcb.data.ambientIntensity = 0.1f;
+    hr = cBuffers.pointLightCB.Initialize(device.Get(), deviceContext.Get());
+    if (FAILED(hr)) return false;
 
-    if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
+    hr = cBuffers.dirLightCB.Initialize(device.Get(), deviceContext.Get());
+    if (FAILED(hr)) return false;
+
+    hr = cBuffers.spotLightCB.Initialize(device.Get(), deviceContext.Get());
+    if (FAILED(hr)) return false;
+
+    if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
-    if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
+    if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
         ErrorLogger::Log( "Model is not initialized.");
-    if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
+    if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
-    if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), vcbViewProj, pcb, &meshSystem, &shaderhndl_mesh))
+    if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
         ErrorLogger::Log( "Model is not initialized.");
-    if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), vcbWorld, pcb, &meshSystem, &shaderhndl))
+    if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
 
     lights.resize(2);
-    if (!lights[0].Initialize(device.Get(), deviceContext.Get(),vcbWorld, pcb, &meshSystem, &shaderhndl_nolight))
+    if (!lights[0].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
-    if (!lights[1].Initialize(device.Get(), deviceContext.Get(),vcbWorld, pcb, &meshSystem, &shaderhndl_nolight))
+    if (!lights[1].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
     lights[0].type = LightType::Spot;
     lights[1].type = LightType::Directional;
 
-    cbSetInstanced.vertextConstantBuf = &vcbViewProj;
-    cbSetInstanced.pixelConstantBuf = &pcb;
+    cbSetInstanced.vertextConstantBuf = &cBuffers.vcbViewProj;
+    cbSetInstanced.pixelConstantBuf = &cBuffers.pixelCB;
 
-    cbSetNonInstanced.vertextConstantBuf = &vcbWorld;
-    cbSetNonInstanced.pixelConstantBuf = &pcb;
+    cbSetNonInstanced.vertextConstantBuf = &cBuffers.vcbWorld;
+    cbSetNonInstanced.pixelConstantBuf = &cBuffers.pixelCB;
 
-    camera.setPosition(0.0f, 5.0f, 0.0f);
-    camera.setProjectionValues(90.0f,(static_cast<float>(windowWidth)
+    camera.SetPosition(0.0f, 5.0f, 0.0f);
+    camera.SetProjectionValues(90.0f,(static_cast<float>(windowWidth)
                                 / static_cast<float>(windowHeight)),
                                0.1f, 1000.0f);
     camera.RefreshCamera();

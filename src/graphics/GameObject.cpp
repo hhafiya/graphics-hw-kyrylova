@@ -12,8 +12,8 @@ bool GameObject::Initialize(const std::string& filePath,
         keys = meshSystem->RegisterModel(model, shaderProgram);
     }
 
-    setPosition(0.0f, 0.0f, 0.0f);
-    setRotation(0.0f, 0.0f, 0.0f);
+    SetPosition(0.0f, 0.0f, 0.0f);
+    SetRotation(0.0f, 0.0f, 0.0f);
     scale = {1.0f, 1.0f, 1.0f};
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
@@ -28,27 +28,27 @@ void GameObject::UpdateTransform() {
     worldMatrix = scaleMatrix * rotationMatrix * translationMatrix;
 }
 
-const DirectX::XMVECTOR& GameObject::getScaleVector() const {
+const DirectX::XMVECTOR& GameObject::GetScaleVector() const {
     return scaleVector;
 }
 
-const DirectX::XMFLOAT3& GameObject::getScaleFloat3() const {
+const DirectX::XMFLOAT3& GameObject::GetScaleFloat3() const {
     return scale;
 }
 
-void GameObject::setScale(const DirectX::XMVECTOR& m_scale) {
+void GameObject::SetScale(const DirectX::XMVECTOR& m_scale) {
     scaleVector = m_scale;
     DirectX::XMStoreFloat3(&scale, m_scale);
     UpdateTransform();
 }
 
-void GameObject::setScale(float x, float y, float z) {
+void GameObject::SetScale(float x, float y, float z) {
     scale = { x, y, z };
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
 }
 
-void GameObject::setUniformScale(float s) {
+void GameObject::SetUniformScale(float s) {
     scale = { s, s, s };
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
