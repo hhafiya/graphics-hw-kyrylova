@@ -6,10 +6,12 @@
 #include "Model.h"
 
 class GameObject;
+class Light;
 
 struct ConstantBufferSet {
     ConstantBuffer<CB_VS_vertexshader> *vertextConstantBuf = nullptr;
     ConstantBuffer<CB_PS_pixelshader> *pixelConstantBuf = nullptr;
+    ConstantBuffer<CB_Emission> *emissionConstantBuf = nullptr;
 };
 
 struct InstanceData
@@ -50,6 +52,7 @@ struct ObjectKey {
 struct Object {
     ObjectKey key;
     std::vector<InstanceData> instances;
+    int emissionLightIndex = -1;
 };
 
 class MeshSystem {
@@ -60,15 +63,17 @@ public:
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context);
     std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders);
     void AddInstanced(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
-    void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
+    void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
     void DrawNonInstanced();
     void DrawInstanced();
 
-    void CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys, ConstantBufferSet &cbSet);
+    void CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
     void CreateInstancedGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
                                       int rows, int cols,
                                       int total, float spacing,
                                       ConstantBufferSet &cbSet);
+    void SetLights(std::vector<Light*>* lightsVec);
+
     Camera camera;
 
 private:
@@ -82,6 +87,8 @@ private:
 
     std::vector<MeshBuffers*> buffersList;
     std::vector<Material*> materialsList;
+
+    std::vector<Light*>* lights = nullptr;
 
     void ClearBuffers();
 };

@@ -2,6 +2,7 @@
 #include "ErrorLogger.h"
 #include "VertexBuffer.h"
 #include "GameObject.h"
+#include "Light.h"
 
 bool MeshSystem::Initialize(ID3D11Device* dev, ID3D11DeviceContext* cont) {
     device = dev;
@@ -35,11 +36,12 @@ std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgr
     return keys;
 }
 
-void MeshSystem::AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet)
+void MeshSystem::AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet, int emissionLightIndex)
 {
     Object obj{};
     obj.key = key;
     obj.instances.push_back({worldMatr, &cbSet});
+    obj.emissionLightIndex = emissionLightIndex;
     nonInstancedObjects.push_back(std::move(obj));
 }
 
@@ -57,6 +59,7 @@ void MeshSystem::AddInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &w
 }
 
 void MeshSystem::DrawNonInstanced() {
+    int lightCount = 0;
     for (auto &object : nonInstancedObjects) {
         if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
             ErrorLogger::Log("Non-instanced object misses buffer, shader or instances");
@@ -80,6 +83,23 @@ void MeshSystem::DrawNonInstanced() {
             if (cbSet->pixelConstantBuf) {
                 context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
             }
+            if (cbSet->emissionConstantBuf) {
+                if (object.emissionLightIndex >= 0 &&
+                    lights &&
+                    object.emissionLightIndex < static_cast<int>(lights->size()) &&
+                    (*lights)[object.emissionLightIndex])
+                {
+                    cbSet->emissionConstantBuf->data.color = (*lights)[object.emissionLightIndex]->lightColor;
+                    cbSet->emissionConstantBuf->data.intensity = (*lights)[object.emissionLightIndex]->lightIntensity;
+                } else {
+                    cbSet->emissionConstantBuf->data.color = {0.0f, 0.0f, 0.0f};
+                    cbSet->emissionConstantBuf->data.intensity = 0.0f;
+                }
+
+                cbSet->emissionConstantBuf->ApplyChanges();
+                context->PSSetConstantBuffers(4, 1, cbSet->emissionConstantBuf->GetAddressOf());
+            }
+
         }
 
         if (object.key.materials) {
@@ -168,12 +188,12 @@ void MeshSystem::DrawInstanced() {
 }
 
 void MeshSystem::CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys,
-                                      ConstantBufferSet &cbSet) {
+                                      ConstantBufferSet &cbSet, int emissionLightIndex) {
     DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
     DirectX::XMFLOAT4X4 worldF{};
     DirectX::XMStoreFloat4x4(&worldF, objWorld);
     for (auto &key: keys) {
-        AddNonInstanced(key, worldF, cbSet);
+        AddNonInstanced(key, worldF, cbSet, emissionLightIndex);
     }
 }
 
@@ -201,6 +221,10 @@ void MeshSystem::CreateInstancedGrid(const GameObject &obj, const std::vector<Ob
             ++placed;
         }
     }
+}
+
+void MeshSystem::SetLights(std::vector<Light*>* lightsVec) {
+    lights = lightsVec;
 }
 
 void MeshSystem::ClearBuffers() {

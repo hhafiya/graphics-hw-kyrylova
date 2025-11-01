@@ -16,6 +16,7 @@ struct ConstantBuffers {
     ConstantBuffer<CB_PointLights> pointLightCB{};
     ConstantBuffer<CB_DirectionalLights> dirLightCB{};
     ConstantBuffer<CB_SpotLights> spotLightCB{};
+    ConstantBuffer<CB_Emission> emissionCB{};
 
     ConstantBuffers() {
         ResetLightCounts();
@@ -77,6 +78,7 @@ private:
 
     ConstantBufferSet cbSetInstanced{};
     ConstantBufferSet cbSetNonInstanced{};
+    ConstantBufferSet cbSetNonInstancedLight{};
 
 
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;

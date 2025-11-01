@@ -72,4 +72,9 @@ struct CB_SpotLights {
     SpotLightData spotLights[4];
 };
 
+struct CB_Emission
+{
+    DirectX::XMFLOAT3 color;
+    float intensity;
+};
 #endif //CONSTANTBUFFERTYPES_H

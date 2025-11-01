@@ -33,13 +33,14 @@ void Graphics::Render() {
 
     for (const auto& light : lights) {
         light->SetSpecularData(cBuffers.pixelCB, camPos);
-        light->ApplyToBuffers(cBuffers.pointLightCB.data, cBuffers.dirLightCB.data, cBuffers.spotLightCB.data, cBuffers.pixelCB, camPos);
+        light->ApplyToBuffers(cBuffers.pointLightCB, cBuffers.dirLightCB, cBuffers.spotLightCB, cBuffers.pixelCB, camPos);
     }
 
     cBuffers.pointLightCB.ApplyChanges();
     cBuffers.dirLightCB.ApplyChanges();
     cBuffers.spotLightCB.ApplyChanges();
     cBuffers.pixelCB.ApplyChanges();
+
 
     deviceContext->PSSetConstantBuffers(0, 1, cBuffers.pixelCB.GetAddressOf());
     deviceContext->PSSetConstantBuffers(1, 1, cBuffers.pointLightCB.GetAddressOf());
@@ -59,11 +60,11 @@ void Graphics::Render() {
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(pointlight2, pointlight2.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(pointlight3, pointlight3.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
+    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstancedLight, 1);
+    meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstancedLight, 2);
+    meshSystem.CreateNonInstanced(pointlight2, pointlight2.GetKeys(), cbSetNonInstancedLight, 3);
+    meshSystem.CreateNonInstanced(pointlight3, pointlight3.GetKeys(), cbSetNonInstancedLight, 4);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.DrawNonInstanced();
@@ -321,6 +322,9 @@ bool Graphics::InitializeScene() {
     hr = cBuffers.spotLightCB.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) return false;
 
+    hr = cBuffers.emissionCB.Initialize(device.Get(), deviceContext.Get());
+    if (FAILED(hr)) return false;
+
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
     if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
@@ -389,6 +393,11 @@ bool Graphics::InitializeScene() {
 
     cbSetNonInstanced.vertextConstantBuf = &cBuffers.vcbWorld;
     cbSetNonInstanced.pixelConstantBuf = &cBuffers.pixelCB;
+
+    cbSetNonInstancedLight.vertextConstantBuf = &cBuffers.vcbWorld;
+    cbSetNonInstancedLight.emissionConstantBuf = &cBuffers.emissionCB;
+
+    meshSystem.SetLights(&lights);
 
     camera.SetPosition(0.0f, 5.0f, 0.0f);
     camera.SetProjectionValues(90.0f,(static_cast<float>(windowWidth)

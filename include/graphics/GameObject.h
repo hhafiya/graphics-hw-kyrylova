@@ -6,7 +6,6 @@
 #include "MeshSystem.h"
 #include <vector>
 
-
 class GameObject : public Transformable {
 public:
     bool Initialize(const std::string& filePath,
