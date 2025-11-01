@@ -10,6 +10,12 @@ enum class LightType {
     Spot = 2
 };
 
+struct SpecularData {
+    DirectX::XMFLOAT3 cameraPosition;
+    float intensity;
+    float power;
+};
+
 class Light : public GameObject {
 public:
     bool Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext,
@@ -18,6 +24,7 @@ public:
         MeshSystem* meshSystem = nullptr,
         ShaderProgram *shaderProgram = nullptr);
 
+    bool initialized = false;
     DirectX::XMFLOAT3 lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f);
     float lightIntensity = 1.0f;
 
@@ -47,6 +54,7 @@ public:
                         const DirectX::XMFLOAT3& camPos) const;
 
     void SetColor(const DirectX::XMFLOAT3& color);
+    void SetColor(float r, float g, float b);
     void SetIntensity(float intensity);
     void SetAttenuation(float a, float b, float c);
     void SetDirection(const DirectX::XMFLOAT3& dir);

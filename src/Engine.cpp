@@ -57,7 +57,10 @@ void Engine::Update() {
     gfx.bar.SetPosition(-30.0f, 0.0f, 0.0f);
     gfx.bar.SetUniformScale(3.0f);
     gfx.elysia.SetUniformScale(2.5f);
+
     gfx.elysia.SetPosition(0.0f, 0.0f, 10.0f);
+    gfx.pointlight2.SetPosition(2.0f, 6.0f, 8.0f);
+    gfx.pointlight3.SetPosition(-1.0f, 4.0f, 8.0f);
 
 
     float cameraSpeed = 0.01f;
@@ -96,28 +99,28 @@ void Engine::Update() {
     if (keyboard.KeyIsPressed('3')) activeLightIndex = 2;
 
     if (keyboard.KeyIsPressed('C')) {
-        Light& activeLight = gfx.lights[activeLightIndex];
+        const auto& activeLight = gfx.lights[activeLightIndex];
         DirectX::XMVECTOR camPos = gfx.camera.GetPositionVector();
         float distanceFromCamera = 3.0f;
         DirectX::XMVECTOR offset = DirectX::XMVectorScale(gfx.camera.GetForwardVector(), distanceFromCamera);
         DirectX::XMVECTOR newPos = DirectX::XMVectorAdd(camPos, offset);
 
-        switch (activeLight.type) {
+        switch (activeLight->type) {
             case LightType::Point:
-                activeLight.SetPosition(newPos);
-                activeLight.SetRotation(gfx.camera.GetRotationVector());
+                activeLight->SetPosition(newPos);
+                activeLight->SetRotation(gfx.camera.GetRotationVector());
             break;
 
             case LightType::Spot:
-                activeLight.SetPosition(newPos);
-                activeLight.SetSpotDirection(gfx.camera.GetForwardVector());
-                activeLight.SetRotation(gfx.camera.GetRotationVector());
+                activeLight->SetPosition(newPos);
+                activeLight->SetSpotDirection(gfx.camera.GetForwardVector());
+                activeLight->SetRotation(gfx.camera.GetRotationVector());
             break;
 
             case LightType::Directional:
-                activeLight.SetPosition(newPos);
-                activeLight.SetDirection(gfx.camera.GetForwardVector());
-                activeLight.SetRotation(gfx.camera.GetRotationVector());
+                activeLight->SetPosition(newPos);
+                activeLight->SetDirection(gfx.camera.GetForwardVector());
+                activeLight->SetRotation(gfx.camera.GetRotationVector());
             break;
         }
     }

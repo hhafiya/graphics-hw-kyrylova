@@ -17,6 +17,8 @@ bool Light::Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext,
     SetRotation(0.0f, 0.0f, 0.0f);
     SetScale(1.0f, 1.0f, 1.0f);
 
+    initialized = true;
+
     return true;
 }
 
@@ -54,19 +56,24 @@ void Light::ApplyToBuffers(CB_PointLights& pointCB,
                         CB_SpotLights& spotCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                         const DirectX::XMFLOAT3& camPos) const
 {
+    if (!initialized) return;
+
     if (specularEnabled) {
         SetSpecularData(pixelCB, camPos);
     }
     switch (type) {
         case LightType::Point:
+            if (pointCB.pointLightCount >= 8) return;
             Apply(pointCB.pointLights[pointCB.pointLightCount]);
         pointCB.pointLightCount++;
         break;
         case LightType::Directional:
+            if (dirCB.dirLightCount >= 4) return;
             Apply(dirCB.dirLights[dirCB.dirLightCount]);
         dirCB.dirLightCount++;
         break;
         case LightType::Spot:
+            if (spotCB.spotLightCount >= 8) return;
             Apply(spotCB.spotLights[spotCB.spotLightCount]);
         spotCB.spotLightCount++;
         break;
@@ -75,6 +82,10 @@ void Light::ApplyToBuffers(CB_PointLights& pointCB,
 
 void Light::SetColor(const DirectX::XMFLOAT3& color) {
     lightColor = color;
+}
+
+void Light::SetColor(float r, float g, float b) {
+    lightColor = DirectX::XMFLOAT3(r, g, b);
 }
 
 void Light::SetIntensity(float intensity) {

@@ -40,7 +40,12 @@ public:
     GameObject cat;
     GameObject elysia;
 
-    std::vector<Light> lights;
+    std::vector<Light*> lights;
+    Light spotlight;
+    Light dirlight;
+    Light pointlight1;
+    Light pointlight2;
+    Light pointlight3;
 
     MeshSystem meshSystem;
 

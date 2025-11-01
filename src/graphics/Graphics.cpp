@@ -31,9 +31,9 @@ void Graphics::Render() {
     DirectX::XMFLOAT3 camPos{};
     DirectX::XMStoreFloat3(&camPos, camera.GetPositionVector());
 
-    for (Light& light : lights) {
-        light.SetSpecularData(cBuffers.pixelCB, camPos);
-        light.ApplyToBuffers(cBuffers.pointLightCB.data, cBuffers.dirLightCB.data, cBuffers.spotLightCB.data, cBuffers.pixelCB, camPos);
+    for (const auto& light : lights) {
+        light->SetSpecularData(cBuffers.pixelCB, camPos);
+        light->ApplyToBuffers(cBuffers.pointLightCB.data, cBuffers.dirLightCB.data, cBuffers.spotLightCB.data, cBuffers.pixelCB, camPos);
     }
 
     cBuffers.pointLightCB.ApplyChanges();
@@ -59,9 +59,11 @@ void Graphics::Render() {
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(lights[0], lights[0].GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(lights[1], lights[1].GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(lights[2], lights[2].GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(pointlight2, pointlight2.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(pointlight3, pointlight3.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 2, 10, 6.5f, cbSetInstanced);
 
     meshSystem.DrawNonInstanced();
@@ -330,35 +332,56 @@ bool Graphics::InitializeScene() {
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
 
-    lights.resize(3);
-    if (!lights[0].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
-    if (!lights[1].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!dirlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
-    if (!lights[2].Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!pointlight1.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 1 is not initialized.");
+    if (!pointlight2.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 1 is not initialized.");
+    if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
 
-    lights[0].type = LightType::Spot;
-    lights[1].type = LightType::Directional;
-    lights[2].type = LightType::Point;
+    spotlight.type = LightType::Spot;
+    dirlight.type = LightType::Directional;
 
-    lights[0].EnableSpecular();
-    lights[0].SetIntensity(0.9f);
-    lights[0].SetSpecularIntensity(1.5f);
-    lights[0].SetSpecularPower(1.0f);
-    lights[0].SetColor({ 1.0f, 0.8f, 0.9f });
+    spotlight.EnableSpecular();
+    spotlight.SetIntensity(0.1f);
+    spotlight.SetSpecularIntensity(1.0f);
+    spotlight.SetSpecularPower(32.0f);
     //
-    lights[1].EnableSpecular();
-    lights[1].SetSpecularIntensity(0.8f);
-    lights[1].SetSpecularPower(1.0f);
-    lights[1].SetColor({ 1.0f, 0.95f, 0.84f });
-    //
-    lights[2].EnableSpecular();
-    lights[2].SetIntensity(2.0f);
-    lights[2].SetSpecularIntensity(1.5f);
-    lights[2].SetSpecularPower(128.0f);
-    lights[2].SetAttenuation(1.0f, 0.09f, 0.032f);
-    lights[2].SetColor({0.6f, 0.8f, 1.0f});
+    dirlight.EnableSpecular();
+    dirlight.SetIntensity(0.8);
+    dirlight.SetSpecularIntensity(1.0f);
+    dirlight.SetSpecularPower(32.0f);
+    dirlight.SetColor(1.0f, 0.9f, 0.4f);
+
+    pointlight1.EnableSpecular();
+    pointlight1.SetIntensity(1.0f);
+    pointlight1.SetSpecularIntensity(2.0f);
+    pointlight1.SetSpecularPower(128.0f);
+    pointlight1.SetColor(1.0f, 0.2f, 0.2f);
+
+    pointlight2.EnableSpecular();
+    pointlight2.SetIntensity(1.0f);
+    pointlight2.SetSpecularIntensity(2.0f);
+    pointlight2.SetSpecularPower(128.0f);
+    pointlight2.SetColor(1.0f, 0.2f, 0.5f);
+    pointlight2.SetAttenuation(1.0f, 0.2f, 0.05f);
+
+    pointlight3.EnableSpecular();
+    pointlight3.SetIntensity(1.0f);
+    pointlight3.SetSpecularIntensity(2.0f);
+    pointlight3.SetSpecularPower(128.0f);
+    pointlight3.SetColor(0.0f, 1.0f, 0.2f);
+    pointlight3.SetAttenuation(1.0f, 0.2f, 0.05f);
+
+    lights.push_back(&spotlight);
+    lights.push_back(&dirlight);
+    lights.push_back(&pointlight1);
+    lights.push_back(&pointlight2);
+    lights.push_back(&pointlight3);
 
 
     cbSetInstanced.vertextConstantBuf = &cBuffers.vcbViewProj;
