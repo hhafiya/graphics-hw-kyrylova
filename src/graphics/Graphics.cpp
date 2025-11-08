@@ -16,7 +16,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::Render() {
-    DirectX::XMFLOAT3 sceneCenter = {0.0f, 10.0f, 0.0f};
+    DirectX::XMFLOAT3 sceneCenter = {0.0f, 0.0f, 0.0f};
     DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(500.0f, 500.0f, 0.1f, 100.0f, sceneCenter);
     shadowMap.SetLightViewProj(lightLVP);
 
@@ -31,11 +31,12 @@ void Graphics::Render() {
     cBuffers.shadowCB.data.shadowMode = static_cast<int>(shadowMap.GetShadowMode());
     cBuffers.shadowCB.ApplyChanges();
 
+    meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
     meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
-    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstancedLight, 0);
+    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstancedLight, 1);
     meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstancedLight, 2);
 
     shadowMap.ClearShaderResource(deviceContext.Get(), 1, 1);
@@ -45,7 +46,7 @@ void Graphics::Render() {
     deviceContext->PSSetConstantBuffers(4, 1, cBuffers.shadowCB.GetAddressOf());
     shadowMap.SetRenderTarget(deviceContext.Get());
     shadowMap.ClearRenderTarget(deviceContext.Get());
-    meshSystem.RenderDepthOnly(shadowMap, &shaderhndl_shadow);
+    meshSystem.RenderDepthOnly(shadowMap, &shaderhndl_shadow, &shaderhndl_shadow_mesh);
     ID3D11RenderTargetView* rtv = renderTargetView.Get();
     deviceContext->OMSetRenderTargets(1, &rtv, depthStencilView.Get());
     shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
@@ -313,6 +314,26 @@ bool Graphics::InitializeShaders() {
         return false;
     }
 
+    D3D11_INPUT_ELEMENT_DESC shadowLayout_mesh[] =
+{
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        { "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
+          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+    };
+    numElements = ARRAYSIZE(shadowLayout_mesh);
+
+    if (!vertexShader_depthOnlyMesh.Initialize(device, L"shaders/shader_vs_depthOnlyMesh.cso", shadowLayout_mesh, numElements)) {
+        ErrorLogger::Log( "Vertex depth only mesh shader is not initialized.");
+        return false;
+    }
+
     if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso")) {
         ErrorLogger::Log( "Pixel shader is not initialized.");
         return false;
@@ -336,6 +357,9 @@ bool Graphics::InitializeShaders() {
 
     shaderhndl_shadow.vertexShader = vertexShader_depthOnly.GetShader();
     shaderhndl_shadow.inputLayout = vertexShader_depthOnly.GetInputLayout();
+
+    shaderhndl_shadow_mesh.vertexShader = vertexShader_depthOnlyMesh.GetShader();
+    shaderhndl_shadow_mesh.inputLayout = vertexShader_depthOnlyMesh.GetInputLayout();
 
     return true;
 }
@@ -385,8 +409,8 @@ bool Graphics::InitializeScene() {
 
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
-    // if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-    //     ErrorLogger::Log( "Model is not initialized.");
+    if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
+        ErrorLogger::Log( "Model is not initialized.");
     if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
     // if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))

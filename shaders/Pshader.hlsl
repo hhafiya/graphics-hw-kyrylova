@@ -324,7 +324,7 @@ float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
         return ComputeShadowFactor_Mode1(worldPos, normal, lightDirection);
     else if (shadowMode == 2)
         return ComputeShadowFactor_Mode2(worldPos, normal, lightDirection);
-    else // shadowMode == 3
+    else
         return ComputeShadowFactor_Mode3(worldPos, normal, lightDirection);
 }
 

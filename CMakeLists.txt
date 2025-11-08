@@ -123,6 +123,16 @@ add_custom_command(
         COMMENT "Compiling vertex shader"
 )
 
+set(SHADER_VS_SOURCE4 ${CMAKE_SOURCE_DIR}/shaders/VDepthOnlyShaderMesh.hlsl)
+set(SHADER_VS_OUTPUT4 ${CMAKE_BINARY_DIR}/shaders/shader_vs_depthOnlyMesh.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_VS_OUTPUT4}
+        COMMAND fxc.exe /T vs_5_0 /E main /Fo ${SHADER_VS_OUTPUT4} ${SHADER_VS_SOURCE4}
+        DEPENDS ${SHADER_VS_SOURCE4}
+        COMMENT "Compiling vertex shader"
+)
+
 # -------------------------------
 # Pixel Shader
 # -------------------------------
@@ -148,7 +158,7 @@ add_custom_command(
 )
 
 add_custom_target(compile_shaders ALL DEPENDS
-        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT}
+        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_VS_OUTPUT4} ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT}
 )
 
 add_dependencies(graphics-hw-kyrylova compile_shaders)

@@ -56,6 +56,7 @@ public:
     ShaderProgram shaderhndl;
     ShaderProgram shaderhndl_nolight;
     ShaderProgram shaderhndl_shadow;
+    ShaderProgram shaderhndl_shadow_mesh;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -68,11 +69,12 @@ private:
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTargetView;
 
     VertexShader vertexShader;
+    VertexShader vertexShaderMesh;
     VertexShader vertexShader_depthOnly;
+    VertexShader vertexShader_depthOnlyMesh;
     PixelShader pixelShader;
     PixelShader pixelShaderNoLight;
 
-    VertexShader vertexShaderMesh;
     ConstantBuffers cBuffers;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;

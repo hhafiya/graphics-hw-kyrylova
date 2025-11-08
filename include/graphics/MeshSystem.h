@@ -70,7 +70,7 @@ public:
     void RenderInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
          bool clearAfterRender = true);
 
-    void RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader);
+    void RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader, ShaderProgram* depthOnlyShaderMesh);
 
     void CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
     void CreateInstancedGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,

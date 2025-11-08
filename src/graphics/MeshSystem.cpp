@@ -120,7 +120,6 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lig
                 }
             }
 
-
             if (object.key.materials) {
                 ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
                 ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
@@ -164,6 +163,8 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
         context->VSSetShader(activeShader->vertexShader, nullptr, 0);
         if (!depthOnly)
             context->PSSetShader(activeShader->pixelShader, nullptr, 0);
+        else
+            context->PSSetShader(nullptr, nullptr, 0);  // Disable pixel shader for depth-only
         context->IASetInputLayout(activeShader->inputLayout);
 
         instanceBuffer.EnsureCapacity(device, instances);
@@ -174,10 +175,13 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
             InstanceData id;
             DirectX::XMMATRIX local = object.key.meshBuffers->localMatrix;
             DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&cpu.worldMatrix);
-            DirectX::XMMATRIX m = local * world;
+            DirectX::XMMATRIX finalMatrix = local * world;
+
+            // Same as non-instanced: multiply by lightViewProj if provided
             if (lightViewProj)
-                m *= *lightViewProj;
-            DirectX::XMStoreFloat4x4(&id.worldMatrix, m);
+                finalMatrix *= *lightViewProj;
+
+            DirectX::XMStoreFloat4x4(&id.worldMatrix, finalMatrix);
             gpuInstances.push_back(id);
         }
 
@@ -212,6 +216,7 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
                 }
             }
         }
+
         context->DrawIndexedInstanced(object.key.meshBuffers->indexCount, instances, 0, 0, 0);
     }
     if (clearAfterRender) {
@@ -221,7 +226,7 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
     }
 }
 
-void MeshSystem::RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader) {
+void MeshSystem::RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader, ShaderProgram* depthOnlyShaderMesh) {
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> oldRTV;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> oldDSV;
     context->OMGetRenderTargets(1, oldRTV.GetAddressOf(), oldDSV.GetAddressOf());
@@ -238,7 +243,7 @@ void MeshSystem::RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyS
     DirectX::XMMATRIX lightViewProj = DirectX::XMLoadFloat4x4(&mat);
 
     RenderNonInstanced(true, &lightViewProj, depthOnlyShader, false);
-    // RenderInstanced(true, &lightViewProj, depthOnlyShader, false);
+    RenderInstanced(true, &lightViewProj, depthOnlyShaderMesh, false);
 
     context->OMSetRenderTargets(1, oldRTV.GetAddressOf(), oldDSV.Get());
     context->RSSetViewports(1, &oldViewport);
