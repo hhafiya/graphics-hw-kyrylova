@@ -16,24 +16,23 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::Render() {
-    DirectX::XMFLOAT3 sceneCenter = {0.0f, 0.0f, 0.0f};
-    DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(20.0f, 20.0f, 0.1f, 100.0f, sceneCenter);
+    DirectX::XMFLOAT3 sceneCenter = {0.0f, 10.0f, 0.0f};
+    DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(500.0f, 500.0f, 0.1f, 100.0f, sceneCenter);
     shadowMap.SetLightViewProj(lightLVP);
 
     DirectX::XMMATRIX lvp = DirectX::XMLoadFloat4x4(&lightLVP);
     DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProj, DirectX::XMMatrixTranspose(lvp));
-
-    // Correct bias matrix: scale then translate, with flipped Y
     DirectX::XMMATRIX bias = DirectX::XMMatrixScaling(0.5f, -0.5f, 1.0f)
                            * DirectX::XMMatrixTranslation(0.5f, 0.5f, 0.0f);
-    DirectX::XMMATRIX biased = lvp * bias;  // Apply bias AFTER light transform
+    DirectX::XMMATRIX biased = lvp * bias;
     DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProjBias, DirectX::XMMatrixTranspose(biased));
 
-    // Remove or fix lightDir if it doesn't exist in your struct
-    cBuffers.shadowCB.data.shadowBias = 0.001f;  // Try a smaller bias first
+    cBuffers.shadowCB.data.shadowBias = 0.01f;
+    cBuffers.shadowCB.data.shadowMode = static_cast<int>(shadowMap.GetShadowMode());
     cBuffers.shadowCB.ApplyChanges();
 
     meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
     meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -49,7 +48,7 @@ void Graphics::Render() {
     meshSystem.RenderDepthOnly(shadowMap, &shaderhndl_shadow);
     ID3D11RenderTargetView* rtv = renderTargetView.Get();
     deviceContext->OMSetRenderTargets(1, &rtv, depthStencilView.Get());
-    shadowMap.SetShaderResource(deviceContext.Get(), /*srvSlot*/ 1, /*samplerSlot*/ 1, ShadowSamplerMode::Comparison);
+    shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
     float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
@@ -204,11 +203,11 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
 
     D3D11_RASTERIZER_DESC shadowRasterizerDesc{};
     shadowRasterizerDesc.FillMode = D3D11_FILL_SOLID;
-    shadowRasterizerDesc.CullMode = D3D11_CULL_BACK;  // Front-face culling helps reduce acne
+    shadowRasterizerDesc.CullMode = D3D11_CULL_BACK;
     shadowRasterizerDesc.FrontCounterClockwise = FALSE;
-    shadowRasterizerDesc.DepthBias = 100;  // Add depth bias
+    shadowRasterizerDesc.DepthBias = 100;
     shadowRasterizerDesc.DepthBiasClamp = 0.0f;
-    shadowRasterizerDesc.SlopeScaledDepthBias = 1.0f;  // Slope-scaled bias
+    shadowRasterizerDesc.SlopeScaledDepthBias = 1.0f;
     shadowRasterizerDesc.DepthClipEnable = TRUE;
     shadowRasterizerDesc.ScissorEnable = FALSE;
     shadowRasterizerDesc.MultisampleEnable = FALSE;
@@ -384,8 +383,8 @@ bool Graphics::InitializeScene() {
     hr = cBuffers.shadowCB.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) return false;
 
-    // if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-    //     ErrorLogger::Log( "Model is not initialized.");
+    if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "Model is not initialized.");
     // if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
     //     ErrorLogger::Log( "Model is not initialized.");
     if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))

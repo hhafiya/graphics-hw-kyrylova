@@ -73,7 +73,6 @@ private:
     PixelShader pixelShaderNoLight;
 
     VertexShader vertexShaderMesh;
-
     ConstantBuffers cBuffers;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
@@ -84,12 +83,10 @@ private:
     ConstantBufferSet cbSetNonInstanced{};
     ConstantBufferSet cbSetNonInstancedLight{};
 
-
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> depthStencilBuffer;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthStencilState;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
-
 
     int windowWidth = 0;
     int windowHeight = 0;

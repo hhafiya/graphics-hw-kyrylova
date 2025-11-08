@@ -78,8 +78,10 @@ cbuffer CB_Shadow : register(b4)
 {
     float4x4 lightViewProj;
     float4x4 lightViewProjBias;
-    float3 lightPos;
+    float3 lightDir;
     float shadowBias;
+    int shadowMode;
+    float3 padding9;
 };
 
 struct PS_INPUT
@@ -95,6 +97,7 @@ SamplerState objSamplerState : SAMPLER : register(s0);
 
 Texture2D shadowMap : register(t1);
 SamplerComparisonState shadowSampler : register(s1);
+SamplerState shadowSamplerRegular : register(s2);
 
 float ComputeSpecularTerm(float3 surfaceNormal, float3 lightDirection, float3 viewDirection, float specularStrength, float shininess)
 {
@@ -178,7 +181,30 @@ float3 ComputeSpotLight(SpotLightData light, float3 worldPosition, float3 surfac
     return diffuseColor + specularColor;
 }
 
-float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDir)
+// float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDir)
+// {
+//     float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
+//     lightSpacePos /= lightSpacePos.w;
+//
+//     float2 shadowUV = lightSpacePos.xy;
+//     float shadowDepth = lightSpacePos.z;
+//
+//     if (shadowUV.x < 0.0f || shadowUV.x > 1.0f ||
+//         shadowUV.y < 0.0f || shadowUV.y > 1.0f ||
+//         shadowDepth < 0.0f || shadowDepth > 1.0f)
+//         return 1.0f;
+//
+//     float cosTheta = saturate(dot(normal, normalize(-lightDir)));
+//     float bias = shadowBias * tan(acos(cosTheta));
+//     bias = clamp(bias, 0.0f, 0.01f);
+//
+//     float cmpDepth = shadowDepth - bias;
+//     float shadow = shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV, cmpDepth);
+//     return shadow;
+// }
+
+// Mode 0: No PCF, No Comparison
+float ComputeShadowFactor_Mode0(float3 worldPos, float3 normal, float3 lightDirection)
 {
     float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
     lightSpacePos /= lightSpacePos.w;
@@ -191,15 +217,117 @@ float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDir)
         shadowDepth < 0.0f || shadowDepth > 1.0f)
         return 1.0f;
 
-    // Slope-scale bias to prevent acne
-    float cosTheta = saturate(dot(normal, normalize(-lightDir)));
+    float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
+    float bias = shadowBias * tan(acos(cosTheta));
+    bias = clamp(bias, 0.0f, 0.01f);
+
+    float storedDepth = shadowMap.SampleLevel(shadowSamplerRegular, shadowUV, 0).r;
+    float currentDepth = shadowDepth - bias;
+
+    return (currentDepth <= storedDepth) ? 1.0f : 0.0f;
+}
+
+// Mode 1: PCF, No Comparison
+float ComputeShadowFactor_Mode1(float3 worldPos, float3 normal, float3 lightDirection)
+{
+    float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
+    lightSpacePos /= lightSpacePos.w;
+
+    float2 shadowUV = lightSpacePos.xy;
+    float shadowDepth = lightSpacePos.z;
+
+    if (shadowUV.x < 0.0f || shadowUV.x > 1.0f ||
+        shadowUV.y < 0.0f || shadowUV.y > 1.0f ||
+        shadowDepth < 0.0f || shadowDepth > 1.0f)
+        return 1.0f;
+
+    float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
+    float bias = shadowBias * tan(acos(cosTheta));
+    bias = clamp(bias, 0.0f, 0.01f);
+
+    float currentDepth = shadowDepth - bias;
+    float shadow = 0.0f;
+    float2 texelSize = 1.0f / float2(2048.0f, 2048.0f);
+
+    for (int x = -1; x <= 1; ++x)
+    {
+        for (int y = -1; y <= 1; ++y)
+        {
+            float2 offset = float2(x, y) * texelSize;
+            float storedDepth = shadowMap.SampleLevel(shadowSamplerRegular, shadowUV + offset, 0).r;
+            shadow += (currentDepth <= storedDepth) ? 1.0f : 0.0f;
+        }
+    }
+    return shadow / 9.0f;
+}
+
+// Mode 2: No PCF, Comparison (Hardware comparison sampler)
+float ComputeShadowFactor_Mode2(float3 worldPos, float3 normal, float3 lightDirection)
+{
+    float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
+    lightSpacePos /= lightSpacePos.w;
+
+    float2 shadowUV = lightSpacePos.xy;
+    float shadowDepth = lightSpacePos.z;
+
+    if (shadowUV.x < 0.0f || shadowUV.x > 1.0f ||
+        shadowUV.y < 0.0f || shadowUV.y > 1.0f ||
+        shadowDepth < 0.0f || shadowDepth > 1.0f)
+        return 1.0f;
+
+    float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
     float bias = shadowBias * tan(acos(cosTheta));
     bias = clamp(bias, 0.0f, 0.01f);
 
     float cmpDepth = shadowDepth - bias;
-    float shadow = shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV, cmpDepth);
-    return shadow;
+    return shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV, cmpDepth);
 }
+
+// Mode 3: PCF, Comparison
+float ComputeShadowFactor_Mode3(float3 worldPos, float3 normal, float3 lightDirection)
+{
+    float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
+    lightSpacePos /= lightSpacePos.w;
+
+    float2 shadowUV = lightSpacePos.xy;
+    float shadowDepth = lightSpacePos.z;
+
+    if (shadowUV.x < 0.0f || shadowUV.x > 1.0f ||
+        shadowUV.y < 0.0f || shadowUV.y > 1.0f ||
+        shadowDepth < 0.0f || shadowDepth > 1.0f)
+        return 1.0f;
+
+    float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
+    float bias = shadowBias * tan(acos(cosTheta));
+    bias = clamp(bias, 0.0f, 0.01f);
+
+    float cmpDepth = shadowDepth - bias;
+    float shadow = 0.0f;
+    float2 texelSize = 1.0f / float2(2048.0f, 2048.0f);
+
+    for (int x = -1; x <= 1; ++x)
+    {
+        for (int y = -1; y <= 1; ++y)
+        {
+            float2 offset = float2(x, y) * texelSize;
+            shadow += shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV + offset, cmpDepth);
+        }
+    }
+    return shadow / 9.0f;
+}
+
+float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
+{
+    if (shadowMode == 0)
+        return ComputeShadowFactor_Mode0(worldPos, normal, lightDirection);
+    else if (shadowMode == 1)
+        return ComputeShadowFactor_Mode1(worldPos, normal, lightDirection);
+    else if (shadowMode == 2)
+        return ComputeShadowFactor_Mode2(worldPos, normal, lightDirection);
+    else // shadowMode == 3
+        return ComputeShadowFactor_Mode3(worldPos, normal, lightDirection);
+}
+
 
 float4 main(PS_INPUT input) : SV_TARGET
 {
@@ -208,8 +336,8 @@ float4 main(PS_INPUT input) : SV_TARGET
     float3 pixelColor = objTexture.Sample(objSamplerState, input.inTexCoord);
 
     float3 ambientLight = ambientIntensity * ambientColor;
-    float3 directLight = float3(0,0,0);
-    float3 otherLights = float3(0,0,0);
+    float3 directLight = float3(0, 0, 0);
+    float3 otherLights = float3(0, 0, 0);
 
     for (int i = 0; i < pointLightCount; ++i)
         otherLights += ComputePointLight(pointLights[i], worldPos, normal);
@@ -220,9 +348,8 @@ float4 main(PS_INPUT input) : SV_TARGET
     for (int i = 0; i < dirLightCount; ++i)
         directLight += ComputeDirectionalLight(dirLights[i], worldPos, normal);
 
-    // Pass light direction for better bias calculation
-    float3 lightDir = dirLightCount > 0 ? dirLights[0].dynamicLightDirection : float3(0, -1, 0);
-    float shadowFactor = ComputeShadowFactor(worldPos, normal, lightDir);
+    float3 shadowLightDir = lightDir;
+    float shadowFactor = ComputeShadowFactor(worldPos, normal, shadowLightDir);
 
     float3 totalLight = ambientLight + otherLights + directLight * shadowFactor;
 

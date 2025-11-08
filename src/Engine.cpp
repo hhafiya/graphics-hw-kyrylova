@@ -94,6 +94,19 @@ void Engine::Update() {
         gfx.camera.AdjustPosition(0.0f, -cameraSpeed * dt, 0.0f);
     }
 
+    if (keyboard.KeyIsPressed(VK_F1)) {
+        gfx.shadowMap.SetShadowMode(ShadowMode::NoPCF_NoComparison);
+    }
+    if (keyboard.KeyIsPressed(VK_F2)) {
+        gfx.shadowMap.SetShadowMode(ShadowMode::PCF_NoComparison);
+    }
+    if (keyboard.KeyIsPressed(VK_F3)) {
+        gfx.shadowMap.SetShadowMode(ShadowMode::NoPCF_Comparison);
+    }
+    if (keyboard.KeyIsPressed(VK_F4)) {
+        gfx.shadowMap.SetShadowMode(ShadowMode::PCF_Comparison);
+    }
+
     if (keyboard.KeyIsPressed('1')) activeLightIndex = 0;
     if (keyboard.KeyIsPressed('2')) activeLightIndex = 1;
     if (keyboard.KeyIsPressed('3')) activeLightIndex = 2;

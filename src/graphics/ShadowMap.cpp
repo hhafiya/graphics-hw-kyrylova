@@ -59,6 +59,7 @@ bool ShadowMap::Initialize(ID3D11Device* device, int width, int height) {
     compSamplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
     compSamplerDesc.BorderColor[0] = compSamplerDesc.BorderColor[1] =
         compSamplerDesc.BorderColor[2] = compSamplerDesc.BorderColor[3] = 1.0f;
+
     hr = device->CreateSamplerState(&compSamplerDesc, &comparisonSampler);
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create shadow comparison sampler state.");
@@ -67,16 +68,16 @@ bool ShadowMap::Initialize(ID3D11Device* device, int width, int height) {
 
     D3D11_SAMPLER_DESC regSamplerDesc{};
     regSamplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
-    regSamplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
-    regSamplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
-    regSamplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+    regSamplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_BORDER;
+    regSamplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
+    regSamplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
     regSamplerDesc.MipLODBias = 0.0f;
     regSamplerDesc.MaxAnisotropy = 1;
     regSamplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
     regSamplerDesc.MinLOD = 0;
     regSamplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
     regSamplerDesc.BorderColor[0] = regSamplerDesc.BorderColor[1] =
-        regSamplerDesc.BorderColor[2] = regSamplerDesc.BorderColor[3] = 0.0f;
+        regSamplerDesc.BorderColor[2] = regSamplerDesc.BorderColor[3] = 1.0f;
 
     hr = device->CreateSamplerState(&regSamplerDesc, &regularSampler);
     if (FAILED(hr)) {
@@ -88,30 +89,33 @@ bool ShadowMap::Initialize(ID3D11Device* device, int width, int height) {
 }
 
 void ShadowMap::SetRenderTarget(ID3D11DeviceContext *context) {
-    context -> OMSetRenderTargets(0, nullptr, depthStencilView.Get());
+    context->OMSetRenderTargets(0, nullptr, depthStencilView.Get());
 }
 
 void ShadowMap::ClearRenderTarget(ID3D11DeviceContext *context) {
-    context -> ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+    context->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 }
 
-void ShadowMap::SetShaderResource(ID3D11DeviceContext* context, UINT srvSlot, UINT samplerSlot, ShadowSamplerMode mode) {
+void ShadowMap::SetShaderResource(ID3D11DeviceContext* context, UINT srvSlot, ShadowMode mode) {
     ID3D11ShaderResourceView* srv = shaderResourceView.Get();
     context->PSSetShaderResources(srvSlot, 1, &srv);
 
-    ID3D11SamplerState* sampler = nullptr;
+    ID3D11SamplerState* samplers[2] = { nullptr, nullptr };
+
     switch (mode) {
-        case ShadowSamplerMode::Comparison:
-            sampler = comparisonSampler.Get();
+        case ShadowMode::NoPCF_NoComparison:
+        case ShadowMode::PCF_NoComparison:
+            samplers[0] = nullptr;
+        samplers[1] = regularSampler.Get();
         break;
-        case ShadowSamplerMode::Regular:
-            sampler = regularSampler.Get();
-        break;
-        case ShadowSamplerMode::None:
-            sampler = nullptr;
+
+        case ShadowMode::NoPCF_Comparison:
+        case ShadowMode::PCF_Comparison:
+            samplers[0] = comparisonSampler.Get();
+        samplers[1] = nullptr;
         break;
     }
-    context->PSSetSamplers(samplerSlot, 1, &sampler);
+    context->PSSetSamplers(1, 2, samplers);
 }
 
 void ShadowMap::ClearShaderResource(ID3D11DeviceContext* context, UINT slot, UINT samplerSlot) {
@@ -129,5 +133,5 @@ void ShadowMap::SetViewport(ID3D11DeviceContext *context) const {
     shadowViewport.Height = static_cast<float>(shadowMapHeight);
     shadowViewport.MinDepth = 0.0f;
     shadowViewport.MaxDepth = 1.0f;
-    context -> RSSetViewports(1, &shadowViewport);
+    context->RSSetViewports(1, &shadowViewport);
 }

@@ -84,5 +84,7 @@ struct CB_Shadow
     DirectX::XMFLOAT4X4 lightViewProjBias;
     DirectX::XMFLOAT3 lightDir;
     float shadowBias;
+    int shadowMode;
+    DirectX::XMFLOAT3 padding;
 };
 #endif //CONSTANTBUFFERTYPES_H
