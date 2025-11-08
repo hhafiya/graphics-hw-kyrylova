@@ -17,6 +17,7 @@ struct ConstantBuffers {
     ConstantBuffer<CB_DirectionalLights> dirLightCB{};
     ConstantBuffer<CB_SpotLights> spotLightCB{};
     ConstantBuffer<CB_Emission> emissionCB{};
+    ConstantBuffer<CB_Shadow> shadowCB{};
 
     ConstantBuffers() {
         ResetLightCounts();
@@ -49,10 +50,12 @@ public:
     Light pointlight3;
 
     MeshSystem meshSystem;
+    ShadowMap shadowMap;
 
     ShaderProgram shaderhndl_mesh;
     ShaderProgram shaderhndl;
     ShaderProgram shaderhndl_nolight;
+    ShaderProgram shaderhndl_shadow;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -65,6 +68,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderTargetView;
 
     VertexShader vertexShader;
+    VertexShader vertexShader_depthOnly;
     PixelShader pixelShader;
     PixelShader pixelShaderNoLight;
 
@@ -73,7 +77,7 @@ private:
     ConstantBuffers cBuffers;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
-    Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerStateFront;
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> shadowRasterizerState;
     Microsoft::WRL::ComPtr<ID3D11BlendState> blendState;
 
     ConstantBufferSet cbSetInstanced{};

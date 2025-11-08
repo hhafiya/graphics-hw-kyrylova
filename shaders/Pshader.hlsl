@@ -74,6 +74,14 @@ cbuffer SpotLightsBuffer : register(b3)
     SpotLightData spotLights[8];
 };
 
+cbuffer CB_Shadow : register(b4)
+{
+    float4x4 lightViewProj;
+    float4x4 lightViewProjBias;
+    float3 lightPos;
+    float shadowBias;
+};
+
 struct PS_INPUT
 {
     float4 inPosition : SV_POSITION;
@@ -84,6 +92,9 @@ struct PS_INPUT
 
 Texture2D objTexture : TEXTURE : register(t0);
 SamplerState objSamplerState : SAMPLER : register(s0);
+
+Texture2D shadowMap : register(t1);
+SamplerComparisonState shadowSampler : register(s1);
 
 float ComputeSpecularTerm(float3 surfaceNormal, float3 lightDirection, float3 viewDirection, float specularStrength, float shininess)
 {
@@ -167,6 +178,28 @@ float3 ComputeSpotLight(SpotLightData light, float3 worldPosition, float3 surfac
     return diffuseColor + specularColor;
 }
 
+float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDir)
+{
+    float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
+    lightSpacePos /= lightSpacePos.w;
+
+    float2 shadowUV = lightSpacePos.xy;
+    float shadowDepth = lightSpacePos.z;
+
+    if (shadowUV.x < 0.0f || shadowUV.x > 1.0f ||
+        shadowUV.y < 0.0f || shadowUV.y > 1.0f ||
+        shadowDepth < 0.0f || shadowDepth > 1.0f)
+        return 1.0f;
+
+    // Slope-scale bias to prevent acne
+    float cosTheta = saturate(dot(normal, normalize(-lightDir)));
+    float bias = shadowBias * tan(acos(cosTheta));
+    bias = clamp(bias, 0.0f, 0.01f);
+
+    float cmpDepth = shadowDepth - bias;
+    float shadow = shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV, cmpDepth);
+    return shadow;
+}
 
 float4 main(PS_INPUT input) : SV_TARGET
 {
@@ -175,18 +208,24 @@ float4 main(PS_INPUT input) : SV_TARGET
     float3 pixelColor = objTexture.Sample(objSamplerState, input.inTexCoord);
 
     float3 ambientLight = ambientIntensity * ambientColor;
-    float3 totalLight = ambientLight;
+    float3 directLight = float3(0,0,0);
+    float3 otherLights = float3(0,0,0);
 
     for (int i = 0; i < pointLightCount; ++i)
-        totalLight += ComputePointLight(pointLights[i], worldPos, normal);
-
-    for (int i = 0; i < dirLightCount; ++i)
-        totalLight += ComputeDirectionalLight(dirLights[i], worldPos, normal);
+        otherLights += ComputePointLight(pointLights[i], worldPos, normal);
 
     for (int i = 0; i < spotLightCount; ++i)
-        totalLight += ComputeSpotLight(spotLights[i], worldPos, normal);
+        otherLights += ComputeSpotLight(spotLights[i], worldPos, normal);
+
+    for (int i = 0; i < dirLightCount; ++i)
+        directLight += ComputeDirectionalLight(dirLights[i], worldPos, normal);
+
+    // Pass light direction for better bias calculation
+    float3 lightDir = dirLightCount > 0 ? dirLights[0].dynamicLightDirection : float3(0, -1, 0);
+    float shadowFactor = ComputeShadowFactor(worldPos, normal, lightDir);
+
+    float3 totalLight = ambientLight + otherLights + directLight * shadowFactor;
 
     float3 finalColor = pixelColor * totalLight;
-
-    return float4(finalColor, 1.0);
+    return float4(finalColor, 1.0f);
 }

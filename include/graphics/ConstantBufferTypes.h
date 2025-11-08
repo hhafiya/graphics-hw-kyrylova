@@ -77,4 +77,12 @@ struct CB_Emission
     DirectX::XMFLOAT3 color;
     float intensity;
 };
+
+struct CB_Shadow
+{
+    DirectX::XMFLOAT4X4 lightViewProj;
+    DirectX::XMFLOAT4X4 lightViewProjBias;
+    DirectX::XMFLOAT3 lightDir;
+    float shadowBias;
+};
 #endif //CONSTANTBUFFERTYPES_H

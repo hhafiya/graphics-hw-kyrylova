@@ -20,7 +20,7 @@ float4 main(PS_INPUT input) : SV_TARGET
     float3 baseColor = objTexture.Sample(objSamplerState, input.inTexCoord).rgb;
     float3 totalEmission = color * intensity;
     float emissionBoost = 1.0f;
-    float colorBoost = 1.0f;
+    float colorBoost = 7.0f;
     float3 darkened = baseColor * 0.4f;
     darkened = pow(darkened, 1.0f / 1.3f);
     float3 finalColor = saturate(darkened + totalEmission * emissionBoost);

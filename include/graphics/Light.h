@@ -62,6 +62,8 @@ public:
     void SetSpecularData(ConstantBuffer<CB_PS_pixelshader>& pixelCB, const DirectX::XMFLOAT3& camPos) const;
     void SetSpecularIntensity(float intensity);
     void SetSpecularPower(float power);
+    DirectX::XMFLOAT3 GetDirection() { return direction; };
+    DirectX::XMFLOAT4X4 GetLightViewProjMatrixOrtho(float orthoWidth, float orthoHeight, float nearZ, float farZ, const DirectX::XMFLOAT3& target) const;
 
 };
 #endif //LIGHT_H

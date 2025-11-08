@@ -141,3 +141,18 @@ void Light::SetSpecularIntensity(float intensity) {
 void Light::SetSpecularPower(float power) {
     specularPower = power;
 }
+
+DirectX::XMFLOAT4X4 Light::GetLightViewProjMatrixOrtho(float orthoWidth, float orthoHeight, float nearZ, float farZ, const DirectX::XMFLOAT3& target) const {
+    DirectX::XMVECTOR dir = XMLoadFloat3(&this->direction);
+    dir = DirectX::XMVector3Normalize(dir);
+    DirectX::XMVECTOR tgt = XMLoadFloat3(&target);
+    float dist = 50.0f;
+    DirectX::XMVECTOR pos = DirectX::XMVectorSubtract(tgt, DirectX::XMVectorScale(dir, dist));
+    DirectX::XMVECTOR up = DirectX::XMVectorSet(0.f, 1.f, 0.f, 0.f);
+    DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(pos, tgt, up);
+    DirectX::XMMATRIX proj = DirectX::XMMatrixOrthographicLH(orthoWidth, orthoHeight, nearZ, farZ);
+    DirectX::XMMATRIX viewProj = XMMatrixMultiply(view, proj);
+    DirectX::XMFLOAT4X4 out{};
+    XMStoreFloat4x4(&out, viewProj);
+    return out;
+}

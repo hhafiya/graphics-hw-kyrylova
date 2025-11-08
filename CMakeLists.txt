@@ -58,6 +58,7 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Texture.cpp
         src/graphics/MeshSystem.cpp
         src/graphics/Light.cpp
+        src/graphics/ShadowMap.cpp
 )
 
 target_include_directories(graphics-hw-kyrylova PRIVATE
@@ -112,6 +113,16 @@ add_custom_command(
         COMMENT "Compiling vertex shader"
 )
 
+set(SHADER_VS_SOURCE3 ${CMAKE_SOURCE_DIR}/shaders/VDepthOnlyShader.hlsl)
+set(SHADER_VS_OUTPUT3 ${CMAKE_BINARY_DIR}/shaders/shader_vs_depthOnly.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_VS_OUTPUT3}
+        COMMAND fxc.exe /T vs_5_0 /E main /Fo ${SHADER_VS_OUTPUT3} ${SHADER_VS_SOURCE3}
+        DEPENDS ${SHADER_VS_SOURCE3}
+        COMMENT "Compiling vertex shader"
+)
+
 # -------------------------------
 # Pixel Shader
 # -------------------------------
@@ -137,7 +148,7 @@ add_custom_command(
 )
 
 add_custom_target(compile_shaders ALL DEPENDS
-        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT}
+        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT}
 )
 
 add_dependencies(graphics-hw-kyrylova compile_shaders)

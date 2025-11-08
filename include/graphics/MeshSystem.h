@@ -4,6 +4,7 @@
 #include "InstanceBuffer.h"
 #include "Texture.h"
 #include "Model.h"
+#include "ShadowMap.h"
 
 class GameObject;
 class Light;
@@ -64,8 +65,12 @@ public:
     std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders);
     void AddInstanced(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
     void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
-    void DrawNonInstanced();
-    void DrawInstanced();
+    void RenderNonInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
+         bool clearAfterRender = true);
+    void RenderInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
+         bool clearAfterRender = true);
+
+    void RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader);
 
     void CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
     void CreateInstancedGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
