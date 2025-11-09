@@ -20,6 +20,7 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
 
     // Light
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -27,6 +28,7 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstancedLight, 2);
     meshSystem.CreateNonInstanced(pointlight2, pointlight1.GetKeys(), cbSetNonInstancedLight, 3);
     meshSystem.CreateNonInstanced(pointlight3, pointlight1.GetKeys(), cbSetNonInstancedLight, 4);
+
     // Instanced objects
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
@@ -67,6 +69,7 @@ void Graphics::RenderDepthPass() {
     deviceContext->PSSetConstantBuffers(4, 1, cBuffers.shadowCB.GetAddressOf());
 
     meshSystem.RenderDepthOnly(shadowMap, &shaderhndl_shadow, &shaderhndl_shadow_mesh);
+    deviceContext->RSSetState(rasterizerState.Get());
 }
 
 void Graphics::RenderMainPass() {
@@ -110,8 +113,8 @@ void Graphics::RenderMainPass() {
     cBuffers.vcbViewProj.ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
 
-    meshSystem.RenderInstanced();
     meshSystem.RenderNonInstanced();
+    meshSystem.RenderInstanced();
 }
 
 
@@ -452,6 +455,8 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "Model is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
+    if (!jinx.Initialize(R"(..\\data\\Jinx\\jinx2.fbx)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "Model is not initialized.");
 
     if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
@@ -468,7 +473,7 @@ bool Graphics::InitializeScene() {
     dirlight.type = LightType::Directional;
 
     spotlight.EnableSpecular();
-    spotlight.SetIntensity(0.1f);
+    spotlight.SetIntensity(0.95f);
     spotlight.SetSpecularIntensity(1.0f);
     spotlight.SetSpecularPower(32.0f);
     //

@@ -44,6 +44,7 @@ public:
     GameObject ground;
     GameObject cat;
     GameObject elysia;
+    GameObject jinx;
 
     std::vector<Light*> lights;
     Light spotlight;

@@ -116,7 +116,7 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lig
                     }
 
                     cbSet->emissionConstantBuf->ApplyChanges();
-                    context->PSSetConstantBuffers(4, 1, cbSet->emissionConstantBuf->GetAddressOf());
+                    context->PSSetConstantBuffers(5, 1, cbSet->emissionConstantBuf->GetAddressOf());
                 }
             }
 
@@ -217,7 +217,7 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
                 context->PSSetShaderResources(0, 1, &nullSrv);
             }
 
-            if (firstCB && firstCB->pixelConstantBuf) {
+            if (firstCB->pixelConstantBuf) {
                 context->PSSetConstantBuffers(0, 1, firstCB->pixelConstantBuf->GetAddressOf());
             }
         }
@@ -247,8 +247,8 @@ void MeshSystem::RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyS
     DirectX::XMFLOAT4X4 mat = shadowMap.GetLightViewProj();
     DirectX::XMMATRIX lightViewProj = DirectX::XMLoadFloat4x4(&mat);
 
-    RenderInstanced(true, &lightViewProj, depthOnlyShaderMesh, false);
     RenderNonInstanced(true, &lightViewProj, depthOnlyShader, false);
+    RenderInstanced(true, &lightViewProj, depthOnlyShaderMesh, false);
 
     context->OMSetRenderTargets(1, oldRTV.GetAddressOf(), oldDSV.Get());
     context->RSSetViewports(1, &oldViewport);

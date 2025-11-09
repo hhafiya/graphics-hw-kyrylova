@@ -57,6 +57,8 @@ void Engine::Update() {
     gfx.bar.SetPosition(-30.0f, 0.0f, 0.0f);
     gfx.bar.SetUniformScale(3.0f);
     gfx.elysia.SetUniformScale(2.5f);
+    gfx.jinx.SetUniformScale(0.04f);
+    gfx.jinx.SetPosition(5.0f, 0.0f, 10.0f);
 
     gfx.elysia.SetPosition(0.0f, 0.0f, 10.0f);
     gfx.pointlight2.SetPosition(2.0f, 6.0f, 8.0f);
