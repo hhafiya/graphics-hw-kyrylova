@@ -8,6 +8,9 @@
 #include "MeshSystem.h"
 #include "ConstantBuffer.h"
 #include "Light.h"
+#include "imgui.h"
+#include "imgui_impl_dx11.h"
+#include "imgui_impl_win32.h"
 
 struct ConstantBuffers {
     ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
@@ -37,6 +40,9 @@ public:
     void RenderDepthPass();
     void RenderMainPass();
     void Render();
+
+    void ImGui();
+    float shadowBias = 0.002f;
 
     Camera camera;
     GameObject bar;

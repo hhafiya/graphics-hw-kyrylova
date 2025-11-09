@@ -193,11 +193,14 @@ float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
     if (shadowUV.x < 0.0f || shadowUV.x > 1.0f ||
         shadowUV.y < 0.0f || shadowUV.y > 1.0f ||
         shadowDepth < 0.0f || shadowDepth > 1.0f)
+    {
         return 1.0f;
+    }
 
     float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
-    float bias = shadowBias * tan(acos(cosTheta));
-    bias = clamp(bias, 0.0f, 0.01f);
+    float angleDependentBias = shadowBias * (1.0f - cosTheta);
+    float distanceToLight = length(lightSpacePos.xyz);
+    float finalBias = clamp(angleDependentBias + (distanceToLight * 0.0005f), 0.0f, 0.01f);
 
     bool usePCF = (shadowMode == 1 || shadowMode == 3);
     bool useComparison = (shadowMode == 2 || shadowMode == 3);
@@ -206,49 +209,43 @@ float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
 
     if (usePCF)
     {
-        // PCF enabled (modes 1 and 3)
         float2 texelSize = 1.0f / float2(shadowMapWidth, shadowMapHeight);
-
         for (int x = -1; x <= 1; ++x)
         {
             for (int y = -1; y <= 1; ++y)
             {
                 float2 offset = float2(x, y) * texelSize;
-
                 if (useComparison)
                 {
-                    // Mode 3: PCF + Comparison
-                    float cmpDepth = shadowDepth - bias;
-                    shadow += shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV + offset, cmpDepth);
+                    // Mode 3
+                    shadow += shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV + offset, shadowDepth - finalBias);
                 }
                 else
                 {
-                    // Mode 1: PCF, No Comparison
-                    float currentDepth = shadowDepth - bias;
+                    // Mode 1
                     float storedDepth = shadowMap.SampleLevel(shadowSamplerRegular, shadowUV + offset, 0).r;
-                    shadow += (currentDepth <= storedDepth) ? 1.0f : 0.0f;
+                    shadow += (shadowDepth - finalBias <= storedDepth) ? 1.0f : 0.0f;
                 }
             }
         }
-        return shadow / 9.0f;
+        shadow /= 9.0f;
     }
     else
     {
-        // No PCF (modes 0 and 2)
+        // No PCF
         if (useComparison)
         {
-            // Mode 2: No PCF, Comparison
-            float cmpDepth = shadowDepth - bias;
-            return shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV, cmpDepth);
+            // Mode 2
+            shadow = shadowMap.SampleCmpLevelZero(shadowSampler, shadowUV, shadowDepth - finalBias);
         }
         else
         {
-            // Mode 0: No PCF, No Comparison
-            float currentDepth = shadowDepth - bias;
+            // Mode 0
             float storedDepth = shadowMap.SampleLevel(shadowSamplerRegular, shadowUV, 0).r;
-            return (currentDepth <= storedDepth) ? 1.0f : 0.0f;
+            shadow = (shadowDepth - finalBias <= storedDepth) ? 1.0f : 0.0f;
         }
     }
+    return shadow;
 }
 
 

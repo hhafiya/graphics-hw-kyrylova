@@ -12,7 +12,27 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
     if (!InitializeScene()) {
         return false;
     }
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    ImGui_ImplWin32_Init(hwnd);
+    ImGui_ImplDX11_Init(device.Get(), deviceContext.Get());
+    ImGui::StyleColorsDark();
+
     return true;
+}
+
+void Graphics::ImGui() {
+    ImGui_ImplDX11_NewFrame();
+    ImGui_ImplWin32_NewFrame();
+
+    ImGui::NewFrame();
+    ImGui::Begin("Test");
+    ImGui::DragFloat("Shadow Bias", &shadowBias, 0.00001f, 0.0f, 0.1f, "%.5f");
+    ImGui::End();
+    ImGui::Render();
+    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 }
 
 void Graphics::PrepareSceneObjects() {
@@ -52,7 +72,7 @@ void Graphics::RenderDepthPass() {
     DirectX::XMMATRIX biased = lvp * bias;
     DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProjBias, DirectX::XMMatrixTranspose(biased));
 
-    cBuffers.shadowCB.data.shadowBias = 0.005;
+    cBuffers.shadowCB.data.shadowBias = shadowBias;
     cBuffers.shadowCB.data.lightDir = dirlight.GetDirection();
     cBuffers.shadowCB.data.shadowMode = static_cast<int>(shadowMap.GetShadowMode());
     cBuffers.shadowCB.data.shadowMapWidth = static_cast<float>(shadowMap.GetWidth());
@@ -123,6 +143,7 @@ void Graphics::Render() {
     RenderDepthPass();
     RenderMainPass();
 
+    ImGui();
     swapChain->Present(0, 0);
 }
 

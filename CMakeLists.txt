@@ -34,7 +34,6 @@ set(DXTK_CFG "${CMAKE_BUILD_TYPE}")
 
 set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/${DXTK_CFG}/DirectXTK.lib")
 
-
 add_executable(graphics-hw-kyrylova WIN32
         src/Main.cpp
         src/Engine.cpp
@@ -59,7 +58,18 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/MeshSystem.cpp
         src/graphics/Light.cpp
         src/graphics/ShadowMap.cpp
+
 )
+
+# -------------------------------
+# ImGui
+# -------------------------------
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/external/ImGui")
+
+file(GLOB IMGUI_SOURCES
+        ${IMGUI_DIR}/*.cpp
+)
+target_sources(graphics-hw-kyrylova PRIVATE ${IMGUI_SOURCES})
 
 target_include_directories(graphics-hw-kyrylova PRIVATE
         ${CMAKE_SOURCE_DIR}/include
@@ -68,6 +78,7 @@ target_include_directories(graphics-hw-kyrylova PRIVATE
         ${CMAKE_SOURCE_DIR}/include/mouse
         ${CMAKE_SOURCE_DIR}/include/win_init
         ${DIRECTXTK_ROOT}/Includes
+        ${IMGUI_DIR}
 )
 
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
