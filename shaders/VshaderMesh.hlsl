@@ -1,6 +1,6 @@
-cbuffer mycBuffer : register(b0)
+cbuffer ViewProjectionBuffer : register(b0)
 {
-    float4x4 matr;
+    matrix viewProj;
 };
 
 struct VS_INPUT
@@ -26,7 +26,7 @@ VS_OUTPUT main(VS_INPUT input)
 {
     VS_OUTPUT output;
 
-    float4x4 world =
+    float4x4 worldMatrix =
     {
         input.instanceRow0,
         input.instanceRow1,
@@ -34,9 +34,13 @@ VS_OUTPUT main(VS_INPUT input)
         input.instanceRow3
     };
 
-    output.outPosition = mul(mul(float4(input.inPos, 1.0f), world), matr);
+    float4 worldPos = mul(float4(input.inPos, 1.0f), worldMatrix);
+    output.outWorldPos = worldPos.xyz;
+
+    output.outPosition = mul(worldPos, viewProj);
+    output.outNormal = mul(input.inNormal, (float3x3)worldMatrix);
+
     output.outTexCoord = input.inTexCoord;
-    output.outNormal = normalize(mul(float4(input.inNormal, 0.0f), world));
-    output.outWorldPos = mul(float4(input.inPos, 1.0f), world);
+
     return output;
 }

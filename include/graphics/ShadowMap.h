@@ -27,6 +27,9 @@ public:
     [[nodiscard]] ID3D11SamplerState* GetComparisonSampler() const { return comparisonSampler.Get(); };
     [[nodiscard]] ID3D11SamplerState* GetRegularSampler() const { return regularSampler.Get(); };
 
+    [[nodiscard]] int GetWidth() const { return shadowMapWidth; }
+    [[nodiscard]] int GetHeight() const { return shadowMapHeight; }
+
     void SetLightViewProj(const DirectX::XMFLOAT4X4& matr) { lightViewProj = matr; };
     DirectX::XMFLOAT4X4 GetLightViewProj() { return lightViewProj; };
 
@@ -45,6 +48,6 @@ private:
     DirectX::XMFLOAT4X4 lightViewProj{};
     ShadowMode currentShadowMode = ShadowMode::PCF_Comparison;
 
-    int shadowMapWidth{}, shadowMapHeight{};
+    float shadowMapWidth{}, shadowMapHeight{};
 };
 #endif //SHADOW_MAP_H

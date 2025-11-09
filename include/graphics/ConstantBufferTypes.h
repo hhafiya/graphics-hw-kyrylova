@@ -80,11 +80,12 @@ struct CB_Emission
 
 struct CB_Shadow
 {
-    DirectX::XMFLOAT4X4 lightViewProj;
     DirectX::XMFLOAT4X4 lightViewProjBias;
     DirectX::XMFLOAT3 lightDir;
     float shadowBias;
     int shadowMode;
-    DirectX::XMFLOAT3 padding;
+    float shadowMapWidth;
+    float shadowMapHeight;
+    float padding;
 };
 #endif //CONSTANTBUFFERTYPES_H

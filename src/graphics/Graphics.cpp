@@ -15,41 +15,67 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
     return true;
 }
 
-void Graphics::Render() {
+void Graphics::PrepareSceneObjects() {
+    // Non-instanced objects
+    meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
+
+    // Light
+    meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
+    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstancedLight, 1);
+    meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstancedLight, 2);
+    meshSystem.CreateNonInstanced(pointlight2, pointlight1.GetKeys(), cbSetNonInstancedLight, 3);
+    meshSystem.CreateNonInstanced(pointlight3, pointlight1.GetKeys(), cbSetNonInstancedLight, 4);
+    // Instanced objects
+    meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
+    meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
+}
+
+void Graphics::RenderDepthPass() {
+    // light view-projection matrix
     DirectX::XMFLOAT3 sceneCenter = {0.0f, 0.0f, 0.0f};
-    DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(500.0f, 500.0f, 0.1f, 100.0f, sceneCenter);
+    DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(
+        100.0f, 100.0f,
+        0.01f, 150.0f,
+        sceneCenter
+    );
+
     shadowMap.SetLightViewProj(lightLVP);
 
     DirectX::XMMATRIX lvp = DirectX::XMLoadFloat4x4(&lightLVP);
-    DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProj, DirectX::XMMatrixTranspose(lvp));
+
     DirectX::XMMATRIX bias = DirectX::XMMatrixScaling(0.5f, -0.5f, 1.0f)
                            * DirectX::XMMatrixTranslation(0.5f, 0.5f, 0.0f);
     DirectX::XMMATRIX biased = lvp * bias;
     DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProjBias, DirectX::XMMatrixTranspose(biased));
 
-    cBuffers.shadowCB.data.shadowBias = 0.01f;
+    cBuffers.shadowCB.data.shadowBias = 0.005;
+    cBuffers.shadowCB.data.lightDir = dirlight.GetDirection();
     cBuffers.shadowCB.data.shadowMode = static_cast<int>(shadowMap.GetShadowMode());
+    cBuffers.shadowCB.data.shadowMapWidth = static_cast<float>(shadowMap.GetWidth());
+    cBuffers.shadowCB.data.shadowMapHeight = static_cast<float>(shadowMap.GetHeight());
     cBuffers.shadowCB.ApplyChanges();
 
-    meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
-    meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
-    meshSystem.CreateNonInstanced(dirlight, dirlight.GetKeys(), cbSetNonInstancedLight, 1);
-    meshSystem.CreateNonInstanced(pointlight1, pointlight1.GetKeys(), cbSetNonInstancedLight, 2);
-
     shadowMap.ClearShaderResource(deviceContext.Get(), 1, 1);
-    shadowMap.SetViewport(deviceContext.Get());
-    deviceContext->RSSetState(shadowRasterizerState.Get());
 
-    deviceContext->PSSetConstantBuffers(4, 1, cBuffers.shadowCB.GetAddressOf());
+    shadowMap.SetViewport(deviceContext.Get());
     shadowMap.SetRenderTarget(deviceContext.Get());
     shadowMap.ClearRenderTarget(deviceContext.Get());
+
+    deviceContext->RSSetState(shadowRasterizerState.Get());
+    deviceContext->PSSetConstantBuffers(4, 1, cBuffers.shadowCB.GetAddressOf());
+
     meshSystem.RenderDepthOnly(shadowMap, &shaderhndl_shadow, &shaderhndl_shadow_mesh);
+}
+
+void Graphics::RenderMainPass() {
     ID3D11RenderTargetView* rtv = renderTargetView.Get();
     deviceContext->OMSetRenderTargets(1, &rtv, depthStencilView.Get());
+    SetMainViewport();
+
     shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
+
     float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
@@ -63,10 +89,12 @@ void Graphics::Render() {
     cBuffers.ResetLightCounts();
     DirectX::XMFLOAT3 camPos{};
     DirectX::XMStoreFloat3(&camPos, camera.GetPositionVector());
+
     for (const auto& light : lights) {
         light->SetSpecularData(cBuffers.pixelCB, camPos);
         light->ApplyToBuffers(cBuffers.pointLightCB, cBuffers.dirLightCB, cBuffers.spotLightCB, cBuffers.pixelCB, camPos);
     }
+
     cBuffers.pointLightCB.ApplyChanges();
     cBuffers.dirLightCB.ApplyChanges();
     cBuffers.spotLightCB.ApplyChanges();
@@ -82,11 +110,18 @@ void Graphics::Render() {
     cBuffers.vcbViewProj.ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
 
-    meshSystem.RenderNonInstanced();
     meshSystem.RenderInstanced();
-    swapChain->Present(0, 0);
+    meshSystem.RenderNonInstanced();
 }
 
+
+void Graphics::Render() {
+    PrepareSceneObjects();
+    RenderDepthPass();
+    RenderMainPass();
+
+    swapChain->Present(0, 0);
+}
 
 bool Graphics::InitializeDirectX(HWND hwnd) {
     std::vector<AdapterData> adapters = AdapterReader::GetAdapters();
@@ -177,7 +212,6 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
     deviceContext->OMSetRenderTargets(1, renderTargetView.GetAddressOf(), depthStencilView.Get());
 
     D3D11_DEPTH_STENCIL_DESC depthstencildesc{};
-
     depthstencildesc.DepthEnable = true;
     depthstencildesc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK::D3D11_DEPTH_WRITE_MASK_ALL;
     depthstencildesc.DepthFunc = D3D11_COMPARISON_FUNC::D3D11_COMPARISON_LESS_EQUAL;
@@ -187,11 +221,6 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         ErrorLogger::Log(hr, "Failed to create depth stencil state.");
         return false;
     }
-
-    D3D11_VIEWPORT viewport(0.0f, 0.0f, static_cast<float>(windowWidth),
-        static_cast<float>(windowHeight), 0.0f, 1.0f);
-    deviceContext->RSSetViewports(1, &viewport);
-
 
     CD3D11_RASTERIZER_DESC rasterizerDesc(D3D11_DEFAULT);
     rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_BACK;
@@ -208,7 +237,7 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
     shadowRasterizerDesc.FrontCounterClockwise = FALSE;
     shadowRasterizerDesc.DepthBias = 100;
     shadowRasterizerDesc.DepthBiasClamp = 0.0f;
-    shadowRasterizerDesc.SlopeScaledDepthBias = 1.0f;
+    shadowRasterizerDesc.SlopeScaledDepthBias = 0.5f;
     shadowRasterizerDesc.DepthClipEnable = TRUE;
     shadowRasterizerDesc.ScissorEnable = FALSE;
     shadowRasterizerDesc.MultisampleEnable = FALSE;
@@ -252,6 +281,12 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         return false;
     }
     return true;
+}
+
+void Graphics::SetMainViewport() {
+    D3D11_VIEWPORT viewport(0.0f, 0.0f, static_cast<float>(windowWidth),
+        static_cast<float>(windowHeight), 0.0f, 1.0f);
+    deviceContext->RSSetViewports(1, &viewport);
 }
 
 bool Graphics::InitializeShaders() {
@@ -376,7 +411,7 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    if (!shadowMap.Initialize(device.Get(), windowWidth, windowHeight)) {
+    if (!shadowMap.Initialize(device.Get(), 2048, 2048)) {
         ErrorLogger::Log(hr, "Failed to initialize shadow map.");
         return false;
     }
@@ -413,8 +448,8 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "Model is not initialized.");
     if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
-    // if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-    //     ErrorLogger::Log( "Model is not initialized.");
+    if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
+        ErrorLogger::Log( "Model is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "Model is not initialized.");
 
@@ -424,10 +459,10 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log("Light 1 is not initialized.");
     if (!pointlight1.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
-    // if (!pointlight2.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
-    //     ErrorLogger::Log("Light 1 is not initialized.");
-    // if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
-    //     ErrorLogger::Log("Light 1 is not initialized.");
+    if (!pointlight2.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 1 is not initialized.");
+    if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+        ErrorLogger::Log("Light 1 is not initialized.");
 
     spotlight.type = LightType::Spot;
     dirlight.type = LightType::Directional;
@@ -449,25 +484,25 @@ bool Graphics::InitializeScene() {
     pointlight1.SetSpecularPower(128.0f);
     pointlight1.SetColor(1.0f, 0.2f, 0.2f);
     //
-    // pointlight2.EnableSpecular();
-    // pointlight2.SetIntensity(1.0f);
-    // pointlight2.SetSpecularIntensity(2.0f);
-    // pointlight2.SetSpecularPower(128.0f);
-    // pointlight2.SetColor(1.0f, 0.2f, 0.5f);
-    // pointlight2.SetAttenuation(1.0f, 0.2f, 0.05f);
+    pointlight2.EnableSpecular();
+    pointlight2.SetIntensity(1.0f);
+    pointlight2.SetSpecularIntensity(2.0f);
+    pointlight2.SetSpecularPower(128.0f);
+    pointlight2.SetColor(1.0f, 0.2f, 0.5f);
+    pointlight2.SetAttenuation(1.0f, 0.2f, 0.05f);
     //
-    // pointlight3.EnableSpecular();
-    // pointlight3.SetIntensity(1.0f);
-    // pointlight3.SetSpecularIntensity(2.0f);
-    // pointlight3.SetSpecularPower(128.0f);
-    // pointlight3.SetColor(0.0f, 1.0f, 0.2f);
-    // pointlight3.SetAttenuation(1.0f, 0.2f, 0.05f);
+    pointlight3.EnableSpecular();
+    pointlight3.SetIntensity(1.0f);
+    pointlight3.SetSpecularIntensity(2.0f);
+    pointlight3.SetSpecularPower(128.0f);
+    pointlight3.SetColor(0.0f, 1.0f, 0.2f);
+    pointlight3.SetAttenuation(1.0f, 0.2f, 0.05f);
 
     lights.push_back(&spotlight);
     lights.push_back(&dirlight);
     lights.push_back(&pointlight1);
-    // lights.push_back(&pointlight2);
-    // lights.push_back(&pointlight3);
+    lights.push_back(&pointlight2);
+    lights.push_back(&pointlight3);
 
 
     cbSetInstanced.vertextConstantBuf = &cBuffers.vcbViewProj;

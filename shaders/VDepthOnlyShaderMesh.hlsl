@@ -1,3 +1,8 @@
+cbuffer LightMatrixBuffer : register(b0)
+{
+    matrix lightViewProj;
+};
+
 struct VS_INPUT
 {
     float3 inPos : POSITION;
@@ -16,15 +21,15 @@ VS_OUTPUT main(VS_INPUT input)
 {
     VS_OUTPUT output;
 
-    float4x4 finalMatrix =
+    float4x4 worldMatrix =
     {
         input.instanceRow0,
         input.instanceRow1,
         input.instanceRow2,
         input.instanceRow3
     };
-
-    output.outPosition = mul(float4(input.inPos, 1.0f), finalMatrix);
+    float4 worldPos = mul(float4(input.inPos, 1.0f), worldMatrix);
+    output.outPosition = mul(worldPos, lightViewProj);
 
     return output;
 }

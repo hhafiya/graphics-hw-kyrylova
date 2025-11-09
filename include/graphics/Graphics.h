@@ -33,6 +33,9 @@ struct ConstantBuffers {
 class Graphics {
 public:
     bool Initialize(HWND hWnd, int width, int height);
+    void PrepareSceneObjects();
+    void RenderDepthPass();
+    void RenderMainPass();
     void Render();
 
     Camera camera;
@@ -62,6 +65,7 @@ private:
     bool InitializeDirectX(HWND hWnd);
     bool InitializeShaders();
     bool InitializeScene();
+    void SetMainViewport();
 
     Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> deviceContext;

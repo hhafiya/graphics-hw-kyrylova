@@ -153,20 +153,31 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
             continue;
         }
 
+        ConstantBufferSet* firstCB = object.instances[0].cbSet;
+        if (!firstCB) {
+            ErrorLogger::Log("Instanced object missing constant buffer set");
+            continue;
+        }
+
         ShaderProgram* activeShader = depthOnly && overrideShader
             ? overrideShader
             : object.key.shaderProgram;
 
         const UINT instances = static_cast<UINT>(object.instances.size());
         if (instances == 0) continue;
-
         context->VSSetShader(activeShader->vertexShader, nullptr, 0);
-        if (!depthOnly)
-            context->PSSetShader(activeShader->pixelShader, nullptr, 0);
-        else
-            context->PSSetShader(nullptr, nullptr, 0);  // Disable pixel shader for depth-only
         context->IASetInputLayout(activeShader->inputLayout);
 
+        if (depthOnly) {
+            if (lightViewProj && firstCB->vertextConstantBuf) {
+                firstCB->vertextConstantBuf->data.matr = DirectX::XMMatrixTranspose(*lightViewProj);
+                firstCB->vertextConstantBuf->ApplyChanges();
+                context->VSSetConstantBuffers(0, 1, firstCB->vertextConstantBuf->GetAddressOf());
+            }
+            context->PSSetShader(nullptr, nullptr, 0);
+        } else {
+            context->PSSetShader(activeShader->pixelShader, nullptr, 0);
+        }
         instanceBuffer.EnsureCapacity(device, instances);
 
         std::vector<InstanceData> gpuInstances;
@@ -176,10 +187,6 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
             DirectX::XMMATRIX local = object.key.meshBuffers->localMatrix;
             DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&cpu.worldMatrix);
             DirectX::XMMATRIX finalMatrix = local * world;
-
-            // Same as non-instanced: multiply by lightViewProj if provided
-            if (lightViewProj)
-                finalMatrix *= *lightViewProj;
 
             DirectX::XMStoreFloat4x4(&id.worldMatrix, finalMatrix);
             gpuInstances.push_back(id);
@@ -209,16 +216,14 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
                 ID3D11ShaderResourceView *nullSrv = nullptr;
                 context->PSSetShaderResources(0, 1, &nullSrv);
             }
-            if (!object.instances.empty()) {
-                ConstantBufferSet* firstCB = object.instances[0].cbSet;
-                if (firstCB && firstCB->pixelConstantBuf) {
-                    context->PSSetConstantBuffers(0, 1, firstCB->pixelConstantBuf->GetAddressOf());
-                }
+
+            if (firstCB && firstCB->pixelConstantBuf) {
+                context->PSSetConstantBuffers(0, 1, firstCB->pixelConstantBuf->GetAddressOf());
             }
         }
-
         context->DrawIndexedInstanced(object.key.meshBuffers->indexCount, instances, 0, 0, 0);
     }
+
     if (clearAfterRender) {
         for (auto &obj : instancedObjects) {
             obj.instances.clear();
@@ -242,8 +247,8 @@ void MeshSystem::RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyS
     DirectX::XMFLOAT4X4 mat = shadowMap.GetLightViewProj();
     DirectX::XMMATRIX lightViewProj = DirectX::XMLoadFloat4x4(&mat);
 
-    RenderNonInstanced(true, &lightViewProj, depthOnlyShader, false);
     RenderInstanced(true, &lightViewProj, depthOnlyShaderMesh, false);
+    RenderNonInstanced(true, &lightViewProj, depthOnlyShader, false);
 
     context->OMSetRenderTargets(1, oldRTV.GetAddressOf(), oldDSV.Get());
     context->RSSetViewports(1, &oldViewport);

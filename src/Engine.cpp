@@ -52,7 +52,7 @@ void Engine::Update() {
     }
     gfx.cat.SetUniformScale(5.0f);
     gfx.cube.SetPosition(30.0f, 0.0f, 0.0f);
-    gfx.cat.SetPosition(-40.0f, 5.0f, 20.0f);
+    gfx.cat.SetPosition(-40.0f, 4.0f, 20.0f);
     gfx.cube.SetUniformScale(1.5f);
     gfx.bar.SetPosition(-30.0f, 0.0f, 0.0f);
     gfx.bar.SetUniformScale(3.0f);

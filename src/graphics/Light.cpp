@@ -146,7 +146,7 @@ DirectX::XMFLOAT4X4 Light::GetLightViewProjMatrixOrtho(float orthoWidth, float o
     DirectX::XMVECTOR dir = XMLoadFloat3(&this->direction);
     dir = DirectX::XMVector3Normalize(dir);
     DirectX::XMVECTOR tgt = XMLoadFloat3(&target);
-    float dist = 50.0f;
+    float dist = 60.0f;
     DirectX::XMVECTOR pos = DirectX::XMVectorSubtract(tgt, DirectX::XMVectorScale(dir, dist));
     DirectX::XMVECTOR up = DirectX::XMVectorSet(0.f, 1.f, 0.f, 0.f);
     DirectX::XMMATRIX view = DirectX::XMMatrixLookAtLH(pos, tgt, up);
