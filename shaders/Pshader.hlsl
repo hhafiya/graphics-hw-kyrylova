@@ -76,7 +76,7 @@ cbuffer SpotLightsBuffer : register(b3)
 
 cbuffer CB_Shadow : register(b4)
 {
-    float4x4 lightViewProjBias;
+    float4x4 lightViewProj;
     float3 lightDir;
     float shadowBias;
     int shadowMode;
@@ -184,8 +184,16 @@ float3 ComputeSpotLight(SpotLightData light, float3 worldPosition, float3 surfac
 
 float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
 {
-    float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProjBias);
+    float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProj);
     lightSpacePos /= lightSpacePos.w;
+
+    float4x4 biasMatrix = float4x4(
+                 0.5f,  0.0f, 0.0f, 0.0f,
+                 0.0f, -0.5f, 0.0f, 0.0f,
+                 0.0f,  0.0f, 1.0f, 0.0f,
+                 0.5f,  0.5f, 0.0f, 1.0f
+             );
+    lightSpacePos = mul(lightSpacePos, biasMatrix);
 
     float2 shadowUV = lightSpacePos.xy;
     float shadowDepth = lightSpacePos.z;
@@ -196,6 +204,7 @@ float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
     {
         return 1.0f;
     }
+
 
     float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
     float angleDependentBias = shadowBias * (1.0f - cosTheta);

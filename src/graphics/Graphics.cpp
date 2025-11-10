@@ -66,11 +66,7 @@ void Graphics::RenderDepthPass() {
     shadowMap.SetLightViewProj(lightLVP);
 
     DirectX::XMMATRIX lvp = DirectX::XMLoadFloat4x4(&lightLVP);
-
-    DirectX::XMMATRIX bias = DirectX::XMMatrixScaling(0.5f, -0.5f, 1.0f)
-                           * DirectX::XMMatrixTranslation(0.5f, 0.5f, 0.0f);
-    DirectX::XMMATRIX biased = lvp * bias;
-    DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProjBias, DirectX::XMMatrixTranspose(biased));
+    DirectX::XMStoreFloat4x4(&cBuffers.shadowCB.data.lightViewProj, DirectX::XMMatrixTranspose(lvp));
 
     cBuffers.shadowCB.data.shadowBias = shadowBias;
     cBuffers.shadowCB.data.lightDir = dirlight.GetDirection();
