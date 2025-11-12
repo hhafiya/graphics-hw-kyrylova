@@ -65,6 +65,15 @@ public:
     std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders);
     void AddInstanced(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
     void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
+
+    //helpers
+    ShaderProgram* GetActiveShader(bool depthOnly, ShaderProgram* overrideShader, ShaderProgram* defaultShader);
+    void SetShaderAndLayout(ShaderProgram* activeShader, bool depthOnly);
+    void SetVertexConstantBuffer(ConstantBufferSet* cbSet, const DirectX::XMMATRIX& finalMatrix, bool depthOnly);
+    void UpdateEmissionConstantBuffer(ConstantBufferSet* cbSet, const Object& object);
+    void SetPixelResources(ConstantBufferSet* cbSet, const Object& object);
+    void SetBuffers(const MeshBuffers* meshBuffers, ID3D11Buffer* additionalBuffer = nullptr);
+
     void RenderNonInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
          bool clearAfterRender = true);
     void RenderInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,

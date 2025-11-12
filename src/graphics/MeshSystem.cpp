@@ -58,26 +58,92 @@ void MeshSystem::AddInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &w
     instancedObjects.push_back(std::move(obj));
 }
 
+// helpers
+void MeshSystem::SetShaderAndLayout(ShaderProgram* activeShader, bool depthOnly) {
+    context->VSSetShader(activeShader->vertexShader, nullptr, 0);
+    if (!depthOnly)
+        context->PSSetShader(activeShader->pixelShader, nullptr, 0);
+    context->IASetInputLayout(activeShader->inputLayout);
+}
+
+ShaderProgram* MeshSystem::GetActiveShader(bool depthOnly, ShaderProgram* overrideShader, ShaderProgram* defaultShader) {
+    return depthOnly && overrideShader ? overrideShader : defaultShader;
+}
+
+void MeshSystem::SetVertexConstantBuffer(ConstantBufferSet* cbSet, const DirectX::XMMATRIX& finalMatrix, bool depthOnly) {
+    if (cbSet && cbSet->vertextConstantBuf) {
+        cbSet->vertextConstantBuf->data.matr = DirectX::XMMatrixTranspose(finalMatrix);
+        cbSet->vertextConstantBuf->ApplyChanges();
+        if (depthOnly) {
+            context->VSSetConstantBuffers(0, 1, cbSet->vertextConstantBuf->GetAddressOf());
+        } else {
+            context->VSSetConstantBuffers(1, 1, cbSet->vertextConstantBuf->GetAddressOf());
+        }
+    }
+}
+
+void MeshSystem::SetPixelResources(ConstantBufferSet* cbSet, const Object& object) {
+    if (cbSet) {
+        if (cbSet->pixelConstantBuf) {
+            context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
+        }
+        if (cbSet->emissionConstantBuf) {
+            UpdateEmissionConstantBuffer(cbSet, object);
+            context->PSSetConstantBuffers(5, 1, cbSet->emissionConstantBuf->GetAddressOf());
+        }
+    }
+    if (object.key.materials) {
+        ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
+        ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
+        context->PSSetShaderResources(0, 1, &srvPtr);
+    } else {
+        ID3D11ShaderResourceView *nullSrv = nullptr;
+        context->PSSetShaderResources(0, 1, &nullSrv);
+    }
+}
+
+void MeshSystem::UpdateEmissionConstantBuffer(ConstantBufferSet* cbSet, const Object& object) {
+    if (object.emissionLightIndex >= 0 &&
+        lights &&
+        object.emissionLightIndex < static_cast<int>(lights->size()) &&
+        (*lights)[object.emissionLightIndex])
+    {
+        cbSet->emissionConstantBuf->data.color = (*lights)[object.emissionLightIndex]->lightColor;
+        cbSet->emissionConstantBuf->data.intensity = (*lights)[object.emissionLightIndex]->lightIntensity;
+    } else {
+        cbSet->emissionConstantBuf->data.color = {0.0f, 0.0f, 0.0f};
+        cbSet->emissionConstantBuf->data.intensity = 0.0f;
+    }
+    cbSet->emissionConstantBuf->ApplyChanges();
+}
+
+void MeshSystem::SetBuffers(const MeshBuffers* meshBuffers, ID3D11Buffer* additionalBuffer) {
+    UINT stride = sizeof(Vertex);
+    UINT offset = 0;
+
+    if (additionalBuffer) {
+        UINT strides[2] = { sizeof(Vertex), sizeof(InstanceData) };
+        UINT offsets[2] = { 0, 0 };
+        ID3D11Buffer* vbs[2] = { meshBuffers->vertexBuffer, additionalBuffer };
+        context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
+    } else {
+        context->IASetVertexBuffers(0, 1, &meshBuffers->vertexBuffer, &stride, &offset);
+    }
+    context->IASetIndexBuffer(meshBuffers->indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+}
+
+// main render
 void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lightViewProj, ShaderProgram* overrideShader, bool clearAfterRender) {
     for (auto &object : nonInstancedObjects) {
         if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
             ErrorLogger::Log("Non-instanced object misses buffer, shader or instances");
             continue;
         }
-
         if (depthOnly && object.emissionLightIndex >= 0) {
             continue;
         }
-
-        ShaderProgram* activeShader = depthOnly && overrideShader
-            ? overrideShader
-            : object.key.shaderProgram;
-
-        context->VSSetShader(activeShader->vertexShader, nullptr, 0);
-        if (!depthOnly)
-            context->PSSetShader(activeShader->pixelShader, nullptr, 0);
-        context->IASetInputLayout(activeShader->inputLayout);
-
+        ShaderProgram* activeShader = GetActiveShader(depthOnly, overrideShader, object.key.shaderProgram);
+        SetShaderAndLayout(activeShader, depthOnly);
 
         ConstantBufferSet *cbSet = object.instances[0].cbSet;
         DirectX::XMMATRIX worldMatrix = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
@@ -86,54 +152,12 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lig
         if (lightViewProj)
             finalMatrix *= *lightViewProj;
 
-        if (cbSet) {
-            if (cbSet->vertextConstantBuf) {
-                cbSet->vertextConstantBuf->data.matr = DirectX::XMMatrixTranspose(finalMatrix);
-                cbSet->vertextConstantBuf->ApplyChanges();
-                if (depthOnly) {
-                    context->VSSetConstantBuffers(0, 1, cbSet->vertextConstantBuf->GetAddressOf());
-                } else {
-                    context->VSSetConstantBuffers(1, 1, cbSet->vertextConstantBuf->GetAddressOf());
-                }
-            }
-        }
+        SetVertexConstantBuffer(cbSet, finalMatrix, depthOnly);
+
         if (!depthOnly) {
-            if (cbSet) {
-                if (cbSet->pixelConstantBuf) {
-                    context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
-                }
-                if (cbSet->emissionConstantBuf) {
-                    if (object.emissionLightIndex >= 0 &&
-                        lights &&
-                        object.emissionLightIndex < static_cast<int>(lights->size()) &&
-                        (*lights)[object.emissionLightIndex])
-                    {
-                        cbSet->emissionConstantBuf->data.color = (*lights)[object.emissionLightIndex]->lightColor;
-                        cbSet->emissionConstantBuf->data.intensity = (*lights)[object.emissionLightIndex]->lightIntensity;
-                    } else {
-                        cbSet->emissionConstantBuf->data.color = {0.0f, 0.0f, 0.0f};
-                        cbSet->emissionConstantBuf->data.intensity = 0.0f;
-                    }
-
-                    cbSet->emissionConstantBuf->ApplyChanges();
-                    context->PSSetConstantBuffers(5, 1, cbSet->emissionConstantBuf->GetAddressOf());
-                }
-            }
-
-            if (object.key.materials) {
-                ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
-                ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
-                context->PSSetShaderResources(0, 1, &srvPtr);
-            } else {
-                ID3D11ShaderResourceView *nullSrv = nullptr;
-                context->PSSetShaderResources(0, 1, &nullSrv);
-            }
+            SetPixelResources(cbSet, object);
         }
-
-        UINT offset = 0;
-        UINT stride = sizeof(Vertex);
-        context->IASetVertexBuffers(0, 1, &object.key.meshBuffers->vertexBuffer, &stride, &offset);
-        context->IASetIndexBuffer(object.key.meshBuffers->indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+        SetBuffers(object.key.meshBuffers);
         context->DrawIndexed(object.key.meshBuffers->indexCount, 0, 0);
     }
     if (clearAfterRender) {
@@ -141,12 +165,10 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lig
     }
 }
 
-
 void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightViewProj, ShaderProgram* overrideShader, bool clearAfterRender) {
     if (instancedObjects.empty()) {
         return;
     }
-
     for (auto &object : instancedObjects) {
         if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
             ErrorLogger::Log("Instanced object misses buffer, shader or instances");
@@ -158,25 +180,14 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
             ErrorLogger::Log("Instanced object missing constant buffer set");
             continue;
         }
-
-        ShaderProgram* activeShader = depthOnly && overrideShader
-            ? overrideShader
-            : object.key.shaderProgram;
+        ShaderProgram* activeShader = GetActiveShader(depthOnly, overrideShader, object.key.shaderProgram);
+        SetShaderAndLayout(activeShader, depthOnly);
 
         const UINT instances = static_cast<UINT>(object.instances.size());
         if (instances == 0) continue;
-        context->VSSetShader(activeShader->vertexShader, nullptr, 0);
-        context->IASetInputLayout(activeShader->inputLayout);
 
-        if (depthOnly) {
-            if (lightViewProj && firstCB->vertextConstantBuf) {
-                firstCB->vertextConstantBuf->data.matr = DirectX::XMMatrixTranspose(*lightViewProj);
-                firstCB->vertextConstantBuf->ApplyChanges();
-                context->VSSetConstantBuffers(0, 1, firstCB->vertextConstantBuf->GetAddressOf());
-            }
-            context->PSSetShader(nullptr, nullptr, 0);
-        } else {
-            context->PSSetShader(activeShader->pixelShader, nullptr, 0);
+        if (depthOnly && lightViewProj) {
+            SetVertexConstantBuffer(firstCB, *lightViewProj, depthOnly);
         }
         instanceBuffer.EnsureCapacity(device, instances);
 
@@ -187,7 +198,6 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
             DirectX::XMMATRIX local = object.key.meshBuffers->localMatrix;
             DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&cpu.worldMatrix);
             DirectX::XMMATRIX finalMatrix = local * world;
-
             DirectX::XMStoreFloat4x4(&id.worldMatrix, finalMatrix);
             gpuInstances.push_back(id);
         }
@@ -201,29 +211,13 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
         memcpy(map.pData, gpuInstances.data(), sizeof(InstanceData) * gpuInstances.size());
         context->Unmap(instanceBuffer.Get(), 0);
 
-        UINT strides[2] = { sizeof(Vertex), sizeof(InstanceData) };
-        UINT offsets[2] = { 0, 0 };
-        ID3D11Buffer* vbs[2] = { object.key.meshBuffers->vertexBuffer, instanceBuffer.Get() };
-        context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
-        context->IASetIndexBuffer(object.key.meshBuffers->indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+        SetBuffers(object.key.meshBuffers, instanceBuffer.Get());
 
         if (!depthOnly) {
-            if (object.key.materials) {
-                ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
-                ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
-                context->PSSetShaderResources(0, 1, &srvPtr);
-            } else {
-                ID3D11ShaderResourceView *nullSrv = nullptr;
-                context->PSSetShaderResources(0, 1, &nullSrv);
-            }
-
-            if (firstCB->pixelConstantBuf) {
-                context->PSSetConstantBuffers(0, 1, firstCB->pixelConstantBuf->GetAddressOf());
-            }
+            SetPixelResources(firstCB, object);
         }
         context->DrawIndexedInstanced(object.key.meshBuffers->indexCount, instances, 0, 0, 0);
     }
-
     if (clearAfterRender) {
         for (auto &obj : instancedObjects) {
             obj.instances.clear();
