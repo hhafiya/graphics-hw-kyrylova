@@ -51,6 +51,7 @@ public:
     GameObject cat;
     GameObject elysia;
     GameObject jinx;
+    GameObject blackCat;
 
     std::vector<Light*> lights;
     Light spotlight;

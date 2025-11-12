@@ -28,8 +28,8 @@ void Graphics::ImGui() {
     ImGui_ImplWin32_NewFrame();
 
     ImGui::NewFrame();
-    ImGui::Begin("Test");
-    ImGui::DragFloat("Shadow Bias", &shadowBias, 0.00001f, 0.0f, 0.1f, "%.5f");
+    ImGui::Begin("Shadow");
+    ImGui::DragFloat("Bias", &shadowBias, 0.00001f, 0.0f, 0.1f, "%.5f");
     ImGui::End();
     ImGui::Render();
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
@@ -41,6 +41,7 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(blackCat, blackCat.GetKeys(), cbSetNonInstanced);
 
     // Light
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -311,7 +312,7 @@ void Graphics::SetMainViewport() {
 
 bool Graphics::InitializeShaders() {
     D3D11_INPUT_ELEMENT_DESC layout_mesh[] =
-{
+    {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
 
@@ -339,7 +340,7 @@ bool Graphics::InitializeShaders() {
     }
 
     D3D11_INPUT_ELEMENT_DESC layout[] =
-{
+    {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
 
@@ -370,7 +371,7 @@ bool Graphics::InitializeShaders() {
     }
 
     D3D11_INPUT_ELEMENT_DESC shadowLayout_mesh[] =
-{
+    {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
         { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
@@ -463,17 +464,19 @@ bool Graphics::InitializeScene() {
     if (FAILED(hr)) return false;
 
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "Model is not initialized.");
+        ErrorLogger::Log( "BlackCat is not initialized.");
     if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-        ErrorLogger::Log( "Model is not initialized.");
+        ErrorLogger::Log( "BlackCat is not initialized.");
     if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "Model is not initialized.");
+        ErrorLogger::Log( "BlackCat is not initialized.");
     if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-        ErrorLogger::Log( "Model is not initialized.");
+        ErrorLogger::Log( "BlackCat is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "Model is not initialized.");
+        ErrorLogger::Log( "BlackCat is not initialized.");
     if (!jinx.Initialize(R"(..\\data\\Jinx\\jinx2.fbx)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "Model is not initialized.");
+        ErrorLogger::Log( "BlackCat is not initialized.");
+    if (!blackCat.Initialize(R"(..\\data\\BlackCat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "BlackCat is not initialized.");
 
     if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");

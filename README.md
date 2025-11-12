@@ -29,3 +29,7 @@ You can control the lamps using the camera and select which lamp to move.
 - Added specular highlights using the Blinn-Phong reflection, possible to turn off.
 - Light color, intensity, and specular power can be changed.
 
+![PCF_Comparison.png](ScreenShots/PCF_Comparison.png)\
+![NoPCF_Comparison](ScreenShots/NoPCF_Comparison.png)
+![PCF_NoComparison.png](ScreenShots/PCF_NoComparison.png)
+![![NoPCF_NoComparison.png](ScreenShots/NoPCF_NoComparison.png)

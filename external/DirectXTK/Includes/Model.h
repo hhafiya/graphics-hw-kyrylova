@@ -1,5 +1,5 @@
 //--------------------------------------------------------------------------------------
-// File: Model.h
+// File: BlackCat.h
 //
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
@@ -66,7 +66,7 @@ namespace DirectX
         class ModelMesh;
 
         //------------------------------------------------------------------------------
-        // Model loading options
+        // BlackCat loading options
         enum ModelLoaderFlags : uint32_t
         {
             ModelLoader_Clockwise = 0x0,
@@ -166,7 +166,7 @@ namespace DirectX
             // Create input layout for drawing with a custom effect.
             void __cdecl CreateInputLayout(_In_ ID3D11Device* device, _In_ IEffect* ieffect, _Outptr_ ID3D11InputLayout** iinputLayout) const;
 
-            // Change effect used by part and regenerate input layout (be sure to call Model::Modified as well)
+            // Change effect used by part and regenerate input layout (be sure to call BlackCat::Modified as well)
             void __cdecl ModifyEffect(_In_ ID3D11Device* device, _In_ const std::shared_ptr<IEffect>& ieffect, bool isalpha = false);
         };
 

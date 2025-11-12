@@ -182,7 +182,7 @@ float3 ComputeSpotLight(SpotLightData light, float3 worldPosition, float3 surfac
     return diffuseColor + specularColor;
 }
 
-float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
+float ComputeShadowFactor(float3 worldPos, float3 normal)
 {
     float4 lightSpacePos = mul(float4(worldPos, 1.0f), lightViewProj);
     lightSpacePos /= lightSpacePos.w;
@@ -206,7 +206,7 @@ float ComputeShadowFactor(float3 worldPos, float3 normal, float3 lightDirection)
     }
 
 
-    float cosTheta = saturate(dot(normal, normalize(-lightDirection)));
+    float cosTheta = saturate(dot(normal, normalize(-lightDir)));
     float angleDependentBias = shadowBias * (1.0f - cosTheta);
     float distanceToLight = length(lightSpacePos.xyz);
     float finalBias = clamp(angleDependentBias + (distanceToLight * 0.0005f), 0.0f, 0.01f);
@@ -277,8 +277,7 @@ float4 main(PS_INPUT input) : SV_TARGET
     for (int i = 0; i < dirLightCount; ++i)
         directLight += ComputeDirectionalLight(dirLights[i], worldPos, normal);
 
-    float3 shadowLightDir = lightDir;
-    float shadowFactor = ComputeShadowFactor(worldPos, normal, shadowLightDir);
+    float shadowFactor = ComputeShadowFactor(worldPos, normal);
 
     float3 totalLight = ambientLight + otherLights + directLight * shadowFactor;
 
