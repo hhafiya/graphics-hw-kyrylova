@@ -49,10 +49,10 @@ struct SpotLightData {
     float dynamicLightAttenuation_B;
     float dynamicLightAttenuation_C;
     float dynamicLightSpotCutoff;
+    float padding1;
 
     DirectX::XMFLOAT3 dynamicLightDirection;
     int specularEnabled;
-    float pad;
 };
 
 struct CB_Lights {
