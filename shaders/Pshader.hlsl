@@ -23,14 +23,7 @@ struct PointLightData
     float dynamicLightAttenuation_C;
 
     int specularEnabled;
-    float padding2;
-};
-
-cbuffer PointLightsBuffer : register(b1)
-{
-    int pointLightCount;
-    float3 padding3;
-    PointLightData pointLights[8];
+    float pad;
 };
 
 // Directional light
@@ -41,13 +34,6 @@ struct DirectionalLightData
 
     float3 dynamicLightDirection;
     int specularEnabled;
-};
-
-cbuffer DirectionalLightsBuffer : register(b2)
-{
-    int dirLightCount;
-    float3 padding5;
-    DirectionalLightData dirLights[1];
 };
 
 // Spot light
@@ -62,19 +48,24 @@ struct SpotLightData
     float dynamicLightAttenuation_B;
     float dynamicLightAttenuation_C;
     float dynamicLightSpotCutoff;
-    float padding6;
     float3 dynamicLightDirection;
     int specularEnabled;
+    float pad;
 };
 
-cbuffer SpotLightsBuffer : register(b3)
+cbuffer CB_Lights : register(b1)
 {
+    int pointLightCount;
+    int dirLightCount;
     int spotLightCount;
-    float3 padding8;
+    float pad;
+
+    PointLightData pointLights[8];
+    DirectionalLightData dirLights[1];
     SpotLightData spotLights[8];
 };
 
-cbuffer CB_Shadow : register(b4)
+cbuffer CB_Shadow : register(b2)
 {
     float4x4 lightViewProj;
     float3 lightDir;

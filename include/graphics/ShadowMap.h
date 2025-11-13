@@ -18,7 +18,7 @@ public:
     bool Initialize(ID3D11Device* device, int width, int height);
     void SetRenderTarget(ID3D11DeviceContext* context);
     void SetShaderResource(ID3D11DeviceContext* context, UINT srvSlot,  ShadowMode mode);
-    void ClearShaderResource(ID3D11DeviceContext* context, UINT slot, UINT samplerSlot = 1);
+    static void ClearShaderResource(ID3D11DeviceContext* context, UINT slot, UINT samplerSlot = 1);
     void ClearRenderTarget(ID3D11DeviceContext* context);
 
     [[nodiscard]] ID3D11DepthStencilView* GetDepthStencilView() const { return depthStencilView.Get(); };
@@ -48,6 +48,6 @@ private:
     DirectX::XMFLOAT4X4 lightViewProj{};
     ShadowMode currentShadowMode = ShadowMode::PCF_Comparison;
 
-    float shadowMapWidth{}, shadowMapHeight{};
+    int shadowMapWidth{}, shadowMapHeight{};
 };
 #endif //SHADOW_MAP_H

@@ -16,9 +16,7 @@ struct ConstantBuffers {
     ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
     ConstantBuffer<CB_VS_vertexshader> vcbWorld{};
     ConstantBuffer<CB_PS_pixelshader> pixelCB{};
-    ConstantBuffer<CB_PointLights> pointLightCB{};
-    ConstantBuffer<CB_DirectionalLights> dirLightCB{};
-    ConstantBuffer<CB_SpotLights> spotLightCB{};
+    ConstantBuffer<CB_Lights> lightCB{};
     ConstantBuffer<CB_Emission> emissionCB{};
     ConstantBuffer<CB_Shadow> shadowCB{};
 
@@ -27,9 +25,9 @@ struct ConstantBuffers {
     }
 
     void ResetLightCounts() {
-        pointLightCB.data.pointLightCount = 0;
-        dirLightCB.data.dirLightCount = 0;
-        spotLightCB.data.spotLightCount = 0;
+        lightCB.data.pointLightCount = 0;
+        lightCB.data.dirLightCount = 0;
+        lightCB.data.spotLightCount = 0;
     }
 };
 

@@ -51,9 +51,7 @@ void Light::Apply(SpotLightData &data) const {
     data.specularEnabled = specularEnabled;
 }
 
-void Light::ApplyToBuffers(ConstantBuffer<CB_PointLights>& pointCB,
-                        ConstantBuffer<CB_DirectionalLights>& dirCB,
-                        ConstantBuffer<CB_SpotLights>& spotCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
+void Light::ApplyToBuffers(ConstantBuffer<CB_Lights>& lightCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                         const DirectX::XMFLOAT3& camPos) const
 {
     if (!initialized) return;
@@ -63,19 +61,19 @@ void Light::ApplyToBuffers(ConstantBuffer<CB_PointLights>& pointCB,
     }
     switch (type) {
         case LightType::Point:
-            if (pointCB.data.pointLightCount >= 8) return;
-            Apply(pointCB.data.pointLights[pointCB.data.pointLightCount]);
-        pointCB.data.pointLightCount++;
+            if (lightCB.data.pointLightCount >= 8) return;
+            Apply(lightCB.data.pointLights[lightCB.data.pointLightCount]);
+        lightCB.data.pointLightCount++;
         break;
         case LightType::Directional:
-            if (dirCB.data.dirLightCount >= 4) return;
-            Apply(dirCB.data.dirLights[dirCB.data.dirLightCount]);
-        dirCB.data.dirLightCount++;
+            if (lightCB.data.dirLightCount >= 1) return;
+            Apply(lightCB.data.dirLights[lightCB.data.dirLightCount]);
+        lightCB.data.dirLightCount++;
         break;
         case LightType::Spot:
-            if (spotCB.data.spotLightCount >= 8) return;
-            Apply(spotCB.data.spotLights[spotCB.data.spotLightCount]);
-        spotCB.data.spotLightCount++;
+            if (lightCB.data.spotLightCount >= 8) return;
+            Apply(lightCB.data.spotLights[lightCB.data.spotLightCount]);
+        lightCB.data.spotLightCount++;
         break;
     }
 }

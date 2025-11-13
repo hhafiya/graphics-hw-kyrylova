@@ -15,7 +15,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
+    ImGui::GetIO();
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(device.Get(), deviceContext.Get());
     ImGui::StyleColorsDark();
@@ -83,7 +83,7 @@ void Graphics::RenderDepthPass() {
     shadowMap.ClearRenderTarget(deviceContext.Get());
 
     deviceContext->RSSetState(shadowRasterizerState.Get());
-    deviceContext->PSSetConstantBuffers(4, 1, cBuffers.shadowCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(2, 1, cBuffers.shadowCB.GetAddressOf());
 
     meshSystem.RenderDepthOnly(shadowMap, &shaderhndl_shadow, &shaderhndl_shadow_mesh);
     deviceContext->RSSetState(rasterizerState.Get());
@@ -112,18 +112,14 @@ void Graphics::RenderMainPass() {
 
     for (const auto& light : lights) {
         light->SetSpecularData(cBuffers.pixelCB, camPos);
-        light->ApplyToBuffers(cBuffers.pointLightCB, cBuffers.dirLightCB, cBuffers.spotLightCB, cBuffers.pixelCB, camPos);
+        light->ApplyToBuffers(cBuffers.lightCB, cBuffers.pixelCB, camPos);
     }
 
-    cBuffers.pointLightCB.ApplyChanges();
-    cBuffers.dirLightCB.ApplyChanges();
-    cBuffers.spotLightCB.ApplyChanges();
+    cBuffers.lightCB.ApplyChanges();
     cBuffers.pixelCB.ApplyChanges();
 
     deviceContext->PSSetConstantBuffers(0, 1, cBuffers.pixelCB.GetAddressOf());
-    deviceContext->PSSetConstantBuffers(1, 1, cBuffers.pointLightCB.GetAddressOf());
-    deviceContext->PSSetConstantBuffers(2, 1, cBuffers.dirLightCB.GetAddressOf());
-    deviceContext->PSSetConstantBuffers(3, 1, cBuffers.spotLightCB.GetAddressOf());
+    deviceContext->PSSetConstantBuffers(1, 1, cBuffers.lightCB.GetAddressOf());
 
     DirectX::XMMATRIX viewProj = camera.GetViewMatrix() * camera.GetProjectionMatrix();
     cBuffers.vcbViewProj.data.matr = DirectX::XMMatrixTranspose(viewProj);
@@ -287,6 +283,8 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         return false;
     }
 
+    SetMainViewport();
+
     D3D11_SAMPLER_DESC sampDesc{};
     sampDesc.Filter = D3D11_FILTER_ANISOTROPIC;
     sampDesc.MaxAnisotropy = 16;
@@ -448,13 +446,7 @@ bool Graphics::InitializeScene() {
     cBuffers.pixelCB.data.ambientIntensity = 0.1f;
     cBuffers.pixelCB.data.ambientColor = {1.0f, 1.0f, 1.0f};
 
-    hr = cBuffers.pointLightCB.Initialize(device.Get(), deviceContext.Get());
-    if (FAILED(hr)) return false;
-
-    hr = cBuffers.dirLightCB.Initialize(device.Get(), deviceContext.Get());
-    if (FAILED(hr)) return false;
-
-    hr = cBuffers.spotLightCB.Initialize(device.Get(), deviceContext.Get());
+    hr = cBuffers.lightCB.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) return false;
 
     hr = cBuffers.emissionCB.Initialize(device.Get(), deviceContext.Get());
@@ -496,7 +488,7 @@ bool Graphics::InitializeScene() {
     spotlight.SetIntensity(0.95f);
     spotlight.SetSpecularIntensity(1.0f);
     spotlight.SetSpecularPower(32.0f);
-    //
+
     dirlight.EnableSpecular();
     dirlight.SetIntensity(0.8);
     dirlight.SetSpecularIntensity(1.0f);
@@ -508,20 +500,20 @@ bool Graphics::InitializeScene() {
     pointlight1.SetSpecularIntensity(2.0f);
     pointlight1.SetSpecularPower(128.0f);
     pointlight1.SetColor(1.0f, 0.2f, 0.2f);
-    //
+
     pointlight2.EnableSpecular();
     pointlight2.SetIntensity(1.0f);
     pointlight2.SetSpecularIntensity(2.0f);
     pointlight2.SetSpecularPower(128.0f);
     pointlight2.SetColor(1.0f, 0.2f, 0.5f);
-    pointlight2.SetAttenuation(1.0f, 0.2f, 0.05f);
-    //
+    pointlight2.SetAttenuation(0.2f, 0.2f, 0.2f);
+
     pointlight3.EnableSpecular();
     pointlight3.SetIntensity(1.0f);
     pointlight3.SetSpecularIntensity(2.0f);
     pointlight3.SetSpecularPower(128.0f);
     pointlight3.SetColor(0.0f, 1.0f, 0.2f);
-    pointlight3.SetAttenuation(1.0f, 0.2f, 0.05f);
+    pointlight3.SetAttenuation(0.2f, 0.2f, 0.2f);
 
     lights.push_back(&spotlight);
     lights.push_back(&dirlight);

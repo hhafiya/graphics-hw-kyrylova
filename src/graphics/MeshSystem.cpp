@@ -89,7 +89,7 @@ void MeshSystem::SetPixelResources(ConstantBufferSet* cbSet, const Object& objec
         }
         if (cbSet->emissionConstantBuf) {
             UpdateEmissionConstantBuffer(cbSet, object);
-            context->PSSetConstantBuffers(5, 1, cbSet->emissionConstantBuf->GetAddressOf());
+            context->PSSetConstantBuffers(3, 1, cbSet->emissionConstantBuf->GetAddressOf());
         }
     }
     if (object.key.materials) {

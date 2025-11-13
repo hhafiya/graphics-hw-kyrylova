@@ -1,4 +1,4 @@
-cbuffer EmissionBuffer : register(b5)
+cbuffer EmissionBuffer : register(b3)
 {
     float3 color;
     float intensity;

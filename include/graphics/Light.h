@@ -43,9 +43,7 @@ public:
     void Apply(DirectionalLightData &data) const;
     void Apply(SpotLightData &data) const;
 
-    void ApplyToBuffers(ConstantBuffer<CB_PointLights>& pointCB,
-                        ConstantBuffer<CB_DirectionalLights>& dirCB,
-                        ConstantBuffer<CB_SpotLights>& spotCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
+    void ApplyToBuffers(ConstantBuffer<CB_Lights>& lightCB, ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                         const DirectX::XMFLOAT3& camPos) const;
 
     void SetColor(const DirectX::XMFLOAT3& color);
