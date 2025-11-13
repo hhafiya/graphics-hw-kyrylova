@@ -14,7 +14,8 @@ class Mesh {
 public:
     Mesh(ID3D11Device *device, ID3D11DeviceContext *deviceContext,
          std::vector<Vertex> &vertices, std::vector<DWORD> &indices,
-         std::vector<Texture> &textures, const DirectX::XMMATRIX &transformMatrix);
+         std::vector<Texture> &textures, const DirectX::XMMATRIX &transformMatrix,
+         float opacity);
 
     Mesh(const Mesh &mesh);
     [[nodiscard]] const DirectX::XMMATRIX& GetTransformMatrix() const;
@@ -22,6 +23,7 @@ public:
     [[nodiscard]] ID3D11Buffer* GetVertexBuffer() const { return vertexbuffer.Get(); }
     [[nodiscard]] ID3D11Buffer* GetIndexBuffer() const { return indexbuffer.Get(); }
     [[nodiscard]] const std::vector<Texture>& GetTextures() const { return textures; }
+    float GetOpacity() const { return opacity; }
     [[nodiscard]] UINT GetIndexCount() const { return indexbuffer.IndexCount(); }
 
 private:
@@ -29,6 +31,7 @@ private:
     IndexBuffer indexbuffer;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> deviceContext;
     std::vector<Texture> textures;
+    float opacity;
     DirectX::XMMATRIX transformMatrix;
 };
 

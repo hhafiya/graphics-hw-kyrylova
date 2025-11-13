@@ -74,7 +74,10 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
     aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
     std::vector<Texture> diffuseTextures = LoadMaterialTextures(material, aiTextureType::aiTextureType_DIFFUSE, scene);
     textures.insert(textures.end(), diffuseTextures.begin(), diffuseTextures.end());
-    return Mesh(device, deviceContext, vertices, indices, textures, transformMatrix);
+    float opacity = 1.0f;
+    aiGetMaterialFloat(material, AI_MATKEY_OPACITY, &opacity);
+
+    return Mesh(device, deviceContext, vertices, indices, textures, transformMatrix, opacity);
 }
 
 TextureStorageType Model::DetermineTextureStorageType(const aiScene *pScene, aiMaterial *pMat, unsigned int index,

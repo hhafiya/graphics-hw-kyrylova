@@ -53,6 +53,10 @@ void Graphics::PrepareSceneObjects() {
     // Instanced objects
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
+
+    // Transperent objects
+    meshSystem.CreateTransparent(sqr, sqr.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateTransparent(sqr2, sqr2.GetKeys(), cbSetNonInstanced);
 }
 
 void Graphics::RenderDepthPass() {
@@ -103,7 +107,6 @@ void Graphics::RenderMainPass() {
     deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     deviceContext->OMSetDepthStencilState(depthStencilState.Get(), 0);
     deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
-    deviceContext->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFF);
     deviceContext->RSSetState(rasterizerState.Get());
 
     cBuffers.ResetLightCounts();
@@ -128,6 +131,11 @@ void Graphics::RenderMainPass() {
 
     meshSystem.RenderNonInstanced();
     meshSystem.RenderInstanced();
+
+    deviceContext->RSSetState(transparentRasterizerState.Get());
+    DirectX::XMFLOAT3 cameraPos;
+    DirectX::XMStoreFloat3(&cameraPos, camera.GetPositionVector());
+    meshSystem.RenderTransparent(cameraPos);
 }
 
 
@@ -239,12 +247,33 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         return false;
     }
 
+    D3D11_DEPTH_STENCIL_DESC dsDescTransparent{};
+    dsDescTransparent.DepthEnable = true;
+    dsDescTransparent.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
+    dsDescTransparent.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
+    dsDescTransparent.StencilEnable = FALSE;
+    hr = device->CreateDepthStencilState(&dsDescTransparent, depthWriteOffState.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create depth stencil state.");
+        return false;
+    }
+
     CD3D11_RASTERIZER_DESC rasterizerDesc(D3D11_DEFAULT);
     rasterizerDesc.CullMode = D3D11_CULL_MODE::D3D11_CULL_BACK;
     rasterizerDesc.FillMode = D3D11_FILL_MODE::D3D11_FILL_SOLID;
     hr = device->CreateRasterizerState(&rasterizerDesc, rasterizerState.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create rasterizer state.");
+        return false;
+    }
+
+    CD3D11_RASTERIZER_DESC transparentRasterizerDesc(D3D11_DEFAULT);
+    transparentRasterizerDesc.CullMode = D3D11_CULL_NONE;
+    transparentRasterizerDesc.FillMode = D3D11_FILL_SOLID;
+    hr = device->CreateRasterizerState(&transparentRasterizerDesc,
+                                       transparentRasterizerState.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create transparent rasterizer state.");
         return false;
     }
 
@@ -282,6 +311,7 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
         ErrorLogger::Log(hr, "Failed to create blend state.");
         return false;
     }
+    meshSystem.SetStates(depthStencilState.Get(), depthWriteOffState.Get(), blendState.Get());
 
     SetMainViewport();
 
@@ -469,6 +499,12 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!blackCat.Initialize(R"(..\\data\\BlackCat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
+    if (!sqr.Initialize(R"(..\\data\\Test\\sqr.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "BlackCat is not initialized.");
+    if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "BlackCat is not initialized.");
+    sqr.SetPosition(0.0f, 5.0f, 0.0f);
+    sqr2.SetPosition(0.0f, 5.0f, 2.0f);
 
     if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");

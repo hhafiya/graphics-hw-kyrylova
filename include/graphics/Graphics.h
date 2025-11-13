@@ -50,6 +50,8 @@ public:
     GameObject elysia;
     GameObject jinx;
     GameObject blackCat;
+    GameObject sqr;
+    GameObject sqr2;
 
     std::vector<Light*> lights;
     Light spotlight;
@@ -88,6 +90,7 @@ private:
     ConstantBuffers cBuffers;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> transparentRasterizerState;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> shadowRasterizerState;
     Microsoft::WRL::ComPtr<ID3D11BlendState> blendState;
 
@@ -98,6 +101,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthStencilView;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> depthStencilBuffer;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthStencilState;
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthWriteOffState;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
 
     int windowWidth = 0;

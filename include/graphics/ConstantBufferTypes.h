@@ -15,7 +15,9 @@ struct CB_PS_pixelshader {
     float specularIntensity;
 
     float specularPower;
-    float padding[3];
+    DirectX::XMFLOAT3 padding1;
+
+    float materialOpacity;
 };
 
 struct PointLightData {

@@ -26,6 +26,7 @@ std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgr
         //material struct
         auto *pmaterial = new Material();
         pmaterial->textures = mesh.GetTextures();
+        pmaterial->opacity = mesh.GetOpacity();
 
         buffersList.push_back(pbuffer);
         materialsList.push_back(pmaterial);
@@ -58,6 +59,85 @@ void MeshSystem::AddInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &w
     instancedObjects.push_back(std::move(obj));
 }
 
+void MeshSystem::AddTransparent(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet) {
+    Object obj{};
+    obj.key = key;
+    obj.instances.push_back({worldMatr, &cbSet});
+    transparentObjects.push_back(std::move(obj));
+}
+
+void MeshSystem::SetStates(ID3D11DepthStencilState* depthOn, ID3D11DepthStencilState* depthOff,
+                           ID3D11BlendState* blend)
+{
+    depthWriteOn = depthOn;
+    depthWriteOff = depthOff;
+    blendState = blend;
+}
+
+void MeshSystem::EnableTransparentState()
+{
+    float blendFactor[4] = { 0,0,0,0 };
+
+    // Depth test ON, depth write OFF
+    context->OMSetDepthStencilState(depthWriteOff, 1);
+    context->OMSetBlendState(blendState, blendFactor, 0xffffffff);
+}
+
+void MeshSystem::DisableTransparentState()
+{
+    float blendFactor[4] = { 0,0,0,0 };
+
+    // Depth write ON
+    context->OMSetDepthStencilState(depthWriteOn, 1);
+    // Blending OFF
+    context->OMSetBlendState(nullptr, blendFactor, 0xffffffff);
+}
+
+void MeshSystem::RenderTransparent(const DirectX::XMFLOAT3& cameraPos)
+{
+    if (transparentObjects.empty())
+        return;
+    std::sort(transparentObjects.begin(), transparentObjects.end(),
+    [&](const Object& a, const Object& b)
+    {
+        DirectX::XMVECTOR cam = DirectX::XMLoadFloat3(&cameraPos);
+        DirectX::XMVECTOR posA = DirectX::XMLoadFloat4(&reinterpret_cast<const DirectX::XMFLOAT4*>(&a.instances[0].worldMatrix)[3]);
+        DirectX::XMVECTOR posB = DirectX::XMLoadFloat4(&reinterpret_cast<const DirectX::XMFLOAT4*>(&b.instances[0].worldMatrix)[3]);
+        DirectX::XMVECTOR diffA = DirectX::XMVectorSubtract(cam, posA);
+        DirectX::XMVECTOR diffB = DirectX::XMVectorSubtract(cam, posB);
+        float distA = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(diffA));
+        float distB = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(diffB));
+
+        return distA > distB; // far → near
+    });
+
+    EnableTransparentState();
+    for (auto& object : transparentObjects)
+    {
+        if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
+            ErrorLogger::Log("Transparent object misses buffer, shader or instances");
+            continue;
+        }
+
+        ShaderProgram* activeShader = object.key.shaderProgram;
+        SetShaderAndLayout(activeShader, false);
+
+        ConstantBufferSet* cbSet = object.instances[0].cbSet;
+
+        DirectX::XMMATRIX worldMatrix = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
+        DirectX::XMMATRIX finalMatrix = object.key.meshBuffers->localMatrix * worldMatrix;
+
+        SetVertexConstantBuffer(cbSet, finalMatrix, false);
+        SetPixelResources(cbSet, object);
+        SetBuffers(object.key.meshBuffers);
+
+        context->DrawIndexed(object.key.meshBuffers->indexCount, 0, 0);
+    }
+    DisableTransparentState();
+    transparentObjects.clear();
+}
+
+
 // helpers
 void MeshSystem::SetShaderAndLayout(ShaderProgram* activeShader, bool depthOnly) {
     context->VSSetShader(activeShader->vertexShader, nullptr, 0);
@@ -85,6 +165,12 @@ void MeshSystem::SetVertexConstantBuffer(ConstantBufferSet* cbSet, const DirectX
 void MeshSystem::SetPixelResources(ConstantBufferSet* cbSet, const Object& object) {
     if (cbSet) {
         if (cbSet->pixelConstantBuf) {
+            if (object.key.materials) {
+                cbSet->pixelConstantBuf->data.materialOpacity = object.key.materials->opacity;
+            } else {
+                cbSet->pixelConstantBuf->data.materialOpacity = 1.0f;
+            }
+            cbSet->pixelConstantBuf->ApplyChanges();
             context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
         }
         if (cbSet->emissionConstantBuf) {
@@ -255,6 +341,16 @@ void MeshSystem::CreateNonInstanced(const GameObject &obj, const std::vector<Obj
     DirectX::XMStoreFloat4x4(&worldF, objWorld);
     for (auto &key: keys) {
         AddNonInstanced(key, worldF, cbSet, emissionLightIndex);
+    }
+}
+
+void MeshSystem::CreateTransparent(const GameObject &obj, const std::vector<ObjectKey> &keys,
+                                      ConstantBufferSet &cbSet) {
+    DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
+    DirectX::XMFLOAT4X4 worldF{};
+    DirectX::XMStoreFloat4x4(&worldF, objWorld);
+    for (auto &key: keys) {
+        AddTransparent(key, worldF, cbSet);
     }
 }
 

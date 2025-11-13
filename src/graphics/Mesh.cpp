@@ -5,10 +5,11 @@ Mesh::Mesh(ID3D11Device *device,
            std::vector<Vertex> &vertices,
            std::vector<DWORD> &indices,
            std::vector<Texture> &m_textures,
-           const DirectX::XMMATRIX &m_transformMatrix) {
+           const DirectX::XMMATRIX &m_transformMatrix, float m_opacity) {
     deviceContext = m_deviceContext;
     textures = m_textures;
     transformMatrix = m_transformMatrix;
+    opacity = m_opacity;
 
     HRESULT hr = vertexbuffer.Initialize(device, vertices.data(), vertices.size());
     if (FAILED(hr)) {
@@ -27,6 +28,7 @@ Mesh::Mesh(const Mesh &mesh) {
     vertexbuffer = mesh.vertexbuffer;
     textures = mesh.textures;
     transformMatrix = mesh.transformMatrix;
+    opacity = mesh.opacity;
 }
 
 const DirectX::XMMATRIX& Mesh::GetTransformMatrix() const {

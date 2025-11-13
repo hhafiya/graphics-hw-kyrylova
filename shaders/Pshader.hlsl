@@ -8,6 +8,8 @@ cbuffer pixelBuffer : register(b0)
 
     float specularPower;
     float3 padding1;
+
+    float materialOpacity;
 };
 
 // Point light
@@ -252,7 +254,10 @@ float4 main(PS_INPUT input) : SV_TARGET
 {
     float3 normal = normalize(input.inNormal);
     float3 worldPos = input.inWorldPos;
-    float3 pixelColor = objTexture.Sample(objSamplerState, input.inTexCoord);
+
+    float4 texColor = objTexture.Sample(objSamplerState, input.inTexCoord);
+    float3 pixelColor = texColor.rgb;
+    float pixelAlpha = texColor.a;
 
     float3 ambientLight = ambientIntensity * ambientColor;
     float3 directLight = float3(0, 0, 0);
@@ -272,5 +277,7 @@ float4 main(PS_INPUT input) : SV_TARGET
     float3 totalLight = ambientLight + otherLights + directLight * shadowFactor;
 
     float3 finalColor = pixelColor * totalLight;
-    return float4(finalColor, 1.0f);
+    float finalAlpha = pixelAlpha * materialOpacity;
+
+    return float4(finalColor, finalAlpha);
 }
