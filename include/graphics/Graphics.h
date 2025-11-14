@@ -52,6 +52,7 @@ public:
     GameObject blackCat;
     GameObject sqr;
     GameObject sqr2;
+    GameObject potion;
 
     std::vector<Light*> lights;
     Light spotlight;

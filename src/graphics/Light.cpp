@@ -113,6 +113,12 @@ void Light::SetDirection(const DirectX::XMVECTOR& dir) {
     DirectX::XMStoreFloat3(&direction, v);
 }
 
+void Light::SetDirection(float x, float y, float z) {
+    DirectX::XMVECTOR v = DirectX::XMVectorSet(x, y, z, 0.0f);
+    v = DirectX::XMVector3Normalize(v);
+    DirectX::XMStoreFloat3(&direction, v);
+}
+
 void Light::SetSpotDirection(const DirectX::XMVECTOR& dir) {
     DirectX::XMVECTOR v = DirectX::XMVector3Normalize(dir);
     DirectX::XMStoreFloat3(&spotDirection, v);

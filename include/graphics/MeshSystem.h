@@ -68,9 +68,9 @@ public:
     void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
     void AddTransparent(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet);
 
-    // main render functions
     void RenderNonInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
          bool clearAfterRender = true);
+    void RenderTransparent();
     void RenderInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
          bool clearAfterRender = true);
     void RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader, ShaderProgram* depthOnlyShaderMesh);
@@ -81,14 +81,8 @@ public:
                                       int total, float spacing,
                                       ConstantBufferSet &cbSet);
 
-    void CreateTransparent(const GameObject &obj, const std::vector<ObjectKey> &keys,
-                                      ConstantBufferSet &cbSet);
-    void RenderTransparent(const DirectX::XMFLOAT3& cameraPos);
-
+    void SetStates(ID3D11DepthStencilState* depthOn, ID3D11DepthStencilState* depthOff, ID3D11BlendState* blend);
     void SetLights(std::vector<Light*>* lightsVec);
-
-    void SetStates(ID3D11DepthStencilState* depthOn, ID3D11DepthStencilState* depthOff,
-                           ID3D11BlendState* blend);
 
 
     Camera camera;
@@ -114,7 +108,7 @@ private:
     ID3D11BlendState* blendState;
 
     void ClearBuffers();
-private:
+
     // helpers
     void SetShaderAndLayout(ShaderProgram* activeShader, bool depthOnly);
     ShaderProgram* GetActiveShader(bool depthOnly, ShaderProgram* overrideShader, ShaderProgram* defaultShader);
@@ -122,6 +116,7 @@ private:
     void SetPixelResources(ConstantBufferSet* cbSet, const Object& object);
     void UpdateEmissionConstantBuffer(ConstantBufferSet* cbSet, const Object& object);
     void SetBuffers(const MeshBuffers* meshBuffers, ID3D11Buffer* additionalBuffer = nullptr);
+    static void SortTransparentObjects(std::vector<Object>& objects, const DirectX::XMFLOAT3& cameraPos);
 
     void EnableTransparentState();
     void DisableTransparentState();

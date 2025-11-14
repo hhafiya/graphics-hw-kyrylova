@@ -54,6 +54,7 @@ public:
     void SetSpotDirection(const DirectX::XMFLOAT3& dir);
     void SetDirection(const DirectX::XMVECTOR& dir);
     void SetSpotDirection(const DirectX::XMVECTOR& dir);
+    void SetDirection(float x, float y, float z);
     void SetSpotCutoff(float cutoff);
 
     void EnableSpecular();

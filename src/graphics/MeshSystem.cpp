@@ -66,160 +66,11 @@ void MeshSystem::AddTransparent(const ObjectKey &key, const DirectX::XMFLOAT4X4 
     transparentObjects.push_back(std::move(obj));
 }
 
-void MeshSystem::SetStates(ID3D11DepthStencilState* depthOn, ID3D11DepthStencilState* depthOff,
-                           ID3D11BlendState* blend)
-{
-    depthWriteOn = depthOn;
-    depthWriteOff = depthOff;
-    blendState = blend;
-}
-
-void MeshSystem::EnableTransparentState()
-{
-    float blendFactor[4] = { 0,0,0,0 };
-
-    // Depth test ON, depth write OFF
-    context->OMSetDepthStencilState(depthWriteOff, 1);
-    context->OMSetBlendState(blendState, blendFactor, 0xffffffff);
-}
-
-void MeshSystem::DisableTransparentState()
-{
-    float blendFactor[4] = { 0,0,0,0 };
-
-    // Depth write ON
-    context->OMSetDepthStencilState(depthWriteOn, 1);
-    // Blending OFF
-    context->OMSetBlendState(nullptr, blendFactor, 0xffffffff);
-}
-
-void MeshSystem::RenderTransparent(const DirectX::XMFLOAT3& cameraPos)
-{
-    if (transparentObjects.empty())
-        return;
-    std::sort(transparentObjects.begin(), transparentObjects.end(),
-    [&](const Object& a, const Object& b)
-    {
-        DirectX::XMVECTOR cam = DirectX::XMLoadFloat3(&cameraPos);
-        DirectX::XMVECTOR posA = DirectX::XMLoadFloat4(&reinterpret_cast<const DirectX::XMFLOAT4*>(&a.instances[0].worldMatrix)[3]);
-        DirectX::XMVECTOR posB = DirectX::XMLoadFloat4(&reinterpret_cast<const DirectX::XMFLOAT4*>(&b.instances[0].worldMatrix)[3]);
-        DirectX::XMVECTOR diffA = DirectX::XMVectorSubtract(cam, posA);
-        DirectX::XMVECTOR diffB = DirectX::XMVectorSubtract(cam, posB);
-        float distA = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(diffA));
-        float distB = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(diffB));
-
-        return distA > distB; // far → near
-    });
-
-    EnableTransparentState();
-    for (auto& object : transparentObjects)
-    {
-        if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
-            ErrorLogger::Log("Transparent object misses buffer, shader or instances");
-            continue;
-        }
-
-        ShaderProgram* activeShader = object.key.shaderProgram;
-        SetShaderAndLayout(activeShader, false);
-
-        ConstantBufferSet* cbSet = object.instances[0].cbSet;
-
-        DirectX::XMMATRIX worldMatrix = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
-        DirectX::XMMATRIX finalMatrix = object.key.meshBuffers->localMatrix * worldMatrix;
-
-        SetVertexConstantBuffer(cbSet, finalMatrix, false);
-        SetPixelResources(cbSet, object);
-        SetBuffers(object.key.meshBuffers);
-
-        context->DrawIndexed(object.key.meshBuffers->indexCount, 0, 0);
-    }
-    DisableTransparentState();
-    transparentObjects.clear();
-}
-
-
-// helpers
-void MeshSystem::SetShaderAndLayout(ShaderProgram* activeShader, bool depthOnly) {
-    context->VSSetShader(activeShader->vertexShader, nullptr, 0);
-    if (!depthOnly)
-        context->PSSetShader(activeShader->pixelShader, nullptr, 0);
-    context->IASetInputLayout(activeShader->inputLayout);
-}
-
-ShaderProgram* MeshSystem::GetActiveShader(bool depthOnly, ShaderProgram* overrideShader, ShaderProgram* defaultShader) {
-    return depthOnly && overrideShader ? overrideShader : defaultShader;
-}
-
-void MeshSystem::SetVertexConstantBuffer(ConstantBufferSet* cbSet, const DirectX::XMMATRIX& finalMatrix, bool depthOnly) {
-    if (cbSet && cbSet->vertextConstantBuf) {
-        cbSet->vertextConstantBuf->data.matr = DirectX::XMMatrixTranspose(finalMatrix);
-        cbSet->vertextConstantBuf->ApplyChanges();
-        if (depthOnly) {
-            context->VSSetConstantBuffers(0, 1, cbSet->vertextConstantBuf->GetAddressOf());
-        } else {
-            context->VSSetConstantBuffers(1, 1, cbSet->vertextConstantBuf->GetAddressOf());
-        }
-    }
-}
-
-void MeshSystem::SetPixelResources(ConstantBufferSet* cbSet, const Object& object) {
-    if (cbSet) {
-        if (cbSet->pixelConstantBuf) {
-            if (object.key.materials) {
-                cbSet->pixelConstantBuf->data.materialOpacity = object.key.materials->opacity;
-            } else {
-                cbSet->pixelConstantBuf->data.materialOpacity = 1.0f;
-            }
-            cbSet->pixelConstantBuf->ApplyChanges();
-            context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
-        }
-        if (cbSet->emissionConstantBuf) {
-            UpdateEmissionConstantBuffer(cbSet, object);
-            context->PSSetConstantBuffers(3, 1, cbSet->emissionConstantBuf->GetAddressOf());
-        }
-    }
-    if (object.key.materials) {
-        ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
-        ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
-        context->PSSetShaderResources(0, 1, &srvPtr);
-    } else {
-        ID3D11ShaderResourceView *nullSrv = nullptr;
-        context->PSSetShaderResources(0, 1, &nullSrv);
-    }
-}
-
-void MeshSystem::UpdateEmissionConstantBuffer(ConstantBufferSet* cbSet, const Object& object) {
-    if (object.emissionLightIndex >= 0 &&
-        lights &&
-        object.emissionLightIndex < static_cast<int>(lights->size()) &&
-        (*lights)[object.emissionLightIndex])
-    {
-        cbSet->emissionConstantBuf->data.color = (*lights)[object.emissionLightIndex]->lightColor;
-        cbSet->emissionConstantBuf->data.intensity = (*lights)[object.emissionLightIndex]->lightIntensity;
-    } else {
-        cbSet->emissionConstantBuf->data.color = {0.0f, 0.0f, 0.0f};
-        cbSet->emissionConstantBuf->data.intensity = 0.0f;
-    }
-    cbSet->emissionConstantBuf->ApplyChanges();
-}
-
-void MeshSystem::SetBuffers(const MeshBuffers* meshBuffers, ID3D11Buffer* additionalBuffer) {
-    UINT stride = sizeof(Vertex);
-    UINT offset = 0;
-
-    if (additionalBuffer) {
-        UINT strides[2] = { sizeof(Vertex), sizeof(InstanceData) };
-        UINT offsets[2] = { 0, 0 };
-        ID3D11Buffer* vbs[2] = { meshBuffers->vertexBuffer, additionalBuffer };
-        context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
-    } else {
-        context->IASetVertexBuffers(0, 1, &meshBuffers->vertexBuffer, &stride, &offset);
-    }
-    context->IASetIndexBuffer(meshBuffers->indexBuffer, DXGI_FORMAT_R32_UINT, 0);
-}
-
 // main render
 void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lightViewProj, ShaderProgram* overrideShader, bool clearAfterRender) {
+    if (nonInstancedObjects.empty())
+        return;
+    ShaderProgram* lastShader = nullptr;
     for (auto &object : nonInstancedObjects) {
         if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
             ErrorLogger::Log("Non-instanced object misses buffer, shader or instances");
@@ -229,13 +80,16 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lig
             continue;
         }
         ShaderProgram* activeShader = GetActiveShader(depthOnly, overrideShader, object.key.shaderProgram);
-        SetShaderAndLayout(activeShader, depthOnly);
+        if (activeShader != lastShader) {
+            SetShaderAndLayout(activeShader, depthOnly);
+            lastShader = activeShader;
+        }
 
         ConstantBufferSet *cbSet = object.instances[0].cbSet;
         DirectX::XMMATRIX worldMatrix = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
         DirectX::XMMATRIX finalMatrix = object.key.meshBuffers->localMatrix * worldMatrix;
 
-        if (lightViewProj)
+        if (depthOnly && lightViewProj)
             finalMatrix *= *lightViewProj;
 
         SetVertexConstantBuffer(cbSet, finalMatrix, depthOnly);
@@ -250,6 +104,40 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lig
         nonInstancedObjects.clear();
     }
 }
+
+void MeshSystem::RenderTransparent() {
+    if (transparentObjects.empty())
+        return;
+    ShaderProgram* lastShader = nullptr;
+    DirectX::XMFLOAT3 cameraPos = camera.GetPositionFloat3();
+    SortTransparentObjects(transparentObjects, cameraPos);
+    EnableTransparentState();
+
+    for (auto &object: transparentObjects) {
+        if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty())
+            continue;
+
+        ShaderProgram* activeShader = object.key.shaderProgram;
+        if (activeShader != lastShader) {
+            SetShaderAndLayout(activeShader, false);
+            lastShader = activeShader;
+        }
+
+        ConstantBufferSet *cbSet = object.instances[0].cbSet;
+        DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
+        DirectX::XMMATRIX finalMatrix = object.key.meshBuffers->localMatrix * world;
+
+        SetVertexConstantBuffer(cbSet, finalMatrix, false);
+        SetPixelResources(cbSet, object);
+
+        SetBuffers(object.key.meshBuffers);
+        context->DrawIndexed(object.key.meshBuffers->indexCount, 0, 0);
+    }
+
+    DisableTransparentState();
+    transparentObjects.clear();
+}
+
 
 void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightViewProj, ShaderProgram* overrideShader, bool clearAfterRender) {
     if (instancedObjects.empty()) {
@@ -339,18 +227,12 @@ void MeshSystem::CreateNonInstanced(const GameObject &obj, const std::vector<Obj
     DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
     DirectX::XMFLOAT4X4 worldF{};
     DirectX::XMStoreFloat4x4(&worldF, objWorld);
-    for (auto &key: keys) {
-        AddNonInstanced(key, worldF, cbSet, emissionLightIndex);
-    }
-}
-
-void MeshSystem::CreateTransparent(const GameObject &obj, const std::vector<ObjectKey> &keys,
-                                      ConstantBufferSet &cbSet) {
-    DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
-    DirectX::XMFLOAT4X4 worldF{};
-    DirectX::XMStoreFloat4x4(&worldF, objWorld);
-    for (auto &key: keys) {
-        AddTransparent(key, worldF, cbSet);
+    for (auto &key : keys) {
+        if (key.materials && key.materials->opacity < 1.0f) {
+            AddTransparent(key, worldF, cbSet);
+        } else {
+            AddNonInstanced(key, worldF, cbSet, emissionLightIndex);
+        }
     }
 }
 
@@ -378,6 +260,142 @@ void MeshSystem::CreateInstancedGrid(const GameObject &obj, const std::vector<Ob
             ++placed;
         }
     }
+}
+
+void MeshSystem::SetStates(ID3D11DepthStencilState* depthOn, ID3D11DepthStencilState* depthOff,
+                           ID3D11BlendState* blend)
+{
+    depthWriteOn = depthOn;
+    depthWriteOff = depthOff;
+    blendState = blend;
+}
+
+void MeshSystem::EnableTransparentState()
+{
+    float blendFactor[4] = { 0,0,0,0 };
+
+    // Depth test ON, depth write OFF
+    context->OMSetDepthStencilState(depthWriteOff, 1);
+    context->OMSetBlendState(blendState, blendFactor, 0xffffffff);
+}
+
+void MeshSystem::DisableTransparentState()
+{
+    float blendFactor[4] = { 0,0,0,0 };
+
+    // Depth write ON
+    context->OMSetDepthStencilState(depthWriteOn, 1);
+    // Blending OFF
+    context->OMSetBlendState(nullptr, blendFactor, 0xffffffff);
+}
+
+
+// helpers
+void MeshSystem::SetShaderAndLayout(ShaderProgram* activeShader, bool depthOnly) {
+    context->VSSetShader(activeShader->vertexShader, nullptr, 0);
+    if (!depthOnly)
+        context->PSSetShader(activeShader->pixelShader, nullptr, 0);
+    context->IASetInputLayout(activeShader->inputLayout);
+}
+
+ShaderProgram* MeshSystem::GetActiveShader(bool depthOnly, ShaderProgram* overrideShader, ShaderProgram* defaultShader) {
+    return depthOnly && overrideShader ? overrideShader : defaultShader;
+}
+
+void MeshSystem::SetVertexConstantBuffer(ConstantBufferSet* cbSet, const DirectX::XMMATRIX& finalMatrix, bool depthOnly) {
+    if (cbSet && cbSet->vertextConstantBuf) {
+        cbSet->vertextConstantBuf->data.matr = DirectX::XMMatrixTranspose(finalMatrix);
+        cbSet->vertextConstantBuf->ApplyChanges();
+        if (depthOnly) {
+            context->VSSetConstantBuffers(0, 1, cbSet->vertextConstantBuf->GetAddressOf());
+        } else {
+            context->VSSetConstantBuffers(1, 1, cbSet->vertextConstantBuf->GetAddressOf());
+        }
+    }
+}
+
+void MeshSystem::SetPixelResources(ConstantBufferSet* cbSet, const Object& object) {
+    if (cbSet) {
+        if (cbSet->pixelConstantBuf) {
+            if (object.key.materials) {
+                cbSet->pixelConstantBuf->data.materialOpacity = object.key.materials->opacity;
+            } else {
+                cbSet->pixelConstantBuf->data.materialOpacity = 1.0f;
+            }
+            cbSet->pixelConstantBuf->ApplyChanges();
+            context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
+        }
+        if (cbSet->emissionConstantBuf) {
+            UpdateEmissionConstantBuffer(cbSet, object);
+            context->PSSetConstantBuffers(3, 1, cbSet->emissionConstantBuf->GetAddressOf());
+        }
+    }
+    if (object.key.materials) {
+        ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
+        ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
+        context->PSSetShaderResources(0, 1, &srvPtr);
+    } else {
+        ID3D11ShaderResourceView *nullSrv = nullptr;
+        context->PSSetShaderResources(0, 1, &nullSrv);
+    }
+}
+
+void MeshSystem::UpdateEmissionConstantBuffer(ConstantBufferSet* cbSet, const Object& object) {
+    if (object.emissionLightIndex >= 0 &&
+        lights &&
+        object.emissionLightIndex < static_cast<int>(lights->size()) &&
+        (*lights)[object.emissionLightIndex])
+    {
+        cbSet->emissionConstantBuf->data.color = (*lights)[object.emissionLightIndex]->lightColor;
+        cbSet->emissionConstantBuf->data.intensity = (*lights)[object.emissionLightIndex]->lightIntensity;
+    } else {
+        cbSet->emissionConstantBuf->data.color = {0.0f, 0.0f, 0.0f};
+        cbSet->emissionConstantBuf->data.intensity = 0.0f;
+    }
+    cbSet->emissionConstantBuf->ApplyChanges();
+}
+
+void MeshSystem::SetBuffers(const MeshBuffers* meshBuffers, ID3D11Buffer* additionalBuffer) {
+    UINT stride = sizeof(Vertex);
+    UINT offset = 0;
+
+    if (additionalBuffer) {
+        UINT strides[2] = { sizeof(Vertex), sizeof(InstanceData) };
+        UINT offsets[2] = { 0, 0 };
+        ID3D11Buffer* vbs[2] = { meshBuffers->vertexBuffer, additionalBuffer };
+        context->IASetVertexBuffers(0, 2, vbs, strides, offsets);
+    } else {
+        context->IASetVertexBuffers(0, 1, &meshBuffers->vertexBuffer, &stride, &offset);
+    }
+    context->IASetIndexBuffer(meshBuffers->indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+}
+
+void MeshSystem::SortTransparentObjects(
+    std::vector<Object> &objects,
+    const DirectX::XMFLOAT3 &cameraPos) {
+    if (objects.size() <= 1)
+        return;
+
+    DirectX::XMVECTOR cam = DirectX::XMLoadFloat3(&cameraPos);
+
+    std::sort(objects.begin(), objects.end(),
+              [&](const Object &a, const Object &b) {
+                  DirectX::XMVECTOR posA = DirectX::XMLoadFloat4(
+                      &reinterpret_cast<const DirectX::XMFLOAT4 *>(&a.instances[0].worldMatrix)[3]
+                  );
+                  DirectX::XMVECTOR posB = DirectX::XMLoadFloat4(
+                      &reinterpret_cast<const DirectX::XMFLOAT4 *>(&b.instances[0].worldMatrix)[3]
+                  );
+
+                  float distA = DirectX::XMVectorGetX(
+                      DirectX::XMVector3LengthSq(DirectX::XMVectorSubtract(cam, posA))
+                  );
+                  float distB = DirectX::XMVectorGetX(
+                      DirectX::XMVector3LengthSq(DirectX::XMVectorSubtract(cam, posB))
+                  );
+
+                  return distA > distB;
+              });
 }
 
 void MeshSystem::SetLights(std::vector<Light*>* lightsVec) {

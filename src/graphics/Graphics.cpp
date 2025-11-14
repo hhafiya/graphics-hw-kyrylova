@@ -42,6 +42,9 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(blackCat, blackCat.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(sqr, sqr.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(sqr2, sqr2.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(potion, potion.GetKeys(), cbSetNonInstanced);
 
     // Light
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -53,10 +56,6 @@ void Graphics::PrepareSceneObjects() {
     // Instanced objects
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
-
-    // Transperent objects
-    meshSystem.CreateTransparent(sqr, sqr.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateTransparent(sqr2, sqr2.GetKeys(), cbSetNonInstanced);
 }
 
 void Graphics::RenderDepthPass() {
@@ -133,9 +132,7 @@ void Graphics::RenderMainPass() {
     meshSystem.RenderInstanced();
 
     deviceContext->RSSetState(transparentRasterizerState.Get());
-    DirectX::XMFLOAT3 cameraPos;
-    DirectX::XMStoreFloat3(&cameraPos, camera.GetPositionVector());
-    meshSystem.RenderTransparent(cameraPos);
+    meshSystem.RenderTransparent();
 }
 
 
@@ -503,8 +500,8 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
-    sqr.SetPosition(0.0f, 5.0f, 0.0f);
-    sqr2.SetPosition(0.0f, 5.0f, 2.0f);
+    if (!potion.Initialize(R"(..\\data\\Test\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "BlackCat is not initialized.");
 
     if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
