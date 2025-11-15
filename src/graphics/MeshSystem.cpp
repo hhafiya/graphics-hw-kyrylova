@@ -143,6 +143,7 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
     if (instancedObjects.empty()) {
         return;
     }
+    ShaderProgram* lastShader = nullptr;
     for (auto &object : instancedObjects) {
         if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
             ErrorLogger::Log("Instanced object misses buffer, shader or instances");
@@ -155,7 +156,10 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX* lightV
             continue;
         }
         ShaderProgram* activeShader = GetActiveShader(depthOnly, overrideShader, object.key.shaderProgram);
-        SetShaderAndLayout(activeShader, depthOnly);
+        if (activeShader != lastShader) {
+            SetShaderAndLayout(activeShader, depthOnly);
+            lastShader = activeShader;
+        }
 
         const UINT instances = static_cast<UINT>(object.instances.size());
         if (instances == 0) continue;
@@ -404,12 +408,12 @@ void MeshSystem::SetLights(std::vector<Light*>* lightsVec) {
 
 void MeshSystem::ClearBuffers() {
     for (auto p : buffersList) {
-        if (p) delete p;
+        delete p;
     }
     buffersList.clear();
 
     for (auto m : materialsList) {
-        if (m) delete m;
+        delete m;
     }
     materialsList.clear();
 }

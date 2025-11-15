@@ -1,35 +1,48 @@
-## Homework 3
+## Homework 4
 
 ### Author: Iryna Kyrylova
 #### API: DirectX11
-#### Late days used: 0 this lab, 1 overall
+#### Late days used: 2 this lab, 3 overall
 - IDE: CLion
 - Build system: CMake(Shader compilation happens as part of the CMake build process)
 - Toolchain: Visual Studio
 
-Used a YouTube tutorial to understand DirectX 11 initialization and rendering pipeline.<br>Reference: https://www.youtube.com/playlist?list=PLcacUGyBsOIBlGyQQWzp6D1Xn6ZENx9Y2
-
-
 ### Additional tasks
 
-#### Lab 3 Lightning:
+#### Lab 4 Shadows and Blending:
 
-Added the ability to move lamps dynamically.  
-You can control the lamps using the camera and select which lamp to move.
+I kept the ability to move lamps, as it helps when positioning the directional light for shadows.
 
 ### Controls
-- Press **C** and move the camera to move the currently selected lamp.
-- Select a lamp by pressing one of the number keys:
+- Select a lamp:
+  - Press and hold the corresponding number key to choose a lamp type:
     - **1** – Spot Light
     - **2** – Directional Light
     - **3** – Point Light
+- Move the selected lamp:
+  - Press C and move the camera – the currently selected lamp will follow.
 
-- Implemented a Light class to handle three types of lighting: point, directional, and spot.
-- Wrote a pixel shader that supports ambient, point, directional, and spot lighting calculations.
-- Added specular highlights using the Blinn-Phong reflection, possible to turn off.
-- Light color, intensity, and specular power can be changed.
 
-![PCF_Comparison.png](ScreenShots/PCF_Comparison.png)\
-![NoPCF_Comparison](ScreenShots/NoPCF_Comparison.png)
-![PCF_NoComparison.png](ScreenShots/PCF_NoComparison.png)
-![![NoPCF_NoComparison.png](ScreenShots/NoPCF_NoComparison.png)
+- Made ShadowMap class which is responsible for setting up all resources needed for shadow rendering,
+such as depth texture, depth-stencil view, shader resource view, and sampler states. Needed to correctly render depth only path
+from a light’s perspective.
+- MeshSystem now has another method to render depth only path.
+- Added method to light class to get light view projection matrix.
+- Made new constant buffer with values needed for shadows and updated pixel shader.
+- Added blending and implemented painter algorithm. Only non instanced objects can be rendered correctly now.
+- Added ImGui: bias can be changed, and you can choose the sampler to see the difference.
+
+PCF and Comparison
+![PCF_Comparison.png](ScreenShots/PCF_Comparison.png)<br>
+
+Only Comparison
+![NoPCF_Comparison](ScreenShots/NoPCF_Comparison.png)<br>
+
+Only PCF
+![PCF_NoComparison.png](ScreenShots/PCF_NoComparison.png)<br>
+
+No PCF and No Comparison
+![NoPCF_NoComparison.png](ScreenShots/NoPCF_NoComparison.png)<br>
+
+Blending result:
+![blending.png](ScreenShots/blending.png)

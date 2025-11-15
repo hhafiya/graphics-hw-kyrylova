@@ -13,26 +13,15 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
         return false;
     }
 
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGui::GetIO();
-    ImGui_ImplWin32_Init(hwnd);
-    ImGui_ImplDX11_Init(device.Get(), deviceContext.Get());
-    ImGui::StyleColorsDark();
+    if (!imguiManager.Initialize(hwnd, device.Get(), deviceContext.Get())) {
+        return false;
+    }
 
     return true;
 }
 
 void Graphics::ImGui() {
-    ImGui_ImplDX11_NewFrame();
-    ImGui_ImplWin32_NewFrame();
-
-    ImGui::NewFrame();
-    ImGui::Begin("Shadow");
-    ImGui::DragFloat("Bias", &shadowBias, 0.00001f, 0.0f, 0.1f, "%.5f");
-    ImGui::End();
-    ImGui::Render();
-    ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+    imguiManager.Render(shadowMap, shadowBias);
 }
 
 void Graphics::PrepareSceneObjects() {
@@ -42,9 +31,9 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(blackCat, blackCat.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(potion, potion.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(sqr, sqr.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(sqr2, sqr2.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(potion, potion.GetKeys(), cbSetNonInstanced);
 
     // Light
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -513,9 +502,6 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log("Light 1 is not initialized.");
     if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
-
-    spotlight.type = LightType::Spot;
-    dirlight.type = LightType::Directional;
 
     spotlight.EnableSpecular();
     spotlight.SetIntensity(0.95f);

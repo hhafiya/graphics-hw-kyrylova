@@ -1,14 +1,11 @@
-# Health Potion Materials
-# Blender/DirectX-friendly
 
-# --- Main Potion Material ---
 newmtl Health_Potion
 Ns 250.000000
 Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
-d 1.0                      # повністю непрозорий
+d 1.0
 illum 2
 map_Kd Health_Potion_BaseColor.png
 map_Ks Health_Potion_Metallic.png
@@ -24,7 +21,7 @@ Ka 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
-d 0.1                      # напівпрозоре
+d 0.2
 illum 2
 map_Kd Health_Potion_Glass_BaseColor.png
 map_d Health_Potion_Glass_Alpha.png

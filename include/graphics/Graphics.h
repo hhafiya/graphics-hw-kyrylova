@@ -8,9 +8,7 @@
 #include "MeshSystem.h"
 #include "ConstantBuffer.h"
 #include "Light.h"
-#include "imgui.h"
-#include "imgui_impl_dx11.h"
-#include "imgui_impl_win32.h"
+#include "ImguiManager.h"
 
 struct ConstantBuffers {
     ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
@@ -38,8 +36,9 @@ public:
     void RenderDepthPass();
     void RenderMainPass();
     void Render();
-
     void ImGui();
+
+    ImGuiManager imguiManager;
     float shadowBias = 0.002f;
 
     Camera camera;
@@ -55,11 +54,11 @@ public:
     GameObject potion;
 
     std::vector<Light*> lights;
-    Light spotlight;
-    Light dirlight;
-    Light pointlight1;
-    Light pointlight2;
-    Light pointlight3;
+    SpotLight spotlight;
+    DirectionalLight dirlight;
+    PointLight pointlight1;
+    PointLight pointlight2;
+    PointLight pointlight3;
 
     MeshSystem meshSystem;
     ShadowMap shadowMap;
