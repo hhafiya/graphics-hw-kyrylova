@@ -35,10 +35,10 @@ void ImGuiManager::RenderShadowWindow(ShadowMap& shadowMap, float& shadowBias) {
     ImGui::Spacing();
 
     const char* shadowModes[] = {
-        "No PCF, No Comparison",
-        "PCF, No Comparison",
+        "PCF, Comparison",
         "No PCF, Comparison",
-        "PCF, Comparison"
+        "PCF, No Comparison",
+        "No PCF, No Comparison",
     };
 
     if (ImGui::Combo("Shadow Mode", &shadowModeIndex, shadowModes, IM_ARRAYSIZE(shadowModes))) {

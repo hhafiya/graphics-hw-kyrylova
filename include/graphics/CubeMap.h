@@ -6,9 +6,14 @@
 #include <string>
 #include <wrl/client.h>
 #include "ConstantBuffer.h"
+#include "IndexBuffer.h"
+#include "VertexBuffer.h"
 
-struct SkyboxShaderProgram
-{
+struct SkyVertex {
+    DirectX::XMFLOAT3 pos;
+};
+
+struct SkyboxShaderProgram {
     ID3D11VertexShader *vertexShader = nullptr;
     ID3D11PixelShader *pixelShader = nullptr;
     ID3D11InputLayout *inputLayout = nullptr;
@@ -16,19 +21,19 @@ struct SkyboxShaderProgram
 
 class CubeMap {
 public:
-    bool Initialize(ID3D11Device* device, ID3D11DeviceContext* context, const SkyboxShaderProgram& shaderHandle);
-    void Render(ID3D11DeviceContext* context, DirectX::XMMATRIX& view, DirectX::XMMATRIX& proj);
+    bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context, const SkyboxShaderProgram &shaderHandle);
+
+    void Render(ID3D11DeviceContext *context, ID3D11DepthStencilState *depthWriteOffState, DirectX::XMMATRIX &view,
+                DirectX::XMMATRIX &proj);
 
 private:
-    bool LoadCubeTextures(ID3D11Device* device, const std::vector<std::wstring>& files);
-    bool CreateCubeGeometry(ID3D11Device* device);
-    bool CreateStates(ID3D11Device* device);
+    bool LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstring> &files);
+
+    bool CreateCubeGeometry(ID3D11Device *device);
 
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> cubeSRV;
-    Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
-    Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthDisableState;
-    Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerNoCull;
+    VertexBuffer<SkyVertex> vertexBuffer;
+    IndexBuffer indexBuffer;
 
     ConstantBuffer<CB_VS_vertexshader> cb_vs_sky{};
 
@@ -38,14 +43,14 @@ private:
         L"..\\\\data\\\\CubeMap\\\\py.png", // +Y (top)
         L"..\\\\data\\\\CubeMap\\\\ny.png", // -Y (bottom)
         L"..\\\\data\\\\CubeMap\\\\pz.png", // +Z (front)
-        L"..\\\\data\\\\CubeMap\\\\nz.png"  // -Z (back)
+        L"..\\\\data\\\\CubeMap\\\\nz.png" // -Z (back)
     };
 
     UINT indexCount = 0;
     SkyboxShaderProgram shaderProgram;
 
-    ID3D11Device* m_device = nullptr;
-    ID3D11DeviceContext* m_context = nullptr;
+    ID3D11Device *m_device = nullptr;
+    ID3D11DeviceContext *m_context = nullptr;
 };
 
 

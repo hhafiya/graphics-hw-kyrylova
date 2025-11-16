@@ -1,10 +1,7 @@
 #include "CubeMap.h"
 #include "WICTextureLoader.h"
 
-struct SkyVertex { DirectX::XMFLOAT3 pos; };
-
-bool CubeMap::Initialize(ID3D11Device* device, ID3D11DeviceContext* context, const SkyboxShaderProgram& shaderHandle)
-{
+bool CubeMap::Initialize(ID3D11Device *device, ID3D11DeviceContext *context, const SkyboxShaderProgram &shaderHandle) {
     m_device = device;
     m_context = context;
 
@@ -18,24 +15,22 @@ bool CubeMap::Initialize(ID3D11Device* device, ID3D11DeviceContext* context, con
 
     if (!LoadCubeTextures(device, skyboxFiles)) return false;
     if (!CreateCubeGeometry(device)) return false;
-    if (!CreateStates(device)) return false;
     return true;
 }
 
-bool CubeMap::LoadCubeTextures(ID3D11Device* device, const std::vector<std::wstring>& files)
-{
+bool CubeMap::LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstring> &files) {
     if (files.size() != 6) return false;
 
-    ID3D11Texture2D* faces[6] = {};
+    ID3D11Texture2D *faces[6] = {};
 
     for (int i = 0; i < 6; ++i) {
-        ID3D11Resource* tmp = nullptr;
+        ID3D11Resource *tmp = nullptr;
         HRESULT hr = DirectX::CreateWICTextureFromFile(device, files[i].c_str(), &tmp, nullptr);
         if (FAILED(hr) || !tmp) {
             for (int j = 0; j < i; ++j) if (faces[j]) faces[j]->Release();
             return false;
         }
-        hr = tmp->QueryInterface(__uuidof(ID3D11Texture2D), (void**)&faces[i]);
+        hr = tmp->QueryInterface(__uuidof(ID3D11Texture2D), (void **) &faces[i]);
         tmp->Release();
         if (FAILED(hr) || !faces[i]) {
             for (int j = 0; j <= i; ++j) if (faces[j]) faces[j]->Release();
@@ -48,7 +43,7 @@ bool CubeMap::LoadCubeTextures(ID3D11Device* device, const std::vector<std::wstr
     desc.ArraySize = 6;
     desc.MiscFlags = D3D11_RESOURCE_MISC_TEXTURECUBE;
 
-    ID3D11Texture2D* cubeTex = nullptr;
+    ID3D11Texture2D *cubeTex = nullptr;
     HRESULT hr = device->CreateTexture2D(&desc, nullptr, &cubeTex);
     if (FAILED(hr)) {
         for (int i = 0; i < 6; ++i) faces[i]->Release();
@@ -77,79 +72,78 @@ bool CubeMap::LoadCubeTextures(ID3D11Device* device, const std::vector<std::wstr
     return SUCCEEDED(hr);
 }
 
-bool CubeMap::CreateCubeGeometry(ID3D11Device* device)
-{
+bool CubeMap::CreateCubeGeometry(ID3D11Device *device) {
     SkyVertex v[] = {
-        // Front
-        {{-1,1,1}}, {{1,1,1}}, {{1,-1,1}},
-        {{-1,1,1}}, {{1,-1,1}}, {{-1,-1,1}},
-        // Back
-        {{-1,1,-1}}, {{1,-1,-1}}, {{1,1,-1}},
-        {{-1,1,-1}}, {{-1,-1,-1}}, {{1,-1,-1}},
-        // Left
-        {{-1,1,-1}}, {{-1,1,1}}, {{-1,-1,1}},
-        {{-1,1,-1}}, {{-1,-1,1}}, {{-1,-1,-1}},
-        // Right
-        {{1,1,1}}, {{1,1,-1}}, {{1,-1,-1}},
-        {{1,1,1}}, {{1,-1,-1}}, {{1,-1,1}},
-        // Top
-        {{-1,1,-1}}, {{1,1,-1}}, {{1,1,1}},
-        {{-1,1,-1}}, {{1,1,1}}, {{-1,1,1}},
-        // Bottom
-        {{-1,-1,1}}, {{1,-1,1}}, {{1,-1,-1}},
-        {{-1,-1,1}}, {{1,-1,-1}}, {{-1,-1,-1}},
+        // Front face
+        {{-1, 1, 1}}, // 0
+        {{1, 1, 1}}, // 1
+        {{1, -1, 1}}, // 2
+        {{-1, -1, 1}}, // 3
+
+        // Back face
+        {{-1, 1, -1}}, // 4
+        {{1, 1, -1}}, // 5
+        {{1, -1, -1}}, // 6
+        {{-1, -1, -1}}, // 7
     };
 
+    DWORD indices[] = {
+        // Front (+Z)
+        0, 1, 2,
+        0, 2, 3,
 
-    D3D11_BUFFER_DESC vb{};
-    vb.Usage = D3D11_USAGE_DEFAULT;
-    vb.ByteWidth = sizeof(v);
-    vb.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-    D3D11_SUBRESOURCE_DATA vinit{ v };
-    if (FAILED(device->CreateBuffer(&vb, &vinit, vertexBuffer.GetAddressOf()))) return false;
+        // Back (-Z)
+        5, 4, 7,
+        5, 7, 6,
+
+        // Left (-X)
+        4, 0, 3,
+        4, 3, 7,
+
+        // Right (+X)
+        1, 5, 6,
+        1, 6, 2,
+
+        // Top (+Y)
+        4, 5, 1,
+        4, 1, 0,
+
+        // Bottom (-Y)
+        3, 2, 6,
+        3, 6, 7,
+    };
+
+    HRESULT hr = vertexBuffer.Initialize(device, v, 8);
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to initialize vertex buffer for cube map.");
+        return false;
+    }
+
+    hr = indexBuffer.Initialize(device, indices, 36);
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to initialize index buffer for cube map.");
+        return false;
+    }
 
     return true;
 }
 
-bool CubeMap::CreateStates(ID3D11Device* device)
-{
-    D3D11_DEPTH_STENCIL_DESC ds{};
-    ds.DepthEnable = TRUE;
-    ds.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;
-    ds.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;
-    if (FAILED(device->CreateDepthStencilState(&ds, depthDisableState.GetAddressOf()))) return false;
+void CubeMap::Render(ID3D11DeviceContext *context, ID3D11DepthStencilState *depthWriteOffState, DirectX::XMMATRIX &view,
+                     DirectX::XMMATRIX &proj) {
+    ID3D11DepthStencilState* oldDepthState = nullptr;
+    UINT oldStencilRef = 0;
+    context->OMGetDepthStencilState(&oldDepthState, &oldStencilRef);
 
-    D3D11_RASTERIZER_DESC rs{};
-    rs.FillMode = D3D11_FILL_SOLID;
-    rs.CullMode = D3D11_CULL_NONE;
-    rs.DepthClipEnable = TRUE;
-    if (FAILED(device->CreateRasterizerState(&rs, rasterizerNoCull.GetAddressOf()))) return false;
-
-    return true;
-}
-
-void CubeMap::Render(ID3D11DeviceContext* context, DirectX::XMMATRIX& view, DirectX::XMMATRIX& proj)
-{
-    context->OMSetDepthStencilState(depthDisableState.Get(), 0);
-    context->RSSetState(rasterizerNoCull.Get());
+    context->OMSetDepthStencilState(depthWriteOffState, 0);
 
     UINT stride = sizeof(SkyVertex);
     UINT offset = 0;
     context->IASetVertexBuffers(0, 1, vertexBuffer.GetAddressOf(), &stride, &offset);
-    // Видали цю лінію якщо indexBuffer не використовується:
-    // context->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
-    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    context->IASetIndexBuffer(indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
+    DirectX::XMMATRIX viewSky = view;
+    viewSky.r[3] = DirectX::XMVectorSet(0, 0, 0, 1);
+    DirectX::XMMATRIX viewProj = viewSky * proj;
 
-    // Зберегти оригінальну позицію камери
-    DirectX::XMVECTOR originalPos = view.r[3];
-
-    // Видалити трансляцію з view матриці
-    view.r[3] = DirectX::XMVectorSet(0, 0, 0, 1);
-
-    // Правильно обчислити viewProj
-    DirectX::XMMATRIX viewProj = view * proj;
-
-    // Призначити матрицю УЖЕ транспонованої
     cb_vs_sky.data.matr = DirectX::XMMatrixTranspose(viewProj);
     cb_vs_sky.ApplyChanges();
 
@@ -160,11 +154,7 @@ void CubeMap::Render(ID3D11DeviceContext* context, DirectX::XMMATRIX& view, Dire
 
     context->PSSetShaderResources(0, 1, cubeSRV.GetAddressOf());
 
-    // Draw 36 вертексів (6 сторін × 6 вертексів на сторону)
-    context->Draw(36, 0);
-
-    context->OMSetDepthStencilState(nullptr, 0);
-
-    // Відновити оригінальну view матрицю для інших об'єктів
-    view.r[3] = originalPos;
+    context->DrawIndexed(indexBuffer.IndexCount(), 0, 0);
+    context->OMSetDepthStencilState(oldDepthState, oldStencilRef);
+    if (oldDepthState) oldDepthState->Release();
 }

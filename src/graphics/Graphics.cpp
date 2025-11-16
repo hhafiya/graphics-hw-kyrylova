@@ -86,7 +86,6 @@ void Graphics::RenderMainPass() {
     deviceContext->OMSetRenderTargets(1, &rtv, depthStencilView.Get());
     SetMainViewport();
 
-    shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
 
     float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
     deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
@@ -100,7 +99,7 @@ void Graphics::RenderMainPass() {
     DirectX::XMMATRIX view = camera.GetViewMatrix();
     DirectX::XMMATRIX proj = camera.GetProjectionMatrix();
     DirectX::XMMATRIX viewProj = view * proj;
-    cubeMap.Render(deviceContext.Get(), view, proj);
+    cubeMap.Render(deviceContext.Get(), depthWriteOffState.Get(), view, proj);
 
     cBuffers.ResetLightCounts();
     DirectX::XMFLOAT3 camPos{};
@@ -121,6 +120,7 @@ void Graphics::RenderMainPass() {
     cBuffers.vcbViewProj.ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
 
+    shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
     meshSystem.RenderNonInstanced();
     meshSystem.RenderInstanced();
 
