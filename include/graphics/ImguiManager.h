@@ -15,7 +15,7 @@ public:
 
     bool Initialize(HWND hwnd, ID3D11Device* device, ID3D11DeviceContext* deviceContext);
     void Render(ShadowMap& shadowMap, float& shadowBias);
-    void Shutdown();
+    static void Shutdown();
 
 private:
     void RenderShadowWindow(ShadowMap& shadowMap, float& shadowBias);

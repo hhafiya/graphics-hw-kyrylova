@@ -25,21 +25,21 @@ public:
 
     LightType type;
 
-    Light(LightType t) : type(t) {}
-    virtual ~Light() = default;
+    explicit Light(LightType t) : type(t) {}
+    ~Light() override = default;
 
     virtual bool Initialize(ID3D11Device* device,
                             ID3D11DeviceContext* deviceContext,
                             ConstantBuffer<CB_VS_vertexshader>& cb_vs_vertexshader,
                             ConstantBuffer<CB_PS_pixelshader>& cb_ps_pixshader,
-                            MeshSystem* meshSystem = nullptr,
-                            ShaderProgram* shaderProgram = nullptr);
+                            MeshSystem* meshSystem,
+                            ShaderProgram* shaderProgram);
 
     virtual void ApplyToBuffers(ConstantBuffer<CB_Lights>& lightCB,
                                 ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                                 const DirectX::XMFLOAT3& camPos) const {};
 
-    virtual DirectX::XMFLOAT4X4 GetLightViewProjMatrixOrtho(float orthoWidth,
+    [[nodiscard]] virtual DirectX::XMFLOAT4X4 GetLightViewProjMatrixOrtho(float orthoWidth,
                                                             float orthoHeight,
                                                             float nearZ,
                                                             float farZ,
@@ -47,7 +47,7 @@ public:
         return DirectX::XMFLOAT4X4{};
     }
 
-    virtual DirectX::XMFLOAT3 GetDirection() const { return {0,0,0}; }
+    [[nodiscard]] virtual DirectX::XMFLOAT3 GetDirection() const { return {0,0,0}; }
     virtual void SetDirection() const {}
     virtual void SetDirection(const DirectX::XMVECTOR& dir) {}
 
@@ -77,7 +77,7 @@ public:
 
     PointLight() : Light(LightType::Point) {}
 
-    void SetAttenuation(float a, float b, float c) { attenuation_a = a; attenuation_b = b; attenuation_c = c; }
+    void SetAttenuation(float a, float b, float c) override { attenuation_a = a; attenuation_b = b; attenuation_c = c; }
 
     void Apply(PointLightData &data) const {
         data.dynamicLightColor = lightColor;
@@ -106,11 +106,11 @@ public:
 
     DirectionalLight() : Light(LightType::Directional) {}
 
-    DirectX::XMFLOAT4X4 GetLightViewProjMatrixOrtho(float orthoWidth,
+    [[nodiscard]] DirectX::XMFLOAT4X4 GetLightViewProjMatrixOrtho(float orthoWidth,
                                                             float orthoHeight,
                                                             float nearZ,
                                                             float farZ,
-                                                            const DirectX::XMFLOAT3& target) const;
+                                                            const DirectX::XMFLOAT3& target) const override;
 
     void SetDirection(float x, float y, float z) {
         DirectX::XMVECTOR v = DirectX::XMVectorSet(x, y, z, 0.0f);
@@ -118,13 +118,13 @@ public:
         DirectX::XMStoreFloat3(&direction, v);
     }
 
-    void SetDirection(const DirectX::XMVECTOR& dir) {
+    void SetDirection(const DirectX::XMVECTOR& dir) override {
         DirectX::XMVECTOR v = DirectX::XMVector3Normalize(dir);
         DirectX::XMStoreFloat3(&direction, v);
     }
 
 
-    DirectX::XMFLOAT3 GetDirection() const { return direction; };
+    [[nodiscard]] DirectX::XMFLOAT3 GetDirection()  const override { return direction; };
 
     void Apply(DirectionalLightData &data) const {
         data.dynamicLightColor = lightColor;
@@ -161,21 +161,21 @@ public:
         DirectX::XMStoreFloat3(&direction, v);
     }
 
-    DirectX::XMFLOAT3 GetDirection() const { return direction; };
+    [[nodiscard]] DirectX::XMFLOAT3 GetDirection() const override { return direction; };
 
-    void SetSpotDirection(float x, float y, float z) {
+    void SetSpotDirection(float x, float y, float z) override {
         DirectX::XMVECTOR v = DirectX::XMVectorSet(x, y, z, 0.0f);
         v = DirectX::XMVector3Normalize(v);
         DirectX::XMStoreFloat3(&spotDirection, v);
     }
 
-    void SetSpotDirection(const DirectX::XMVECTOR& dir) {
+    void SetSpotDirection(const DirectX::XMVECTOR& dir) override {
         DirectX::XMVECTOR v = DirectX::XMVector3Normalize(dir);
         DirectX::XMStoreFloat3(&spotDirection, v);
     }
 
-    void SetAttenuation(float a, float b, float c) { attenuation_a = a; attenuation_b = b; attenuation_c = c; }
-    void SetSpotCutoff(float cutoff) { spotCutoff = cutoff; }
+    void SetAttenuation(float a, float b, float c) override { attenuation_a = a; attenuation_b = b; attenuation_c = c; }
+    void SetSpotCutoff(float cutoff) override { spotCutoff = cutoff; }
 
     void Apply(SpotLightData &data) const {
         data.dynamicLightColor = lightColor;
