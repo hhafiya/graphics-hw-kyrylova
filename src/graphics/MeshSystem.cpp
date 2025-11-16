@@ -250,9 +250,9 @@ void MeshSystem::CreateInstancedGrid(const GameObject &obj, const std::vector<Ob
         for (int j = 0; j < cols && placed < total; ++j) {
 
             DirectX::XMMATRIX translation = DirectX::XMMatrixTranslation(
-                i * spacing,
+                static_cast<float>(i) * spacing,
                 0.0f,
-                j * spacing
+                static_cast<float>(j) * spacing
             );
             DirectX::XMMATRIX finalWorld = objWorld * translation;
             DirectX::XMFLOAT4X4 worldF{};
@@ -380,26 +380,24 @@ void MeshSystem::SortTransparentObjects(
     if (objects.size() <= 1)
         return;
 
-    DirectX::XMVECTOR cam = DirectX::XMLoadFloat3(&cameraPos);
+    DirectX::XMVECTOR cam = XMLoadFloat3(&cameraPos);
 
     std::sort(objects.begin(), objects.end(),
-              [&](const Object &a, const Object &b) {
-                  DirectX::XMVECTOR posA = DirectX::XMLoadFloat4(
-                      &reinterpret_cast<const DirectX::XMFLOAT4 *>(&a.instances[0].worldMatrix)[3]
-                  );
-                  DirectX::XMVECTOR posB = DirectX::XMLoadFloat4(
-                      &reinterpret_cast<const DirectX::XMFLOAT4 *>(&b.instances[0].worldMatrix)[3]
-                  );
+          [&](const Object &a, const Object &b) {
+              DirectX::XMMATRIX ma = XMLoadFloat4x4(&a.instances[0].worldMatrix);
+              DirectX::XMMATRIX mb = XMLoadFloat4x4(&b.instances[0].worldMatrix);
 
-                  float distA = DirectX::XMVectorGetX(
-                      DirectX::XMVector3LengthSq(DirectX::XMVectorSubtract(cam, posA))
-                  );
-                  float distB = DirectX::XMVectorGetX(
-                      DirectX::XMVector3LengthSq(DirectX::XMVectorSubtract(cam, posB))
-                  );
+              DirectX::XMVECTOR posA = ma.r[3];
+              DirectX::XMVECTOR posB = mb.r[3];
 
-                  return distA > distB;
-              });
+              float distA = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(
+                  DirectX::XMVectorSubtract(cam, posA)
+              ));
+              float distB = DirectX::XMVectorGetX(DirectX::XMVector3LengthSq(
+                  DirectX::XMVectorSubtract(cam, posB)
+              ));
+              return distA > distB;
+          });
 }
 
 void MeshSystem::SetLights(std::vector<Light*>* lightsVec) {

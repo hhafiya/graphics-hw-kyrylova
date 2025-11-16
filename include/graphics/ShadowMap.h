@@ -18,7 +18,7 @@ public:
     bool Initialize(ID3D11Device* device, int width, int height);
     void SetRenderTarget(ID3D11DeviceContext* context);
     void SetShaderResource(ID3D11DeviceContext* context, UINT srvSlot,  ShadowMode mode);
-    static void ClearShaderResource(ID3D11DeviceContext* context, UINT slot, UINT samplerSlot = 1);
+    void ClearShaderResource(ID3D11DeviceContext* context, UINT slot, UINT samplerSlot = 1);
     void ClearRenderTarget(ID3D11DeviceContext* context);
 
     [[nodiscard]] ID3D11DepthStencilView* GetDepthStencilView() const { return depthStencilView.Get(); };

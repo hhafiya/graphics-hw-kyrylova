@@ -46,10 +46,11 @@ bool SkyBox::LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstri
     ID3D11Texture2D *cubeTex = nullptr;
     HRESULT hr = device->CreateTexture2D(&desc, nullptr, &cubeTex);
     if (FAILED(hr)) {
-        for (int i = 0; i < 6; ++i) faces[i]->Release();
+        for (auto* face : faces) {
+            if (face) face->Release();
+        }
         return false;
     }
-
     for (int face = 0; face < 6; ++face) {
         for (UINT mip = 0; mip < desc.MipLevels; ++mip) {
             UINT srcSub = D3D11CalcSubresource(mip, 0, desc.MipLevels);
@@ -67,7 +68,9 @@ bool SkyBox::LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstri
     hr = device->CreateShaderResourceView(cubeTex, &srvDesc, cubeSRV.GetAddressOf());
 
     cubeTex->Release();
-    for (int i = 0; i < 6; ++i) faces[i]->Release();
+    for (auto* face : faces) {
+        if (face) face->Release();
+    }
 
     return SUCCEEDED(hr);
 }
