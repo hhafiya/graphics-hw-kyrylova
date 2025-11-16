@@ -13,6 +13,7 @@ set(ASSIMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/external/assimp")
 add_library(assimp::assimp SHARED IMPORTED
         include/graphics/Light.h
         include/graphics/ImguiManager.h
+        include/graphics/CubeMap.h
 )
 
 set_target_properties(assimp::assimp PROPERTIES
@@ -60,6 +61,7 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Light.cpp
         src/graphics/ShadowMap.cpp
         src/graphics/ImguiManager.cpp
+        src/graphics/CubeMap.cpp
 
 )
 
@@ -146,6 +148,16 @@ add_custom_command(
         COMMENT "Compiling vertex shader"
 )
 
+set(SHADER_VS_SOURCE5 ${CMAKE_SOURCE_DIR}/shaders/VCubeMapShader.hlsl)
+set(SHADER_VS_OUTPUT5 ${CMAKE_BINARY_DIR}/shaders/sky_vs.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_VS_OUTPUT5}
+        COMMAND fxc.exe /T vs_5_0 /E main /Fo ${SHADER_VS_OUTPUT5} ${SHADER_VS_SOURCE5}
+        DEPENDS ${SHADER_VS_SOURCE5}
+        COMMENT "Compiling vertex shader"
+)
+
 # -------------------------------
 # Pixel Shader
 # -------------------------------
@@ -170,8 +182,19 @@ add_custom_command(
         COMMENT "Compiling pixel shader"
 )
 
+set(SHADER_PS3_SOURCE ${CMAKE_SOURCE_DIR}/shaders/PCubeMapShader.hlsl)
+set(SHADER_PS3_OUTPUT ${CMAKE_BINARY_DIR}/shaders/sky_ps.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_PS3_OUTPUT}
+        COMMAND fxc.exe /T ps_5_0 /E main /Fo ${SHADER_PS3_OUTPUT} ${SHADER_PS3_SOURCE}
+        DEPENDS ${SHADER_PS3_SOURCE}
+        COMMENT "Compiling pixel shader"
+)
+
 add_custom_target(compile_shaders ALL DEPENDS
-        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_VS_OUTPUT4} ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT}
+        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_VS_OUTPUT4} ${SHADER_VS_OUTPUT5}
+        ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT} ${SHADER_PS3_OUTPUT}
 )
 
 add_dependencies(graphics-hw-kyrylova compile_shaders)

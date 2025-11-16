@@ -31,6 +31,7 @@ public:
     void SetSRV(ID3D11ShaderResourceView* srv, aiTextureType type = aiTextureType_DIFFUSE);
     [[nodiscard]] ID3D11ShaderResourceView* GetSRV() const { return textureView.Get(); }
     [[nodiscard]] aiTextureType GetType() const { return type; }
+    [[nodiscard]] ID3D11Resource* GetResource() const { return texture.Get(); }
 
 private:
     void Initialize1x1ColorTexture(ID3D11Device *device, const Color &colorData, aiTextureType type);

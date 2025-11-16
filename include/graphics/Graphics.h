@@ -8,6 +8,7 @@
 #include "MeshSystem.h"
 #include "ConstantBuffer.h"
 #include "Light.h"
+#include "CubeMap.h"
 #include "ImguiManager.h"
 
 struct ConstantBuffers {
@@ -62,12 +63,15 @@ public:
 
     MeshSystem meshSystem;
     ShadowMap shadowMap;
+    CubeMap cubeMap;
 
     ShaderProgram shaderhndl_mesh;
     ShaderProgram shaderhndl;
     ShaderProgram shaderhndl_nolight;
     ShaderProgram shaderhndl_shadow;
     ShaderProgram shaderhndl_shadow_mesh;
+
+    SkyboxShaderProgram shaderhndl_sky;
 
 private:
     bool InitializeDirectX(HWND hWnd);
@@ -84,8 +88,11 @@ private:
     VertexShader vertexShaderMesh;
     VertexShader vertexShader_depthOnly;
     VertexShader vertexShader_depthOnlyMesh;
+    VertexShader vertexShaderSky;
+
     PixelShader pixelShader;
     PixelShader pixelShaderNoLight;
+    PixelShader pixelShaderSky;
 
     ConstantBuffers cBuffers;
 

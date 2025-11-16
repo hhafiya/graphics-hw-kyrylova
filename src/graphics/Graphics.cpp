@@ -97,6 +97,11 @@ void Graphics::RenderMainPass() {
     deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
     deviceContext->RSSetState(rasterizerState.Get());
 
+    DirectX::XMMATRIX view = camera.GetViewMatrix();
+    DirectX::XMMATRIX proj = camera.GetProjectionMatrix();
+    DirectX::XMMATRIX viewProj = view * proj;
+    cubeMap.Render(deviceContext.Get(), view, proj);
+
     cBuffers.ResetLightCounts();
     DirectX::XMFLOAT3 camPos{};
     DirectX::XMStoreFloat3(&camPos, camera.GetPositionVector());
@@ -112,7 +117,6 @@ void Graphics::RenderMainPass() {
     deviceContext->PSSetConstantBuffers(0, 1, cBuffers.pixelCB.GetAddressOf());
     deviceContext->PSSetConstantBuffers(1, 1, cBuffers.lightCB.GetAddressOf());
 
-    DirectX::XMMATRIX viewProj = camera.GetViewMatrix() * camera.GetProjectionMatrix();
     cBuffers.vcbViewProj.data.matr = DirectX::XMMatrixTranspose(viewProj);
     cBuffers.vcbViewProj.ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
@@ -346,9 +350,7 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
     };
 
-    UINT numElements = ARRAYSIZE(layout_mesh);
-
-    if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout_mesh, numElements)) {
+    if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout_mesh, ARRAYSIZE(layout_mesh))) {
         ErrorLogger::Log( "Vertex shader mesh is not initialized.");
         return false;
     }
@@ -364,9 +366,7 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
 
-    numElements = ARRAYSIZE(layout);
-
-    if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, numElements)) {
+    if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, ARRAYSIZE(layout))) {
         ErrorLogger::Log( "Vertex shader is not initialized.");
         return false;
     }
@@ -377,9 +377,7 @@ bool Graphics::InitializeShaders() {
             D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
 
-    numElements = ARRAYSIZE(shadowLayout);
-
-    if (!vertexShader_depthOnly.Initialize(device, L"shaders/shader_vs_depthOnly.cso", shadowLayout, numElements)) {
+    if (!vertexShader_depthOnly.Initialize(device, L"shaders/shader_vs_depthOnly.cso", shadowLayout, ARRAYSIZE(shadowLayout))) {
         ErrorLogger::Log( "Vertex depth only shader is not initialized.");
         return false;
     }
@@ -397,10 +395,20 @@ bool Graphics::InitializeShaders() {
         { "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
     };
-    numElements = ARRAYSIZE(shadowLayout_mesh);
 
-    if (!vertexShader_depthOnlyMesh.Initialize(device, L"shaders/shader_vs_depthOnlyMesh.cso", shadowLayout_mesh, numElements)) {
+    if (!vertexShader_depthOnlyMesh.Initialize(device, L"shaders/shader_vs_depthOnlyMesh.cso", shadowLayout_mesh, ARRAYSIZE(shadowLayout_mesh))) {
         ErrorLogger::Log( "Vertex depth only mesh shader is not initialized.");
+        return false;
+    }
+
+    D3D11_INPUT_ELEMENT_DESC layout_sky[] =
+    {
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+    };
+
+    if (!vertexShaderSky.Initialize(device, L"shaders/sky_vs.cso", layout_sky, ARRAYSIZE(layout_sky))) {
+        ErrorLogger::Log("Vertex shader sky is not initialized.");
         return false;
     }
 
@@ -410,6 +418,11 @@ bool Graphics::InitializeShaders() {
     }
     if (!pixelShaderNoLight.Initialize(device, L"shaders/shader_ps_no_light.cso")) {
         ErrorLogger::Log( "Pixel shader no light is not initialized.");
+        return false;
+    }
+
+    if (!pixelShaderSky.Initialize(device, L"shaders/sky_ps.cso")) {
+        ErrorLogger::Log("Pixel shader sky is not initialized.");
         return false;
     }
 
@@ -431,6 +444,10 @@ bool Graphics::InitializeShaders() {
     shaderhndl_shadow_mesh.vertexShader = vertexShader_depthOnlyMesh.GetShader();
     shaderhndl_shadow_mesh.inputLayout = vertexShader_depthOnlyMesh.GetInputLayout();
 
+    shaderhndl_sky.vertexShader = vertexShaderSky.GetShader();
+    shaderhndl_sky.pixelShader = pixelShaderSky.GetShader();
+    shaderhndl_sky.inputLayout = vertexShaderSky.GetInputLayout();
+
     return true;
 }
 
@@ -449,6 +466,10 @@ bool Graphics::InitializeScene() {
     if (!shadowMap.Initialize(device.Get(), 2048, 2048)) {
         ErrorLogger::Log(hr, "Failed to initialize shadow map.");
         return false;
+    }
+
+    if (!cubeMap.Initialize(device.Get(), deviceContext.Get(), shaderhndl_sky)) {
+        ErrorLogger::Log("Failed to initialize CubeMap");
     }
 
     hr = cBuffers.vcbViewProj.Initialize(device.Get(), deviceContext.Get());
