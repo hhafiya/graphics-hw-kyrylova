@@ -99,7 +99,7 @@ void Graphics::RenderMainPass() {
     DirectX::XMMATRIX view = camera.GetViewMatrix();
     DirectX::XMMATRIX proj = camera.GetProjectionMatrix();
     DirectX::XMMATRIX viewProj = view * proj;
-    cubeMap.Render(deviceContext.Get(), depthWriteOffState.Get(), view, proj);
+    skyBox.Render(deviceContext.Get(), depthWriteOffState.Get(), view, proj);
 
     cBuffers.ResetLightCounts();
     DirectX::XMFLOAT3 camPos{};
@@ -468,7 +468,7 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    if (!cubeMap.Initialize(device.Get(), deviceContext.Get(), shaderhndl_sky)) {
+    if (!skyBox.Initialize(device.Get(), deviceContext.Get(), shaderhndl_sky)) {
         ErrorLogger::Log("Failed to initialize CubeMap");
     }
 

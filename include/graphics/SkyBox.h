@@ -19,7 +19,7 @@ struct SkyboxShaderProgram {
     ID3D11InputLayout *inputLayout = nullptr;
 };
 
-class CubeMap {
+class SkyBox {
 public:
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context, const SkyboxShaderProgram &shaderHandle);
 

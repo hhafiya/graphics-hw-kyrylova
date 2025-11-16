@@ -1,7 +1,7 @@
-#include "CubeMap.h"
+#include "SkyBox.h"
 #include "WICTextureLoader.h"
 
-bool CubeMap::Initialize(ID3D11Device *device, ID3D11DeviceContext *context, const SkyboxShaderProgram &shaderHandle) {
+bool SkyBox::Initialize(ID3D11Device *device, ID3D11DeviceContext *context, const SkyboxShaderProgram &shaderHandle) {
     m_device = device;
     m_context = context;
 
@@ -18,7 +18,7 @@ bool CubeMap::Initialize(ID3D11Device *device, ID3D11DeviceContext *context, con
     return true;
 }
 
-bool CubeMap::LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstring> &files) {
+bool SkyBox::LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstring> &files) {
     if (files.size() != 6) return false;
 
     ID3D11Texture2D *faces[6] = {};
@@ -72,7 +72,7 @@ bool CubeMap::LoadCubeTextures(ID3D11Device *device, const std::vector<std::wstr
     return SUCCEEDED(hr);
 }
 
-bool CubeMap::CreateCubeGeometry(ID3D11Device *device) {
+bool SkyBox::CreateCubeGeometry(ID3D11Device *device) {
     SkyVertex v[] = {
         // Front face
         {{-1, 1, 1}}, // 0
@@ -128,9 +128,9 @@ bool CubeMap::CreateCubeGeometry(ID3D11Device *device) {
     return true;
 }
 
-void CubeMap::Render(ID3D11DeviceContext *context, ID3D11DepthStencilState *depthWriteOffState, DirectX::XMMATRIX &view,
-                     DirectX::XMMATRIX &proj) {
-    ID3D11DepthStencilState* oldDepthState = nullptr;
+void SkyBox::Render(ID3D11DeviceContext *context, ID3D11DepthStencilState *depthWriteOffState, DirectX::XMMATRIX &view,
+                    DirectX::XMMATRIX &proj) {
+    ID3D11DepthStencilState *oldDepthState = nullptr;
     UINT oldStencilRef = 0;
     context->OMGetDepthStencilState(&oldDepthState, &oldStencilRef);
 

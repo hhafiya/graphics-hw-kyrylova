@@ -8,6 +8,8 @@
 - Toolchain: Visual Studio
 
 ### Additional tasks
+SkyBox from HW2
+![CubeMap.png](ScreenShots/CubeMap.png)<br>
 
 #### Lab 4 Shadows and Blending:
 
@@ -32,17 +34,12 @@ from a light’s perspective.
 - Added blending and implemented painter algorithm. Only non instanced objects can be rendered correctly now.
 - Added ImGui: bias can be changed, and you can choose the sampler to see the difference.
 
-PCF and Comparison
-![PCF_Comparison.png](ScreenShots/PCF_Comparison.png)<br>
+| No PCF and No Comparison                                           | Only Comparison | Only PCF |
+|---------------------------------------------------------------|----------------|----------|
+| ![NoPCF_NoComparison.png](ScreenShots/NoPCF_NoComparison.png) | ![NoPCF_Comparison.png](ScreenShots/NoPCF_Comparison.png) | ![PCF_NoComparison.png](ScreenShots/PCF_NoComparison.png) |
 
-Only Comparison
-![NoPCF_Comparison](ScreenShots/NoPCF_Comparison.png)<br>
-
-Only PCF
-![PCF_NoComparison.png](ScreenShots/PCF_NoComparison.png)<br>
-
-No PCF and No Comparison
-![NoPCF_NoComparison.png](ScreenShots/NoPCF_NoComparison.png)<br>
-
+| PCF and Comparison  |
+|--------------------------|
+| ![PCF_Comparison.png](ScreenShots/PCF_Comparison.png) |
 Blending result:
 ![blending.png](ScreenShots/blending.png)

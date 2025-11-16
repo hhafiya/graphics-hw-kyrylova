@@ -13,7 +13,7 @@ set(ASSIMP_ROOT "${CMAKE_CURRENT_LIST_DIR}/external/assimp")
 add_library(assimp::assimp SHARED IMPORTED
         include/graphics/Light.h
         include/graphics/ImguiManager.h
-        include/graphics/CubeMap.h
+        include/graphics/SkyBox.h
 )
 
 set_target_properties(assimp::assimp PROPERTIES
@@ -61,7 +61,7 @@ add_executable(graphics-hw-kyrylova WIN32
         src/graphics/Light.cpp
         src/graphics/ShadowMap.cpp
         src/graphics/ImguiManager.cpp
-        src/graphics/CubeMap.cpp
+        src/graphics/SkyBox.cpp
 
 )
 

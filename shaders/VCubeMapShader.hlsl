@@ -17,15 +17,9 @@ struct VS_OUTPUT
 VS_OUTPUT main(VS_INPUT input)
 {
     VS_OUTPUT output;
-
-    // Позиція без трансляції (сьогодні з камерою)
     float4 worldPos = float4(input.pos, 1.0f);
-
-    // Застосувати матрицю view-proj
     output.pos = mul(worldPos, matr);
-    output.pos.z = output.pos.w; // Зробити куб на дальній площині
-
-    // Координати текстури для кубмапи
+    output.pos.z = output.pos.w;
     output.texCoord = input.pos;
 
     return output;

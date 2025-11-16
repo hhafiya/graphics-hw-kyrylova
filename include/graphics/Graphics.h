@@ -8,7 +8,7 @@
 #include "MeshSystem.h"
 #include "ConstantBuffer.h"
 #include "Light.h"
-#include "CubeMap.h"
+#include "SkyBox.h"
 #include "ImguiManager.h"
 
 struct ConstantBuffers {
@@ -63,7 +63,7 @@ public:
 
     MeshSystem meshSystem;
     ShadowMap shadowMap;
-    CubeMap cubeMap;
+    SkyBox skyBox;
 
     ShaderProgram shaderhndl_mesh;
     ShaderProgram shaderhndl;
