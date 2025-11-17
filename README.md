@@ -17,12 +17,14 @@ I kept the ability to move lamps, as it helps when positioning the directional l
 
 ### Controls
 - Select a lamp:
-  - Press and hold the corresponding number key to choose a lamp type:
+  - Press the corresponding number key to choose a lamp type:
     - **1** – Spot Light
     - **2** – Directional Light
     - **3** – Point Light
 - Move the selected lamp:
-  - Press C and move the camera – the currently selected lamp will follow.
+  - Press and hold C and move the camera – the currently selected lamp will follow.
+
+- You can also move faster if press and hold Q while moving.
 
 
 - Made ShadowMap class which is responsible for setting up all resources needed for shadow rendering,
