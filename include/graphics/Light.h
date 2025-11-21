@@ -19,7 +19,6 @@ public:
     bool initialized = false;
     DirectX::XMFLOAT3 lightColor = {1.0f, 1.0f, 1.0f};
     float lightIntensity = 1.0f;
-    bool specularEnabled = false;
     float specularIntensity = 1.0f;
     float specularPower = 1.0f;
 
@@ -58,7 +57,6 @@ public:
 
     void SetColor(float r, float g, float b) { lightColor = {r, g, b}; }
     void SetIntensity(float intensity) { lightIntensity = intensity; }
-    void EnableSpecular() { specularEnabled = true; }
     void SetSpecularIntensity(float intensity) { specularIntensity = intensity; }
     void SetSpecularPower(float power) { specularPower = power; }
 
@@ -86,14 +84,13 @@ public:
         data.dynamicLightAttenuation_A = attenuation_a;
         data.dynamicLightAttenuation_B = attenuation_b;
         data.dynamicLightAttenuation_C = attenuation_c;
-        data.specularEnabled = specularEnabled;
     }
 
     void ApplyToBuffers(ConstantBuffer<CB_Lights>& lightCB,
                         ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                         const DirectX::XMFLOAT3& camPos) const override {
         if (!initialized) return;
-        if (specularEnabled) SetSpecularData(pixelCB, camPos);
+        SetSpecularData(pixelCB, camPos);
         if (lightCB.data.pointLightCount >= MAX_POINT_LIGHTS) return;
         Apply(lightCB.data.pointLights[lightCB.data.pointLightCount]);
         lightCB.data.pointLightCount++;
@@ -130,14 +127,13 @@ public:
         data.dynamicLightColor = lightColor;
         data.dynamicLightIntensity = lightIntensity;
         data.dynamicLightDirection = direction;
-        data.specularEnabled = specularEnabled;
     }
 
     void ApplyToBuffers(ConstantBuffer<CB_Lights>& lightCB,
                         ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                         const DirectX::XMFLOAT3& camPos) const override {
         if (!initialized) return;
-        if (specularEnabled) SetSpecularData(pixelCB, camPos);
+        SetSpecularData(pixelCB, camPos);
         if (lightCB.data.dirLightCount >= MAX_DIRECTIONAL_LIGHTS) return;
         Apply(lightCB.data.dirLights[lightCB.data.dirLightCount]);
         lightCB.data.dirLightCount++;
@@ -186,14 +182,13 @@ public:
         data.dynamicLightAttenuation_A = attenuation_a;
         data.dynamicLightAttenuation_B = attenuation_b;
         data.dynamicLightAttenuation_C = attenuation_c;
-        data.specularEnabled = specularEnabled;
     }
 
     void ApplyToBuffers(ConstantBuffer<CB_Lights>& lightCB,
                         ConstantBuffer<CB_PS_pixelshader>& pixelCB,
                         const DirectX::XMFLOAT3& camPos) const override {
         if (!initialized) return;
-        if (specularEnabled) SetSpecularData(pixelCB, camPos);
+        SetSpecularData(pixelCB, camPos);
         if (lightCB.data.spotLightCount >= MAX_SPOT_LIGHTS) return;
         Apply(lightCB.data.spotLights[lightCB.data.spotLightCount]);
         lightCB.data.spotLightCount++;

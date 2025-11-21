@@ -20,42 +20,48 @@ struct CB_PS_pixelshader {
     float materialOpacity;
 };
 
-struct PointLightData {
-    DirectX::XMFLOAT3 dynamicLightColor;
-    float dynamicLightIntensity;
+#pragma once
+#include <DirectXMath.h>
 
-    DirectX::XMFLOAT3 dynamicLightPosition;
-    float dynamicLightAttenuation_A;
+struct PointLightData
+{
+    DirectX::XMFLOAT3 dynamicLightColor;    // 12
+    float dynamicLightIntensity;            // 16
 
-    float dynamicLightAttenuation_B;
-    float dynamicLightAttenuation_C;
-    int specularEnabled;
-    float pad;
+    DirectX::XMFLOAT3 dynamicLightPosition; // 12
+    float dynamicLightAttenuation_A;        // 16
+
+    float dynamicLightAttenuation_B;        // 20
+    float dynamicLightAttenuation_C;        // 24
+    float padding1[2];
 };
 
-struct DirectionalLightData {
-    DirectX::XMFLOAT3 dynamicLightColor;
-    float dynamicLightIntensity;
+struct DirectionalLightData
+{
+    DirectX::XMFLOAT3 dynamicLightColor;    // 12
+    float dynamicLightIntensity;            // 16
 
-    DirectX::XMFLOAT3 dynamicLightDirection;
-    int specularEnabled;
+    DirectX::XMFLOAT3 dynamicLightDirection; // 12
+    float padding1;                          // 16
 };
 
-struct SpotLightData {
-    DirectX::XMFLOAT3 dynamicLightColor;
-    float dynamicLightIntensity;
+struct SpotLightData
+{
+    DirectX::XMFLOAT3 dynamicLightColor;     // 12
+    float dynamicLightIntensity;             // 16
 
-    DirectX::XMFLOAT3 dynamicLightPosition;
-    float dynamicLightAttenuation_A;
+    DirectX::XMFLOAT3 dynamicLightPosition;  // 12
+    float dynamicLightAttenuation_A;         // 16
 
-    float dynamicLightAttenuation_B;
-    float dynamicLightAttenuation_C;
-    float dynamicLightSpotCutoff;
-    float padding1;
+    float dynamicLightAttenuation_B;         // 20
+    float dynamicLightAttenuation_C;         // 24
+    float dynamicLightSpotCutoff;            // 28
+    float padding1;                          // 32
 
-    DirectX::XMFLOAT3 dynamicLightDirection;
-    int specularEnabled;
+    DirectX::XMFLOAT3 dynamicLightDirection; // 12
+    float padding2;                          // 16
 };
+
 
 struct CB_Lights {
     int pointLightCount;

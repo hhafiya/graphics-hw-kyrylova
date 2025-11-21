@@ -12,48 +12,48 @@ cbuffer pixelBuffer : register(b0)
     float materialOpacity;
 };
 
-// Point light
+// Point Light
 struct PointLightData
 {
     float3 dynamicLightColor;
-    float dynamicLightIntensity;
+    float  dynamicLightIntensity;
 
     float3 dynamicLightPosition;
-    float dynamicLightAttenuation_A;
+    float  dynamicLightAttenuation_A;
 
-    float dynamicLightAttenuation_B;
-    float dynamicLightAttenuation_C;
-
-    int specularEnabled;
+    float  dynamicLightAttenuation_B;
+    float  dynamicLightAttenuation_C;
+    float2  padding1;
 };
 
-// Directional light
+// Directional Light
 struct DirectionalLightData
 {
     float3 dynamicLightColor;
-    float dynamicLightIntensity;
+    float  dynamicLightIntensity;
 
     float3 dynamicLightDirection;
-    int specularEnabled;
+    float  padding1;
 };
 
-// Spot light
+// Spot Light
 struct SpotLightData
 {
     float3 dynamicLightColor;
-    float dynamicLightIntensity;
+    float  dynamicLightIntensity;
 
     float3 dynamicLightPosition;
-    float dynamicLightAttenuation_A;
+    float  dynamicLightAttenuation_A;
 
-    float dynamicLightAttenuation_B;
-    float dynamicLightAttenuation_C;
-    float dynamicLightSpotCutoff;
-    float padding1;
+    float  dynamicLightAttenuation_B;
+    float  dynamicLightAttenuation_C;
+    float  dynamicLightSpotCutoff;
+    float  padding1;
 
     float3 dynamicLightDirection;
-    int specularEnabled;
+    float  padding2;
 };
+
 
 cbuffer CB_Lights : register(b1)
 {
@@ -115,12 +115,10 @@ float3 ComputePointLight(PointLightData light, float3 worldPosition, float3 surf
     float3 diffuseColor = diffuseFactor * attenuation * light.dynamicLightIntensity * light.dynamicLightColor;
 
     float3 specularColor = float3(0, 0, 0);
-    if (light.specularEnabled == 1)
-    {
-        float3 directionToCamera = normalize(cameraPosition - worldPosition);
-        float specularTerm = ComputeSpecularTerm(surfaceNormal, directionToLight, directionToCamera, specularIntensity, specularPower);
-        specularColor = specularTerm * light.dynamicLightColor * light.dynamicLightIntensity * attenuation;
-    }
+
+    float3 directionToCamera = normalize(cameraPosition - worldPosition);
+    float specularTerm = ComputeSpecularTerm(surfaceNormal, directionToLight, directionToCamera, specularIntensity, specularPower);
+    specularColor = specularTerm * light.dynamicLightColor * light.dynamicLightIntensity * attenuation;
 
     return diffuseColor + specularColor;
 }
@@ -132,12 +130,9 @@ float3 ComputeDirectionalLight(DirectionalLightData light, float3 worldPosition,
     float3 diffuseColor = diffuseFactor * light.dynamicLightIntensity * light.dynamicLightColor;
 
     float3 specularColor = float3(0.0f, 0.0f, 0.0f);
-    if (light.specularEnabled == 1)
-    {
-        float3 directionToCamera = normalize(cameraPosition - worldPosition);
-        float specularTerm = ComputeSpecularTerm(surfaceNormal, directionToLight, directionToCamera, specularIntensity, specularPower);
-        specularColor = specularTerm * light.dynamicLightColor * light.dynamicLightIntensity;
-    }
+    float3 directionToCamera = normalize(cameraPosition - worldPosition);
+    float specularTerm = ComputeSpecularTerm(surfaceNormal, directionToLight, directionToCamera, specularIntensity, specularPower);
+    specularColor = specularTerm * light.dynamicLightColor * light.dynamicLightIntensity;
 
     return diffuseColor + specularColor;
 }
@@ -164,12 +159,9 @@ float3 ComputeSpotLight(SpotLightData light, float3 worldPosition, float3 surfac
     float3 diffuseColor = diffuseFactor * attenuation * light.dynamicLightIntensity * light.dynamicLightColor * spotEffect;
 
     float3 specularColor = float3(0.0f, 0.0f, 0.0f);
-    if (light.specularEnabled == 1)
-    {
-        float3 directionToCamera = normalize(cameraPosition - worldPosition);
-        float specularTerm = ComputeSpecularTerm(surfaceNormal, directionToLight, directionToCamera, specularIntensity, specularPower);
-        specularColor = specularTerm * light.dynamicLightColor * light.dynamicLightIntensity * attenuation * spotEffect;
-    }
+    float3 directionToCamera = normalize(cameraPosition - worldPosition);
+    float specularTerm = ComputeSpecularTerm(surfaceNormal, directionToLight, directionToCamera, specularIntensity, specularPower);
+    specularColor = specularTerm * light.dynamicLightColor * light.dynamicLightIntensity * attenuation * spotEffect;
 
     return diffuseColor + specularColor;
 }

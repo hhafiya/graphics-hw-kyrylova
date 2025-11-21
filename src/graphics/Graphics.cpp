@@ -34,6 +34,7 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(potion, potion.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(sqr, sqr.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(sqr2, sqr2.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(maomao, maomao.GetKeys(), cbSetNonInstanced);
 
     // Light
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -44,15 +45,15 @@ void Graphics::PrepareSceneObjects() {
 
     // Instanced objects
     meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
-    meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
+    meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 25, 5, cbSetInstanced);
 }
 
 void Graphics::RenderDepthPass() {
     // light view-projection matrix
     DirectX::XMFLOAT3 sceneCenter = {0.0f, 0.0f, 0.0f};
     DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(
-        100.0f, 100.0f,
-        0.01f, 150.0f,
+        300.0f, 300.0f,
+        0.01f, 1000.0f,
         sceneCenter
     );
 
@@ -492,7 +493,7 @@ bool Graphics::InitializeScene() {
     hr = cBuffers.shadowCB.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) return false;
 
-    if (!bar.Initialize(R"(..\\data\\japanese-bar\\japanese-bar.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+    if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
         ErrorLogger::Log( "BlackCat is not initialized.");
@@ -512,6 +513,8 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!potion.Initialize(R"(..\\data\\Test\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
+    if (!maomao.Initialize(R"(..\\data\\MaoMao\\MaoMao.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "BlackCat is not initialized.");
 
     if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
@@ -524,31 +527,26 @@ bool Graphics::InitializeScene() {
     if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
 
-    spotlight.EnableSpecular();
     spotlight.SetIntensity(0.95f);
     spotlight.SetSpecularIntensity(1.0f);
     spotlight.SetSpecularPower(32.0f);
 
-    dirlight.EnableSpecular();
     dirlight.SetIntensity(0.8);
     dirlight.SetSpecularIntensity(1.0f);
     dirlight.SetSpecularPower(32.0f);
-    dirlight.SetColor(1.0f, 0.9f, 0.4f);
+    dirlight.SetColor(0.8f, 0.55f, 0.6f);
 
-    pointlight1.EnableSpecular();
     pointlight1.SetIntensity(1.0f);
     pointlight1.SetSpecularIntensity(2.0f);
     pointlight1.SetSpecularPower(128.0f);
     pointlight1.SetColor(1.0f, 0.2f, 0.2f);
 
-    pointlight2.EnableSpecular();
     pointlight2.SetIntensity(1.0f);
     pointlight2.SetSpecularIntensity(2.0f);
     pointlight2.SetSpecularPower(128.0f);
     pointlight2.SetColor(1.0f, 0.2f, 0.5f);
     pointlight2.SetAttenuation(0.2f, 0.2f, 0.2f);
 
-    pointlight3.EnableSpecular();
     pointlight3.SetIntensity(1.0f);
     pointlight3.SetSpecularIntensity(2.0f);
     pointlight3.SetSpecularPower(128.0f);

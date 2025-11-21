@@ -51,14 +51,19 @@ void Engine::Update() {
         }
     }
     gfx.cat.SetUniformScale(5.0f);
-    gfx.cube.SetPosition(30.0f, 0.0f, 0.0f);
+    gfx.cube.SetPosition(30.0f, 0.0f, 30.0f);
     gfx.cat.SetPosition(-40.0f, 4.0f, 20.0f);
     gfx.cube.SetUniformScale(1.5f);
-    gfx.bar.SetPosition(-30.0f, 0.0f, 0.0f);
+    gfx.bar.SetPosition(-10.0f, 0.0f, 60.0f);
+    gfx.bar.SetRotation(0, 1.5708f, 0);
+
     gfx.bar.SetUniformScale(3.0f);
     gfx.elysia.SetUniformScale(2.5f);
     gfx.jinx.SetUniformScale(0.04f);
     gfx.jinx.SetPosition(5.0f, 0.0f, 10.0f);
+
+    gfx.maomao.SetUniformScale(4.5f);
+    gfx.maomao.SetPosition(-10.0f, 0.0f, 25.0f);
 
     gfx.blackCat.SetUniformScale(4.0f);
     gfx.blackCat.SetPosition(10.0f, 0.0f, 10.0f);
