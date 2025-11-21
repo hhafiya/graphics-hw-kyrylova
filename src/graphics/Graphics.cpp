@@ -21,7 +21,8 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::ImGui() {
-    imguiManager.Render(shadowMap, shadowBias);
+    imguiManager.Render(shadowMap, shadowBias,
+                       exposureValue, gammaValue, tonemapMode, enableHDR);
 }
 
 void Graphics::PrepareSceneObjects() {
@@ -83,13 +84,28 @@ void Graphics::RenderDepthPass() {
 }
 
 void Graphics::RenderMainPass() {
-    ID3D11RenderTargetView* rtv = renderTargetView.Get();
-    deviceContext->OMSetRenderTargets(1, &rtv, depthStencilView.Get());
+    // ===== PASS 1: Render scene =====
+    if (enableHDR) {
+        // HDR MODE: Render to HDR buffer
+        ID3D11RenderTargetView* hdrRtv = hdrRenderTargetView.Get();
+        deviceContext->OMSetRenderTargets(1, &hdrRtv, depthStencilView.Get());
+    } else {
+        // LDR MODE: Render directly to back buffer
+        ID3D11RenderTargetView* backBufferRtv = renderTargetView.Get();
+        deviceContext->OMSetRenderTargets(1, &backBufferRtv, depthStencilView.Get());
+    }
+
     SetMainViewport();
 
-
     float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
-    deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);
+
+    // ✅ ВИПРАВЛЕННЯ: Clear правильний render target
+    if (enableHDR) {
+        deviceContext->ClearRenderTargetView(hdrRenderTargetView.Get(), bgcolor);
+    } else {
+        deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);  // ✅ Back buffer
+    }
+
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 
     deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -97,11 +113,13 @@ void Graphics::RenderMainPass() {
     deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
     deviceContext->RSSetState(rasterizerState.Get());
 
+    // Render skybox
     DirectX::XMMATRIX view = camera.GetViewMatrix();
     DirectX::XMMATRIX proj = camera.GetProjectionMatrix();
     DirectX::XMMATRIX viewProj = view * proj;
     skyBox.Render(deviceContext.Get(), depthWriteOffState.Get(), view, proj);
 
+    // Setup lighting
     cBuffers.ResetLightCounts();
     DirectX::XMFLOAT3 camPos{};
     DirectX::XMStoreFloat3(&camPos, camera.GetPositionVector());
@@ -121,14 +139,52 @@ void Graphics::RenderMainPass() {
     cBuffers.vcbViewProj.ApplyChanges();
     deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
 
+    // Set shadow map
     shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
+
+    // Render scene
     meshSystem.RenderNonInstanced();
     meshSystem.RenderInstanced();
 
     deviceContext->RSSetState(transparentRasterizerState.Get());
     meshSystem.RenderTransparent();
-}
 
+    // ===== PASS 2: Apply tonemapping ONLY if HDR enabled =====
+    if (enableHDR) {
+        // Unbind HDR render target and bind back buffer
+        ID3D11RenderTargetView* backBufferRtv = renderTargetView.Get();
+        deviceContext->OMSetRenderTargets(1, &backBufferRtv, nullptr); // No depth for fullscreen pass
+
+        // Update tonemap parameters
+        cBuffers.tonemapCB.data.exposure = exposureValue;
+        cBuffers.tonemapCB.data.gamma = gammaValue;
+        cBuffers.tonemapCB.data.tonemapMode = tonemapMode;
+        cBuffers.tonemapCB.ApplyChanges();
+
+        // Set tonemapping shader and resources
+        deviceContext->VSSetShader(vertexShaderFullscreen.GetShader(), nullptr, 0);
+        deviceContext->PSSetShader(pixelShaderTonemap.GetShader(), nullptr, 0);
+        deviceContext->PSSetConstantBuffers(0, 1, cBuffers.tonemapCB.GetAddressOf());
+        deviceContext->PSSetShaderResources(0, 1, hdrShaderResourceView.GetAddressOf());
+        deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
+
+        // Draw fullscreen triangle (3 vertices, no vertex buffer needed)
+        deviceContext->IASetInputLayout(nullptr);
+        deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+        ID3D11Buffer* nullBuffer = nullptr;
+        UINT stride = 0;
+        UINT offset = 0;
+        deviceContext->IASetVertexBuffers(0, 1, &nullBuffer, &stride, &offset);
+
+        deviceContext->Draw(3, 0);
+
+        // Cleanup
+        ID3D11ShaderResourceView* nullSRV = nullptr;
+        deviceContext->PSSetShaderResources(0, 1, &nullSRV);
+    }
+    // Якщо enableHDR = false, сцена вже відрендерена в back buffer
+}
 
 void Graphics::Render() {
     PrepareSceneObjects();
@@ -323,6 +379,50 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
     return true;
 }
 
+bool Graphics::InitializeHDRRenderTarget() {
+    // Create HDR texture (16-bit float per channel)
+    D3D11_TEXTURE2D_DESC hdrTextureDesc = {};
+    hdrTextureDesc.Width = windowWidth;
+    hdrTextureDesc.Height = windowHeight;
+    hdrTextureDesc.MipLevels = 1;
+    hdrTextureDesc.ArraySize = 1;
+    hdrTextureDesc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT; // HDR format
+    hdrTextureDesc.SampleDesc.Count = 1;
+    hdrTextureDesc.SampleDesc.Quality = 0;
+    hdrTextureDesc.Usage = D3D11_USAGE_DEFAULT;
+    hdrTextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    hdrTextureDesc.CPUAccessFlags = 0;
+    hdrTextureDesc.MiscFlags = 0;
+
+    HRESULT hr = device->CreateTexture2D(&hdrTextureDesc, nullptr, hdrRenderTarget.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create HDR render target texture.");
+        return false;
+    }
+
+    // Create render target view
+    hr = device->CreateRenderTargetView(hdrRenderTarget.Get(), nullptr, hdrRenderTargetView.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create HDR render target view.");
+        return false;
+    }
+
+    // Create shader resource view
+    D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+    srvDesc.Format = hdrTextureDesc.Format;
+    srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    srvDesc.Texture2D.MipLevels = 1;
+    srvDesc.Texture2D.MostDetailedMip = 0;
+
+    hr = device->CreateShaderResourceView(hdrRenderTarget.Get(), &srvDesc, hdrShaderResourceView.GetAddressOf());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to create HDR shader resource view.");
+        return false;
+    }
+
+    return true;
+}
+
 void Graphics::SetMainViewport() {
     D3D11_VIEWPORT viewport(0.0f, 0.0f, static_cast<float>(windowWidth),
         static_cast<float>(windowHeight), 0.0f, 1.0f);
@@ -449,6 +549,23 @@ bool Graphics::InitializeShaders() {
     shaderhndl_sky.pixelShader = pixelShaderSky.GetShader();
     shaderhndl_sky.inputLayout = vertexShaderSky.GetInputLayout();
 
+    // Fullscreen vertex shader (no input layout needed for fullscreen triangle)
+    D3D11_INPUT_ELEMENT_DESC dummyLayout[] =
+    {
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 }
+    };
+
+    if (!vertexShaderFullscreen.Initialize(device, L"shaders/shader_vs_fullscreen.cso", dummyLayout, ARRAYSIZE(dummyLayout))) {
+        ErrorLogger::Log("Fullscreen vertex shader failed to initialize.");
+        return false;
+    }
+
+    // Tonemapping pixel shader
+    if (!pixelShaderTonemap.Initialize(device, L"shaders/shader_ps_tonemap.cso")) {
+        ErrorLogger::Log("Tonemapping pixel shader failed to initialize.");
+        return false;
+    }
+
     return true;
 }
 
@@ -493,6 +610,20 @@ bool Graphics::InitializeScene() {
     hr = cBuffers.shadowCB.Initialize(device.Get(), deviceContext.Get());
     if (FAILED(hr)) return false;
 
+    hr = cBuffers.tonemapCB.Initialize(device.Get(), deviceContext.Get());
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to initialize tonemap constant buffer.");
+        return false;
+    }
+
+    cBuffers.tonemapCB.data.exposure = 1.0f;
+    cBuffers.tonemapCB.data.gamma = 2.2f;
+    cBuffers.tonemapCB.data.tonemapMode = 1; // ACES
+
+    if (!InitializeHDRRenderTarget()) {
+        return false;
+    }
+
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
@@ -531,10 +662,10 @@ bool Graphics::InitializeScene() {
     spotlight.SetSpecularIntensity(1.0f);
     spotlight.SetSpecularPower(32.0f);
 
-    dirlight.SetIntensity(0.8);
+    dirlight.SetIntensity(1.0);
     dirlight.SetSpecularIntensity(1.0f);
     dirlight.SetSpecularPower(32.0f);
-    dirlight.SetColor(0.8f, 0.55f, 0.6f);
+    dirlight.SetColor(1.0f, 0.95f, 0.2f);
 
     pointlight1.SetIntensity(1.0f);
     pointlight1.SetSpecularIntensity(2.0f);

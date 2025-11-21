@@ -158,6 +158,16 @@ add_custom_command(
         COMMENT "Compiling vertex shader"
 )
 
+set(SHADER_VS_SOURCE6 ${CMAKE_SOURCE_DIR}/shaders/shader_vs_fullscreen.hlsl)
+set(SHADER_VS_OUTPUT6 ${CMAKE_BINARY_DIR}/shaders/shader_vs_fullscreen.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_VS_OUTPUT6}
+        COMMAND fxc.exe /T vs_5_0 /E main /Fo ${SHADER_VS_OUTPUT6} ${SHADER_VS_SOURCE6}
+        DEPENDS ${SHADER_VS_SOURCE6}
+        COMMENT "Compiling fullscreen vertex shader for tonemapping"
+)
+
 # -------------------------------
 # Pixel Shader
 # -------------------------------
@@ -192,9 +202,19 @@ add_custom_command(
         COMMENT "Compiling pixel shader"
 )
 
+set(SHADER_PS4_SOURCE ${CMAKE_SOURCE_DIR}/shaders/shader_ps_tonemap.hlsl)
+set(SHADER_PS4_OUTPUT ${CMAKE_BINARY_DIR}/shaders/shader_ps_tonemap.cso)
+
+add_custom_command(
+        OUTPUT ${SHADER_PS4_OUTPUT}
+        COMMAND fxc.exe /T ps_5_0 /E main /Fo ${SHADER_PS4_OUTPUT} ${SHADER_PS4_SOURCE}
+        DEPENDS ${SHADER_PS4_SOURCE}
+        COMMENT "Compiling tonemapping pixel shader"
+)
+
 add_custom_target(compile_shaders ALL DEPENDS
-        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_VS_OUTPUT4} ${SHADER_VS_OUTPUT5}
-        ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT} ${SHADER_PS3_OUTPUT}
+        ${SHADER_VS_OUTPUT} ${SHADER_VS_OUTPUT2} ${SHADER_VS_OUTPUT3} ${SHADER_VS_OUTPUT4} ${SHADER_VS_OUTPUT5} ${SHADER_VS_OUTPUT6}
+        ${SHADER_PS_OUTPUT} ${SHADER_PS2_OUTPUT} ${SHADER_PS3_OUTPUT} ${SHADER_PS4_OUTPUT}
 )
 
 add_dependencies(graphics-hw-kyrylova compile_shaders)
@@ -202,5 +222,13 @@ add_dependencies(graphics-hw-kyrylova compile_shaders)
 add_custom_command(TARGET graphics-hw-kyrylova POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT2} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT3} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT4} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT5} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_VS_OUTPUT6} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_PS_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_PS2_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_PS3_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SHADER_PS4_OUTPUT} $<TARGET_FILE_DIR:graphics-hw-kyrylova>/shaders
 )

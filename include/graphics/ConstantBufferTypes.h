@@ -20,9 +20,6 @@ struct CB_PS_pixelshader {
     float materialOpacity;
 };
 
-#pragma once
-#include <DirectXMath.h>
-
 struct PointLightData
 {
     DirectX::XMFLOAT3 dynamicLightColor;    // 12
@@ -62,7 +59,6 @@ struct SpotLightData
     float padding2;                          // 16
 };
 
-
 struct CB_Lights {
     int pointLightCount;
     int dirLightCount;
@@ -90,4 +86,13 @@ struct CB_Shadow
     float shadowMapHeight;
     float padding;
 };
+
+struct CB_Tonemap
+{
+    float exposure = 1.0f;
+    float gamma = 2.2f;
+    int tonemapMode = 1; // 0=Reinhard, 1=ACES, 2=Uncharted2
+    float padding;
+};
+
 #endif //CONSTANTBUFFERTYPES_H

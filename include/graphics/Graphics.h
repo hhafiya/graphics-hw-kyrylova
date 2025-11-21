@@ -19,6 +19,8 @@ struct ConstantBuffers {
     ConstantBuffer<CB_Emission> emissionCB{};
     ConstantBuffer<CB_Shadow> shadowCB{};
 
+    ConstantBuffer<CB_Tonemap> tonemapCB;
+
     ConstantBuffers() {
         ResetLightCounts();
     }
@@ -41,6 +43,11 @@ public:
 
     ImGuiManager imguiManager;
     float shadowBias = 0.002f;
+
+    float exposureValue = 1.0f;
+    float gammaValue = 2.2f;
+    int tonemapMode = 0;
+    bool enableHDR = true;
 
     Camera camera;
     GameObject bar;
@@ -77,6 +84,7 @@ public:
 private:
     bool InitializeDirectX(HWND hWnd);
     bool InitializeShaders();
+    bool InitializeHDRRenderTarget();
     bool InitializeScene();
     void SetMainViewport();
 
@@ -95,6 +103,9 @@ private:
     PixelShader pixelShaderNoLight;
     PixelShader pixelShaderSky;
 
+    VertexShader vertexShaderFullscreen;
+    PixelShader pixelShaderTonemap;
+
     ConstantBuffers cBuffers;
 
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> rasterizerState;
@@ -111,6 +122,11 @@ private:
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthStencilState;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depthWriteOffState;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
+
+    // HDR Rendering
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> hdrRenderTarget;
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> hdrRenderTargetView;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> hdrShaderResourceView;
 
     int windowWidth = 0;
     int windowHeight = 0;

@@ -55,7 +55,13 @@ void Texture::Initialize1x1ColorTexture(ID3D11Device *device, const Color &color
 void Texture::InitializeColorTexture(ID3D11Device *device, const Color *colorData, UINT width, UINT height,
                                      aiTextureType m_type) {
     type = m_type;
-    CD3D11_TEXTURE2D_DESC textureDesc(DXGI_FORMAT_R8G8B8A8_UNORM, width, height);
+
+    // ✅ Тільки ця зміна - sRGB для diffuse
+    DXGI_FORMAT format = (m_type == aiTextureType_DIFFUSE)
+                        ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB
+                        : DXGI_FORMAT_R8G8B8A8_UNORM;
+
+    CD3D11_TEXTURE2D_DESC textureDesc(format, width, height);
     ID3D11Texture2D *p2DTexture = nullptr;
     D3D11_SUBRESOURCE_DATA initialData{};
     initialData.pSysMem = colorData;
@@ -65,7 +71,8 @@ void Texture::InitializeColorTexture(ID3D11Device *device, const Color *colorDat
         ErrorLogger::Log(hr, "Failed to initialize texture from color data.");
     }
     texture = static_cast<ID3D11Texture2D *>(p2DTexture);
-    CD3D11_SHADER_RESOURCE_VIEW_DESC srvDesc(D3D11_SRV_DIMENSION_TEXTURE2D, textureDesc.Format);
+
+    CD3D11_SHADER_RESOURCE_VIEW_DESC srvDesc(D3D11_SRV_DIMENSION_TEXTURE2D, format);
     hr = device->CreateShaderResourceView(texture.Get(), &srvDesc, textureView.GetAddressOf());
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create shader resource view from texture generated from color data.");
