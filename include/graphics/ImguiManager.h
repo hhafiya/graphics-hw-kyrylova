@@ -23,7 +23,7 @@ private:
     void RenderOtherWindows();
 
     int shadowModeIndex = 0;
-    int tonemapModeIndex = 1;
+    int tonemapModeIndex = 2;
 };
 
 #endif

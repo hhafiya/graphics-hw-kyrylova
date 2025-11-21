@@ -1,8 +1,8 @@
-## Homework 4
+## Homework 5
 
 ### Author: Iryna Kyrylova
 #### API: DirectX11
-#### Late days used: 2 this lab, 3 overall
+#### Late days used: 0 this lab, 3 overall
 - IDE: CLion
 - Build system: CMake(Shader compilation happens as part of the CMake build process)
 - Toolchain: Visual Studio
@@ -11,7 +11,7 @@
 SkyBox from HW2
 ![CubeMap.png](ScreenShots/CubeMap.png)<br>
 
-#### Lab 4 Shadows and Blending:
+#### Lab 5 PBR and HDR:
 
 I kept the ability to move lamps, as it helps when positioning the directional light for shadows.
 

@@ -75,13 +75,18 @@ float4 main(PS_INPUT input) : SV_TARGET
 
     if (tonemapMode == 0)
     {
-        color = ReinhardTonemap(color);
+        color = saturate(color);
+        return float4(color, 1.0);
     }
     else if (tonemapMode == 1)
     {
-        color = ACES_Tonemap(color);
+        color = ReinhardTonemap(color);
     }
     else if (tonemapMode == 2)
+    {
+        color = ACES_Tonemap(color);
+    }
+    else if (tonemapMode == 3)
     {
         float W = 11.2;
         float exposureBias = 2.0;

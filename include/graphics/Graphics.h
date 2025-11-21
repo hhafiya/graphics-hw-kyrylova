@@ -46,7 +46,7 @@ public:
 
     float exposureValue = 0.45f;
     float gammaValue = 2.2f;
-    int tonemapMode = 1;
+    int tonemapMode = 2;
     bool enableHDR = true;
 
     Camera camera;

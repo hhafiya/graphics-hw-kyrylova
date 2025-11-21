@@ -90,7 +90,7 @@ struct CB_Shadow
 struct CB_Tonemap
 {
     float exposure;
-    float gamma = 2.2f;
+    float gamma;
     int tonemapMode;
     float padding;
 };
