@@ -42,11 +42,11 @@ public:
     void ImGui();
 
     ImGuiManager imguiManager;
-    float shadowBias = 0.002f;
+    float shadowBias = 0.0003f;
 
-    float exposureValue = 1.0f;
+    float exposureValue = 0.45f;
     float gammaValue = 2.2f;
-    int tonemapMode = 0;
+    int tonemapMode = 1;
     bool enableHDR = true;
 
     Camera camera;

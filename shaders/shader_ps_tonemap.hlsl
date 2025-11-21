@@ -2,7 +2,7 @@ cbuffer TonemapBuffer : register(b0)
 {
     float exposure;
     float gamma;
-    int tonemapMode; // 0 = Reinhard, 1 = ACES, 2 = Uncharted 2
+    int tonemapMode;
     float padding;
 };
 
@@ -15,24 +15,42 @@ struct PS_INPUT
 Texture2D hdrTexture : register(t0);
 SamplerState hdrSampler : register(s0);
 
-// Reinhard tonemapping - Simple and effective
 float3 ReinhardTonemap(float3 color)
 {
-    return color / (1.0 + color);
+    return color / (1.0 + color * (1.0 / 2.0));
 }
 
-// ACES Filmic tonemapping - Industry standard
-float3 ACESFilm(float3 x)
+float3 RRTAndODTFit(float3 v)
 {
-    float a = 2.51f;
-    float b = 0.03f;
-    float c = 2.43f;
-    float d = 0.59f;
-    float e = 0.14f;
-    return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
+    float3 a = v * (v + 0.0245786) - 0.000090537;
+    float3 b = v * (0.983729 * v + 0.4329510) + 0.238081;
+    return a / b;
 }
 
-// Uncharted 2 tonemapping - Good highlight roll-off
+float3 ACES_Tonemap(float3 color)
+{
+    const float3x3 ACESInputMat =
+    {
+        {0.59719, 0.35458, 0.04823},
+        {0.07600, 0.90834, 0.01566},
+        {0.02840, 0.13383, 0.83777}
+    };
+
+    const float3x3 ACESOutputMat =
+    {
+        {1.60475, -0.53108, -0.07367},
+        {-0.10208,  1.10813, -0.00605},
+        {-0.00327, -0.07276,  1.07602}
+    };
+
+    color = mul(ACESInputMat, color);
+    color = RRTAndODTFit(color);
+    color = mul(ACESOutputMat, color);
+
+    return saturate(color);
+}
+
+
 float3 Uncharted2Tonemap(float3 x)
 {
     float A = 0.15;
@@ -44,7 +62,6 @@ float3 Uncharted2Tonemap(float3 x)
     return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
 }
 
-// sRGB gamma correction
 float3 GammaCorrection(float3 color, float gamma)
 {
     return pow(color, float3(1.0 / gamma, 1.0 / gamma, 1.0 / gamma));
@@ -52,35 +69,26 @@ float3 GammaCorrection(float3 color, float gamma)
 
 float4 main(PS_INPUT input) : SV_TARGET
 {
-    // Sample HDR color from the scene texture
     float3 hdrColor = hdrTexture.Sample(hdrSampler, input.texCoord).rgb;
 
-    // Apply exposure adjustment
     float3 color = hdrColor * exposure;
 
-    // Apply selected tonemapping operator
     if (tonemapMode == 0)
     {
-        // Reinhard
         color = ReinhardTonemap(color);
     }
     else if (tonemapMode == 1)
     {
-        // ACES Filmic (recommended)
-        color = ACESFilm(color);
+        color = ACES_Tonemap(color);
     }
     else if (tonemapMode == 2)
     {
-        // Uncharted 2
         float W = 11.2;
         float exposureBias = 2.0;
         color = Uncharted2Tonemap(color * exposureBias);
         float3 whiteScale = 1.0 / Uncharted2Tonemap(float3(W, W, W));
         color = color * whiteScale;
     }
-
-    // Apply gamma correction for sRGB output
     color = GammaCorrection(color, gamma);
-
     return float4(color, 1.0);
 }

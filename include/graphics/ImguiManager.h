@@ -14,16 +14,16 @@ public:
 
     bool Initialize(HWND hwnd, ID3D11Device* device, ID3D11DeviceContext* deviceContext);
     void Render(ShadowMap& shadowMap, float& shadowBias,
-            float& exposure, float& gamma, int& tonemapMode, bool& enableHDR);
+            float& exposure, float& gamma, int& tonemapMode);
     void Shutdown();
 
 private:
     void RenderShadowWindow(ShadowMap& shadowMap, float& shadowBias);
-    void RenderTonemappingWindow(float& exposure, float& gamma, int& tonemapMode, bool& enableHDR);
+    void RenderTonemappingWindow(float& exposure, float& gamma, int& tonemapMode);
     void RenderOtherWindows();
 
     int shadowModeIndex = 0;
-    int tonemapModeIndex = 1;  // ✅ Default: ACES
+    int tonemapModeIndex = 1;
 };
 
 #endif

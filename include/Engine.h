@@ -19,14 +19,14 @@ public:
 
     void Render();
 
-    int activeLightIndex = 0;
-
 private:
     RenderWindow render_window;
     KeyboardClass keyboard;
     MouseClass mouse;
     Graphics gfx;
     Timer timer;
+
+    int activeLightIndex = 0;
 };
 
 #endif // ENGINE_H

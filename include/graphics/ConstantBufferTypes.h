@@ -89,9 +89,9 @@ struct CB_Shadow
 
 struct CB_Tonemap
 {
-    float exposure = 1.0f;
+    float exposure;
     float gamma = 2.2f;
-    int tonemapMode = 1; // 0=Reinhard, 1=ACES, 2=Uncharted2
+    int tonemapMode;
     float padding;
 };
 

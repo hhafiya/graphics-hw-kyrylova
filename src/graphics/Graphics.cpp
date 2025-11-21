@@ -22,7 +22,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 
 void Graphics::ImGui() {
     imguiManager.Render(shadowMap, shadowBias,
-                       exposureValue, gammaValue, tonemapMode, enableHDR);
+                       exposureValue, gammaValue, tonemapMode);
 }
 
 void Graphics::PrepareSceneObjects() {
@@ -53,7 +53,7 @@ void Graphics::RenderDepthPass() {
     // light view-projection matrix
     DirectX::XMFLOAT3 sceneCenter = {0.0f, 0.0f, 0.0f};
     DirectX::XMFLOAT4X4 lightLVP = dirlight.GetLightViewProjMatrixOrtho(
-        300.0f, 300.0f,
+        150.0f, 150.0f,
         0.01f, 1000.0f,
         sceneCenter
     );
@@ -84,28 +84,12 @@ void Graphics::RenderDepthPass() {
 }
 
 void Graphics::RenderMainPass() {
-    // ===== PASS 1: Render scene =====
-    if (enableHDR) {
-        // HDR MODE: Render to HDR buffer
-        ID3D11RenderTargetView* hdrRtv = hdrRenderTargetView.Get();
-        deviceContext->OMSetRenderTargets(1, &hdrRtv, depthStencilView.Get());
-    } else {
-        // LDR MODE: Render directly to back buffer
-        ID3D11RenderTargetView* backBufferRtv = renderTargetView.Get();
-        deviceContext->OMSetRenderTargets(1, &backBufferRtv, depthStencilView.Get());
-    }
-
+    ID3D11RenderTargetView* hdrRtv = hdrRenderTargetView.Get();
+    deviceContext->OMSetRenderTargets(1, &hdrRtv, depthStencilView.Get());
     SetMainViewport();
 
     float bgcolor[4] = {0.0f, 0.0f, 0.15f, 1.0f};
-
-    // ✅ ВИПРАВЛЕННЯ: Clear правильний render target
-    if (enableHDR) {
-        deviceContext->ClearRenderTargetView(hdrRenderTargetView.Get(), bgcolor);
-    } else {
-        deviceContext->ClearRenderTargetView(renderTargetView.Get(), bgcolor);  // ✅ Back buffer
-    }
-
+    deviceContext->ClearRenderTargetView(hdrRenderTargetView.Get(), bgcolor);
     deviceContext->ClearDepthStencilView(depthStencilView.Get(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 
     deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -149,41 +133,26 @@ void Graphics::RenderMainPass() {
     deviceContext->RSSetState(transparentRasterizerState.Get());
     meshSystem.RenderTransparent();
 
-    // ===== PASS 2: Apply tonemapping ONLY if HDR enabled =====
-    if (enableHDR) {
-        // Unbind HDR render target and bind back buffer
-        ID3D11RenderTargetView* backBufferRtv = renderTargetView.Get();
-        deviceContext->OMSetRenderTargets(1, &backBufferRtv, nullptr); // No depth for fullscreen pass
+    // Apply tonemapping
+    ID3D11RenderTargetView* backBufferRtv = renderTargetView.Get();
+    deviceContext->OMSetRenderTargets(1, &backBufferRtv, nullptr);
 
-        // Update tonemap parameters
-        cBuffers.tonemapCB.data.exposure = exposureValue;
-        cBuffers.tonemapCB.data.gamma = gammaValue;
-        cBuffers.tonemapCB.data.tonemapMode = tonemapMode;
-        cBuffers.tonemapCB.ApplyChanges();
+    cBuffers.tonemapCB.data.exposure = exposureValue;
+    cBuffers.tonemapCB.data.gamma = gammaValue;
+    cBuffers.tonemapCB.data.tonemapMode = tonemapMode;
+    cBuffers.tonemapCB.ApplyChanges();
 
-        // Set tonemapping shader and resources
-        deviceContext->VSSetShader(vertexShaderFullscreen.GetShader(), nullptr, 0);
-        deviceContext->PSSetShader(pixelShaderTonemap.GetShader(), nullptr, 0);
-        deviceContext->PSSetConstantBuffers(0, 1, cBuffers.tonemapCB.GetAddressOf());
-        deviceContext->PSSetShaderResources(0, 1, hdrShaderResourceView.GetAddressOf());
-        deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
+    deviceContext->VSSetShader(vertexShaderFullscreen.GetShader(), nullptr, 0);
+    deviceContext->PSSetShader(pixelShaderTonemap.GetShader(), nullptr, 0);
+    deviceContext->PSSetConstantBuffers(0, 1, cBuffers.tonemapCB.GetAddressOf());
+    deviceContext->PSSetShaderResources(0, 1, hdrShaderResourceView.GetAddressOf());
+    deviceContext->PSSetSamplers(0, 1, samplerState.GetAddressOf());
 
-        // Draw fullscreen triangle (3 vertices, no vertex buffer needed)
-        deviceContext->IASetInputLayout(nullptr);
-        deviceContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    deviceContext->IASetInputLayout(nullptr);
+    deviceContext->Draw(3, 0);
 
-        ID3D11Buffer* nullBuffer = nullptr;
-        UINT stride = 0;
-        UINT offset = 0;
-        deviceContext->IASetVertexBuffers(0, 1, &nullBuffer, &stride, &offset);
-
-        deviceContext->Draw(3, 0);
-
-        // Cleanup
-        ID3D11ShaderResourceView* nullSRV = nullptr;
-        deviceContext->PSSetShaderResources(0, 1, &nullSRV);
-    }
-    // Якщо enableHDR = false, сцена вже відрендерена в back buffer
+    ID3D11ShaderResourceView* nullSRV = nullptr;
+    deviceContext->PSSetShaderResources(0, 1, &nullSRV);
 }
 
 void Graphics::Render() {
@@ -616,10 +585,6 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    cBuffers.tonemapCB.data.exposure = 1.0f;
-    cBuffers.tonemapCB.data.gamma = 2.2f;
-    cBuffers.tonemapCB.data.tonemapMode = 1; // ACES
-
     if (!InitializeHDRRenderTarget()) {
         return false;
     }
@@ -658,21 +623,21 @@ bool Graphics::InitializeScene() {
     if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
 
-    spotlight.SetIntensity(0.95f);
+    spotlight.SetIntensity(4.95f);
     spotlight.SetSpecularIntensity(1.0f);
     spotlight.SetSpecularPower(32.0f);
 
     dirlight.SetIntensity(1.0);
     dirlight.SetSpecularIntensity(1.0f);
     dirlight.SetSpecularPower(32.0f);
-    dirlight.SetColor(1.0f, 0.95f, 0.2f);
+    dirlight.SetColor(0.4f, 0.4f, 0.8f);
 
     pointlight1.SetIntensity(1.0f);
     pointlight1.SetSpecularIntensity(2.0f);
     pointlight1.SetSpecularPower(128.0f);
     pointlight1.SetColor(1.0f, 0.2f, 0.2f);
 
-    pointlight2.SetIntensity(1.0f);
+    pointlight2.SetIntensity(10.0f);
     pointlight2.SetSpecularIntensity(2.0f);
     pointlight2.SetSpecularPower(128.0f);
     pointlight2.SetColor(1.0f, 0.2f, 0.5f);
@@ -689,7 +654,6 @@ bool Graphics::InitializeScene() {
     lights.push_back(&pointlight1);
     lights.push_back(&pointlight2);
     lights.push_back(&pointlight3);
-
 
     cbSetInstanced.vertextConstantBuf = &cBuffers.vcbViewProj;
     cbSetInstanced.pixelConstantBuf = &cBuffers.pixelCB;
