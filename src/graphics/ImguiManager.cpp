@@ -64,20 +64,7 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
     ImGui::Text("Post-Processing Settings");
     ImGui::Separator();
     ImGui::Spacing();
-
-    static bool enableTonemapping = true;
-    ImGui::Checkbox("Enable Tonemapping", &enableTonemapping);
-
-    if (ImGui::IsItemHovered()) {
-        ImGui::BeginTooltip();
-        ImGui::Text("Disable to see raw HDR values (clamped)");
-        ImGui::EndTooltip();
-    }
-
-    ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::Spacing();
-
+    
     const char* tonemapModes[] = {
         "None (Raw HDR)",    // 0
         "Reinhard",          // 1
@@ -85,20 +72,9 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
         "Uncharted 2"        // 3
     };
 
-    if (!enableTonemapping) {
-        tonemapModeIndex = 0;
-        tonemapMode = 0;
-    } else if (tonemapModeIndex == 0) {
-        tonemapModeIndex = 2;
-        tonemapMode = 2;
-    }
-
-    ImGui::BeginDisabled(!enableTonemapping);
     if (ImGui::Combo("Tonemap Algorithm", &tonemapModeIndex, tonemapModes, IM_ARRAYSIZE(tonemapModes))) {
         tonemapMode = tonemapModeIndex;
-        enableTonemapping = (tonemapMode != 0);
     }
-    ImGui::EndDisabled();
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -115,22 +91,20 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
 
     ImGui::Spacing();
 
-    ImGui::BeginDisabled(!enableTonemapping);
     ImGui::Text("Gamma Correction");
     ImGui::SliderFloat("Gamma", &gamma, 1.8f, 2.6f, "%.2f");
 
-    if (ImGui::IsItemHovered() && enableTonemapping) {
+    if (ImGui::IsItemHovered()) {
         ImGui::BeginTooltip();
         ImGui::Text("Standard sRGB gamma is 2.2");
         ImGui::EndTooltip();
     }
-    ImGui::EndDisabled();
 
     ImGui::Spacing();
     ImGui::Separator();
     ImGui::Spacing();
 
-    if (enableTonemapping && tonemapMode != 0) {
+    if (tonemapMode != 0) {
         ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.5f, 1.0f), "● Tonemapping Active");
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "(%s)", tonemapModes[tonemapMode]);
@@ -147,11 +121,11 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
         gamma = 2.2f;
         tonemapModeIndex = 2; // ACES
         tonemapMode = 2;
-        enableTonemapping = true;
     }
 
     ImGui::End();
 }
+
 
 void ImGuiManager::RenderOtherWindows() {
 }

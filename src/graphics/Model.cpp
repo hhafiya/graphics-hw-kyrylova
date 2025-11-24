@@ -141,7 +141,7 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
             switch (storetype) {
                 case TextureStorageType::Disk: {
                     std::string filename = directory + '\\' + path.C_Str();
-                    Texture diskTexture(device, filename, textureType);
+                    Texture diskTexture(device, deviceContext, filename, textureType);
                     materialTextures.push_back(diskTexture);
                     break;
                 }

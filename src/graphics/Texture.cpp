@@ -17,22 +17,25 @@ Texture::Texture(ID3D11Device *device, const Color *colorData, UINT width, UINT 
     InitializeColorTexture(device, colorData, width, height, type);
 }
 
-Texture::Texture(ID3D11Device *device, const std::string &filePath, aiTextureType m_type) {
+Texture::Texture(ID3D11Device *device, ID3D11DeviceContext *deviceContext, const std::string &filePath, aiTextureType m_type) {
     type = m_type;
+
+    auto wpath = StringHelper::StringToWide(filePath);
+    HRESULT hr;
+
     if (StringHelper::GetFileExtension(filePath) == ".dds") {
-        HRESULT hr = DirectX::CreateDDSTextureFromFile(device, StringHelper::StringToWide(filePath).c_str(),
-                                                       texture.GetAddressOf(), textureView.GetAddressOf());
-        if (FAILED(hr)) {
-            Initialize1x1ColorTexture(device, Colors::UnloadedTextureColor, type);
-        }
-        return;
+        hr = DirectX::CreateDDSTextureFromFile(device,
+            wpath.c_str(),
+            texture.GetAddressOf(),
+            textureView.GetAddressOf());
     } else {
-        HRESULT hr = DirectX::CreateWICTextureFromFile(device, StringHelper::StringToWide(filePath).c_str(),
-                                                       texture.GetAddressOf(), textureView.GetAddressOf());
-        if (FAILED(hr)) {
-            Initialize1x1ColorTexture(device, Colors::UnloadedTextureColor, type);
-        }
-        return;
+        UINT loadFlags = GetTextureLoadFlags(type);
+        hr = DirectX::CreateWICTextureFromFileEx(device,deviceContext,wpath.c_str(), 0,
+            D3D11_USAGE_DEFAULT, D3D11_BIND_SHADER_RESOURCE, 0, 0, static_cast<DirectX::WIC_LOADER_FLAGS>(loadFlags),
+            texture.GetAddressOf(), textureView.GetAddressOf());
+    }
+    if (FAILED(hr)) {
+        Initialize1x1ColorTexture(device, Colors::UnloadedTextureColor, type);
     }
 }
 
@@ -70,4 +73,32 @@ void Texture::InitializeColorTexture(ID3D11Device *device, const Color *colorDat
     if (FAILED(hr)) {
         ErrorLogger::Log(hr, "Failed to create shader resource view from texture generated from color data.");
     }
+}
+
+UINT Texture::GetTextureLoadFlags(aiTextureType textureType) {
+    UINT loadFlags = 0;
+
+    switch (textureType) {
+        case aiTextureType_DIFFUSE:
+        case aiTextureType_BASE_COLOR:
+        case aiTextureType_EMISSIVE:
+        case aiTextureType_SPECULAR:
+            loadFlags |= DirectX::WIC_LOADER_FORCE_SRGB;
+        break;
+
+        case aiTextureType_NORMALS:
+        case aiTextureType_HEIGHT:
+        case aiTextureType_OPACITY:
+        case aiTextureType_METALNESS:
+        case aiTextureType_DIFFUSE_ROUGHNESS:
+        case aiTextureType_AMBIENT_OCCLUSION:
+            loadFlags |= DirectX::WIC_LOADER_IGNORE_SRGB;
+        break;
+
+        default:
+            loadFlags |= DirectX::WIC_LOADER_FORCE_SRGB;
+        break;
+    }
+
+    return loadFlags;
 }
