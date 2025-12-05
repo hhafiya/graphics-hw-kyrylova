@@ -11,6 +11,7 @@ struct Vertex {
     DirectX::XMFLOAT3 pos{};
     DirectX::XMFLOAT2 texCoord{};
     DirectX::XMFLOAT3 normal{};
+    DirectX::XMFLOAT4 tangent{};
 };
 
 #endif // VERTEX_H

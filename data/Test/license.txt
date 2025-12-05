@@ -1,0 +1,11 @@
+Model Information:
+* title:	PBR Pokeball (Recreated)
+* source:	https://sketchfab.com/3d-models/pbr-pokeball-recreated-7d76c44cb9dd4948b8766d83994ca5f3
+* author:	Thiago (https://sketchfab.com/zoid)
+
+Model License:
+* license type:	CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)
+* requirements:	Author must be credited. Modified versions must have the same license. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "PBR Pokeball (Recreated)" (https://sketchfab.com/3d-models/pbr-pokeball-recreated-7d76c44cb9dd4948b8766d83994ca5f3) by Thiago (https://sketchfab.com/zoid) licensed under CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)

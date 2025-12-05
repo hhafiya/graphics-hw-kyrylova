@@ -25,8 +25,39 @@ std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgr
 
         //material struct
         auto *pmaterial = new Material();
-        pmaterial->textures = mesh.GetTextures();
+        const auto& textures = mesh.GetTextures();
+
         pmaterial->opacity = mesh.GetOpacity();
+        for (const auto& tex : textures) {
+            switch (tex.GetType()) {
+                case aiTextureType_DIFFUSE:
+                case aiTextureType_BASE_COLOR:
+                    pmaterial->diffuseMap = &tex;
+                    pmaterial->hasDiffuseMap = 1;
+                    break;
+                case aiTextureType_NORMALS:
+                    pmaterial->normalMap = &tex;
+                    pmaterial->hasNormalMap = 1;
+                    break;
+                case aiTextureType_METALNESS:
+                    pmaterial->metallicMap = &tex;
+                    pmaterial->hasMetallicMap = 1;
+                    break;
+                case aiTextureType_DIFFUSE_ROUGHNESS:
+                    pmaterial->roughnessMap = &tex;
+                    pmaterial->hasRoughnessMap = 1;
+                    break;
+                case aiTextureType_AMBIENT_OCCLUSION:
+                    pmaterial->aoMap = &tex;
+                    pmaterial->hasAoMap = 1;
+                    break;
+                case aiTextureType_EMISSIVE:
+                    pmaterial->emissiveMap = &tex;
+                    pmaterial->hasEmissionMap = 1;
+                    break;
+                default: break;
+            }
+        }
 
         buffersList.push_back(pbuffer);
         materialsList.push_back(pmaterial);
@@ -322,10 +353,23 @@ void MeshSystem::SetVertexConstantBuffer(ConstantBufferSet *cbSet, const DirectX
 void MeshSystem::SetPixelResources(ConstantBufferSet *cbSet, const Object &object) {
     if (cbSet) {
         if (cbSet->pixelConstantBuf) {
+            cbSet->pixelConstantBuf->data.usePBR = usePBR ? 1 : 0;
             if (object.key.materials) {
                 cbSet->pixelConstantBuf->data.materialOpacity = object.key.materials->opacity;
+                cbSet->pixelConstantBuf->data.hasDiffuseMap = object.key.materials->hasDiffuseMap;
+                cbSet->pixelConstantBuf->data.hasNormalMap = object.key.materials->hasNormalMap;
+                cbSet->pixelConstantBuf->data.hasMetallicMap = object.key.materials->hasMetallicMap;
+                cbSet->pixelConstantBuf->data.hasRoughnessMap = object.key.materials->hasRoughnessMap;
+                cbSet->pixelConstantBuf->data.hasAoMap = object.key.materials->hasAoMap;
+                cbSet->pixelConstantBuf->data.hasEmissionMap = object.key.materials->hasEmissionMap;
             } else {
                 cbSet->pixelConstantBuf->data.materialOpacity = 1.0f;
+                cbSet->pixelConstantBuf->data.hasDiffuseMap = 0;
+                cbSet->pixelConstantBuf->data.hasNormalMap = 0;
+                cbSet->pixelConstantBuf->data.hasMetallicMap = 0;
+                cbSet->pixelConstantBuf->data.hasRoughnessMap = 0;
+                cbSet->pixelConstantBuf->data.hasAoMap = 0;
+                cbSet->pixelConstantBuf->data.hasEmissionMap = 0;
             }
             cbSet->pixelConstantBuf->ApplyChanges();
             context->PSSetConstantBuffers(0, 1, cbSet->pixelConstantBuf->GetAddressOf());
@@ -335,14 +379,15 @@ void MeshSystem::SetPixelResources(ConstantBufferSet *cbSet, const Object &objec
             context->PSSetConstantBuffers(3, 1, cbSet->emissionConstantBuf->GetAddressOf());
         }
     }
-    if (object.key.materials) {
-        ID3D11ShaderResourceView *srv = FindDiffuse(*object.key.materials);
-        ID3D11ShaderResourceView *srvPtr = srv ? srv : nullptr;
-        context->PSSetShaderResources(0, 1, &srvPtr);
-    } else {
-        ID3D11ShaderResourceView *nullSrv = nullptr;
-        context->PSSetShaderResources(0, 1, &nullSrv);
-    }
+    ID3D11ShaderResourceView* srvs[6] = {
+        (object.key.materials && object.key.materials->diffuseMap) ? object.key.materials->diffuseMap->GetSRV() : nullptr,
+        (object.key.materials && object.key.materials->normalMap) ? object.key.materials->normalMap->GetSRV() : nullptr,
+        (object.key.materials && object.key.materials->metallicMap) ? object.key.materials->metallicMap->GetSRV() : nullptr,
+        (object.key.materials && object.key.materials->roughnessMap) ?  object.key.materials->roughnessMap->GetSRV() : nullptr,
+        (object.key.materials && object.key.materials->aoMap) ? object.key. materials->aoMap->GetSRV() : nullptr,
+        (object.key.materials && object.key.materials->emissiveMap) ? object.key.materials->emissiveMap->GetSRV() : nullptr
+    };
+    context->PSSetShaderResources(0, 6, srvs);
 }
 
 void MeshSystem::UpdateEmissionConstantBuffer(ConstantBufferSet *cbSet, const Object &object) {

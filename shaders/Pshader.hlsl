@@ -1,15 +1,25 @@
 cbuffer pixelBuffer : register(b0)
 {
-    float ambientIntensity;
-    float3 ambientColor;
-
     float3 cameraPosition;
-    float specularIntensity;
-
-    float specularPower;
-    float3 padding1;
-
     float materialOpacity;
+
+    float3 ambientColor;
+    float ambientIntensity;
+
+    float3 emissionColor;
+    float emissionIntensity;
+
+    float specularIntensity;
+    float specularPower;
+    int usePBR;
+    int hasAlbedoMap;
+
+    int hasNormalMap;
+    int hasMetallicMap;
+    int hasRoughnessMap;
+    int hasAoMap;
+
+    int hasEmissionMap;
 };
 
 // Point Light
@@ -85,10 +95,15 @@ struct PS_INPUT
     float3 inWorldPos : WORLDPOSITION;
 };
 
-Texture2D objTexture : TEXTURE : register(t0);
-SamplerState objSamplerState : SAMPLER : register(s0);
+Texture2D diffuseMap : TEXTURE : register(t0);
+Texture2D normalMap : TEXTURE : register(t1);
+Texture2D metallicMap : TEXTURE : register(t2);
+Texture2D roughnessMap : TEXTURE : register(t3);
+Texture2D aoMap : TEXTURE : register(t4);
+Texture2D emissionMap : TEXTURE : register(t5);
+Texture2D shadowMap : TEXTURE : register(t6);
 
-Texture2D shadowMap : register(t1);
+SamplerState objSamplerState : SAMPLER : register(s0);
 SamplerComparisonState shadowSampler : register(s1);
 SamplerState shadowSamplerRegular : register(s2);
 
@@ -247,7 +262,7 @@ float4 main(PS_INPUT input) : SV_TARGET
     float3 normal = normalize(input.inNormal);
     float3 worldPos = input.inWorldPos;
 
-    float4 texColor = objTexture.Sample(objSamplerState, input.inTexCoord);
+    float4 texColor = diffuseMap.Sample(objSamplerState, input.inTexCoord);
     float3 pixelColor = texColor.rgb;
     float pixelAlpha = texColor.a;
 

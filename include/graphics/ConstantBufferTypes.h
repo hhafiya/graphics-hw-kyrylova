@@ -8,16 +8,26 @@ struct CB_VS_vertexshader {
 };
 
 struct CB_PS_pixelshader {
-    float ambientIntensity;
-    DirectX::XMFLOAT3 ambientColor;
-
     DirectX::XMFLOAT3 cameraPosition;
-    float specularIntensity;
-
-    float specularPower;
-    DirectX::XMFLOAT3 padding1;
-
     float materialOpacity;
+
+    DirectX::XMFLOAT3 ambientColor;
+    float ambientIntensity;
+
+    DirectX::XMFLOAT3 emissionColor;
+    float emissionIntensity;
+
+    float specularIntensity;
+    float specularPower;
+    int usePBR;
+    int hasDiffuseMap;
+
+    int hasNormalMap;
+    int hasMetallicMap;
+    int hasRoughnessMap;
+    int hasAoMap;
+
+    int hasEmissionMap;
 };
 
 struct PointLightData

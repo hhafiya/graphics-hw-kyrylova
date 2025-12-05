@@ -70,8 +70,8 @@ void Engine::Update() {
 
     gfx.sqr.SetPosition(5.0f, 3.0f, 23.0f);
     gfx.sqr2.SetPosition(5.0f, 3.0f, 26.0f);
-    gfx.potion.SetUniformScale(2.0f);
-    gfx.potion.SetPosition(5.0f, 5.0f, 29.0f);
+    gfx.potion.SetUniformScale(0.01f);
+    gfx.potion.SetPosition(10.0f, 4.0f, 0.0f);
 
     gfx.elysia.SetPosition(0.0f, 0.0f, 10.0f);
     gfx.pointlight2.SetPosition(2.0f, 6.0f, 8.0f);

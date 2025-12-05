@@ -1,5 +1,6 @@
 #include "ImGuiManager.h"
 #include "ShadowMap.h"
+#include "MeshSystem.h"
 
 ImGuiManager::~ImGuiManager() {
     Shutdown();
@@ -16,14 +17,15 @@ bool ImGuiManager::Initialize(HWND hwnd, ID3D11Device* device, ID3D11DeviceConte
     return true;
 }
 
-void ImGuiManager::Render(ShadowMap& shadowMap, float& shadowBias,
-                          float& exposure, float& gamma, int& tonemapMode) {
+void ImGuiManager::Render(ShadowMap& shadowMap, MeshSystem& meshSystem,
+                          float& shadowBias, float& exposure, float& gamma, int& tonemapMode) {
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
 
     RenderShadowWindow(shadowMap, shadowBias);
     RenderTonemappingWindow(exposure, gamma, tonemapMode);
+    RenderPBRWindow(meshSystem);
     RenderOtherWindows();
 
     ImGui::Render();
@@ -48,10 +50,10 @@ void ImGuiManager::RenderShadowWindow(ShadowMap& shadowMap, float& shadowBias) {
 
     if (ImGui::Combo("Shadow Mode", &shadowModeIndex, shadowModes, IM_ARRAYSIZE(shadowModes))) {
         switch (shadowModeIndex) {
-            case 0: shadowMap.SetShadowMode(ShadowMode::PCF_Comparison); break;
+            case 0: shadowMap. SetShadowMode(ShadowMode::PCF_Comparison); break;
             case 1: shadowMap.SetShadowMode(ShadowMode::NoPCF_Comparison); break;
             case 2: shadowMap.SetShadowMode(ShadowMode::PCF_NoComparison); break;
-            case 3: shadowMap.SetShadowMode(ShadowMode::NoPCF_NoComparison); break;
+            case 3: shadowMap. SetShadowMode(ShadowMode::NoPCF_NoComparison); break;
         }
     }
 
@@ -64,12 +66,12 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
     ImGui::Text("Post-Processing Settings");
     ImGui::Separator();
     ImGui::Spacing();
-    
+
     const char* tonemapModes[] = {
-        "None (Raw HDR)",    // 0
-        "Reinhard",          // 1
-        "ACES",              // 2
-        "Uncharted 2"        // 3
+        "None (Raw HDR)",
+        "Reinhard",
+        "ACES",
+        "Uncharted 2"
     };
 
     if (ImGui::Combo("Tonemap Algorithm", &tonemapModeIndex, tonemapModes, IM_ARRAYSIZE(tonemapModes))) {
@@ -96,7 +98,7 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
 
     if (ImGui::IsItemHovered()) {
         ImGui::BeginTooltip();
-        ImGui::Text("Standard sRGB gamma is 2.2");
+        ImGui::Text("Standard sRGB gamma is 2. 2");
         ImGui::EndTooltip();
     }
 
@@ -119,13 +121,44 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
     if (ImGui::Button("Reset to Defaults", ImVec2(-1, 0))) {
         exposure = 0.45f;
         gamma = 2.2f;
-        tonemapModeIndex = 2; // ACES
+        tonemapModeIndex = 2;
         tonemapMode = 2;
     }
 
     ImGui::End();
 }
 
+void ImGuiManager::RenderPBRWindow(MeshSystem& meshSystem) {
+    ImGui::Begin("PBR Settings");
+
+    ImGui::Text("Rendering Mode");
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    bool previousMode = usePBRMode;
+    ImGui::Checkbox("Use PBR Rendering", &usePBRMode);
+
+    if (ImGui::IsItemHovered()) {
+        ImGui::BeginTooltip();
+        ImGui::Text("Enable physically-based rendering");
+        ImGui::EndTooltip();
+    }
+
+    if (previousMode != usePBRMode) {
+        meshSystem.SetPBRMode(usePBRMode);
+    }
+
+    ImGui::Spacing();
+    ImGui::Separator();
+    ImGui::Spacing();
+
+    if (usePBRMode) {
+        ImGui::TextColored(ImVec4(0.5f, 1.0f, 0.5f, 1.0f), "● PBR Mode Active");
+    } else {
+        ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.0f, 1.0f), "● Blinn-Phong Mode Active");
+    }
+    ImGui::End();
+}
 
 void ImGuiManager::RenderOtherWindows() {
 }

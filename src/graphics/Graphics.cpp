@@ -21,7 +21,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 }
 
 void Graphics::ImGui() {
-    imguiManager.Render(shadowMap, shadowBias,
+    imguiManager.Render(shadowMap, meshSystem, shadowBias,
                        exposureValue, gammaValue, tonemapMode);
 }
 
@@ -124,7 +124,7 @@ void Graphics::RenderMainPass() {
     deviceContext->VSSetConstantBuffers(0, 1, cBuffers.vcbViewProj.GetAddressOf());
 
     // Set shadow map
-    shadowMap.SetShaderResource(deviceContext.Get(), 1, shadowMap.GetShadowMode());
+    shadowMap.SetShaderResource(deviceContext.Get(), 6, shadowMap.GetShadowMode());
 
     // Render scene
     meshSystem.RenderNonInstanced();
@@ -401,15 +401,14 @@ void Graphics::SetMainViewport() {
 bool Graphics::InitializeShaders() {
     D3D11_INPUT_ELEMENT_DESC layout_mesh[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
-
-        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
-
-        { "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
-            D3D11_INPUT_PER_VERTEX_DATA, 0 },
-
+        { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TANGENT",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
         { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
         { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
@@ -420,6 +419,7 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
     };
 
+
     if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout_mesh, ARRAYSIZE(layout_mesh))) {
         ErrorLogger::Log( "Vertex shader mesh is not initialized.");
         return false;
@@ -427,14 +427,16 @@ bool Graphics::InitializeShaders() {
 
     D3D11_INPUT_ELEMENT_DESC layout[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
-
-        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+        { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT,
+          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TANGENT",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
+
 
     if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, ARRAYSIZE(layout))) {
         ErrorLogger::Log( "Vertex shader is not initialized.");
@@ -607,7 +609,7 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!potion.Initialize(R"(..\\data\\Test\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+    if (!potion.Initialize(R"(..\\data\\Test\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!maomao.Initialize(R"(..\\data\\MaoMao\\MaoMao.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");

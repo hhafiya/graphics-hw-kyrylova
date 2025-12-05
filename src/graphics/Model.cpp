@@ -20,7 +20,8 @@ bool Model::LoadModel(const std::string& filePath) {
     directory = StringHelper::GetDirectoryFromPath(filePath);
     Assimp::Importer importer;
     const aiScene *pScene = importer.ReadFile(filePath,
-        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded | aiProcess_GenSmoothNormals);
+        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded
+        | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace);
     if (pScene == nullptr)
         return false;
 
@@ -29,7 +30,11 @@ bool Model::LoadModel(const std::string& filePath) {
 }
 
 void Model::ProcessNode(aiNode *node, const aiScene *scene, const DirectX::XMMATRIX &parentTransformMatrix) {
-    DirectX::XMMATRIX nodeTransformMatrix = DirectX::XMMatrixTranspose(DirectX::XMMATRIX(&node->mTransformation.a1)) * parentTransformMatrix;
+    aiMatrix4x4 aiMat = node->mTransformation;
+    aiMat.Transpose();
+    DirectX::XMMATRIX nodeTransformMatrix = XMLoadFloat4x4(reinterpret_cast<const DirectX::XMFLOAT4X4*>(&aiMat))
+        * parentTransformMatrix;
+
     for (UINT i = 0; i < node->mNumMeshes; i++) {
         aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
         meshes.push_back(ProcessMesh(mesh, scene, nodeTransformMatrix));
@@ -58,6 +63,36 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
             vertex.normal = {0.0f, 1.0f, 0.0f};
         }
 
+        if (mesh->HasTangentsAndBitangents()) {
+            DirectX::XMVECTOR T = XMLoadFloat3((DirectX::XMFLOAT3*)&mesh->mTangents[i]);
+            DirectX::XMVECTOR B = XMLoadFloat3((DirectX::XMFLOAT3*)&mesh->mBitangents[i]);
+            DirectX::XMVECTOR N = XMLoadFloat3((DirectX::XMFLOAT3*)&mesh->mNormals[i]);
+
+            DirectX::XMVECTOR crossTB = DirectX::XMVector3Cross(T, B);
+            float dotVal = DirectX::XMVectorGetX(DirectX::XMVector3Dot(N, crossTB));
+            float handedness = (dotVal < 0.0f) ? -1.0f : 1.0f;
+            vertex.tangent = DirectX::XMFLOAT4(
+                mesh->mTangents[i].x,
+                mesh->mTangents[i].y,
+                mesh->mTangents[i].z,
+                handedness
+            );
+        } else {
+            DirectX::XMVECTOR N = XMLoadFloat3((DirectX::XMFLOAT3 * )&mesh->mNormals[i]);
+            DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+            if (fabs(DirectX::XMVectorGetX(DirectX::XMVector3Dot(N, up))) > 0.99f)
+                up = DirectX::XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
+
+            DirectX::XMVECTOR T = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(up, N));
+
+            vertex.tangent = DirectX::XMFLOAT4(
+                DirectX::XMVectorGetX(T),
+                DirectX::XMVectorGetY(T),
+                DirectX::XMVectorGetZ(T),
+                1.0f
+            );
+        }
+
         if (mesh->mTextureCoords[0]) {
             vertex.texCoord.x = (float) mesh->mTextureCoords[0][i].x;
             vertex.texCoord.y = (float) mesh->mTextureCoords[0][i].y;
@@ -72,86 +107,132 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
     }
     std::vector<Texture> textures;
     aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
-    std::vector<Texture> diffuseTextures = LoadMaterialTextures(material, aiTextureType::aiTextureType_DIFFUSE, scene);
-    textures.insert(textures.end(), diffuseTextures.begin(), diffuseTextures.end());
+
+    auto diffuseMaps = LoadMaterialTextures(material, aiTextureType_DIFFUSE, scene);
+    textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
+
+    auto normalMaps = LoadMaterialTextures(material, aiTextureType_NORMALS, scene);
+    textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
+
+    auto metalMaps = LoadMaterialTextures(material, aiTextureType_METALNESS, scene);
+    textures.insert(textures.end(), metalMaps.begin(), metalMaps.end());
+
+    auto roughMaps = LoadMaterialTextures(material, aiTextureType_DIFFUSE_ROUGHNESS, scene);
+    textures.insert(textures.end(), roughMaps.begin(), roughMaps.end());
+
+    auto aoMaps = LoadMaterialTextures(material, aiTextureType_AMBIENT_OCCLUSION, scene);
+    textures.insert(textures.end(), aoMaps.begin(), aoMaps.end());
+
+    auto emissiveMaps = LoadMaterialTextures(material, aiTextureType_EMISSIVE, scene);
+    textures.insert(textures.end(), emissiveMaps.begin(), emissiveMaps.end());
+
+    auto opacityMaps = LoadMaterialTextures(material, aiTextureType_OPACITY, scene);
+    textures.insert(textures.end(), opacityMaps.begin(), opacityMaps.end());
+
     float opacity = 1.0f;
     aiGetMaterialFloat(material, AI_MATKEY_OPACITY, &opacity);
 
-    return Mesh(device, deviceContext, vertices, indices, textures, transformMatrix, opacity);
-}
-
-TextureStorageType Model::DetermineTextureStorageType(const aiScene *pScene, aiMaterial *pMat, unsigned int index,
-                                                      aiTextureType textureType) {
-    if (pMat->GetTextureCount(textureType) == 0)
-        return TextureStorageType::None;
-
-    aiString path;
-    pMat->GetTexture(textureType, index, &path);
-    std::string texturePath = path.C_Str();
-    if (texturePath[0] == '*') {
-        if (pScene->mTextures[0]->mHeight == 0) {
-            return TextureStorageType::EmbeddedIndexCompressed;
-        } else {
-            assert("SUPPORT DOES NOT EXIST YET FOR INDEXED NON COMPRESSED TEXTURES!" && 0);
-            return TextureStorageType::EmbeddedIndexNonCompressed;
-        }
-    }
-    if (auto pTex = pScene->GetEmbeddedTexture(texturePath.c_str())) {
-        if (pTex->mHeight == 0) {
-            return TextureStorageType::EmbeddedCompressed;
-        } else {
-            assert("SUPPORT DOES NOT EXIST YET FOR EMBEDDED NON COMPRESSED TEXTURES!" && 0);
-            return TextureStorageType::EmbeddedNonCompressed;
-        }
-    }
-    if (texturePath.find('.') != std::string::npos) {
-        return TextureStorageType::Disk;
-    }
-    return TextureStorageType::None;
+    return Mesh{device, deviceContext, vertices, indices, textures, transformMatrix, opacity};
 }
 
 std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextureType textureType,
                                                  const aiScene *pScene) {
     std::vector<Texture> materialTextures;
-    TextureStorageType storetype = TextureStorageType::Invalid;
     unsigned int textureCount = pMaterial->GetTextureCount(textureType);
 
-    if (textureCount == 0)
-    {
-        storetype = TextureStorageType::None;
+    if (textureCount == 0) {
         aiColor3D aiColor(0.0f, 0.0f, 0.0f);
         switch (textureType) {
             case aiTextureType_DIFFUSE:
+            case aiTextureType_BASE_COLOR:
                 pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, aiColor);
-                if (aiColor.IsBlack())
-                {
-                    materialTextures.emplace_back(Texture(device, Colors::UnloadedTextureColor, textureType));
-                    return materialTextures;
+            if (aiColor.IsBlack()) {
+                materialTextures.emplace_back(device, Colors::UnloadedTextureColor, textureType);
+            } else {
+                materialTextures.emplace_back(device, Color(
+                    static_cast<BYTE>(aiColor.r * 255.0f),
+                    static_cast<BYTE>(aiColor.g * 255.0f),
+                    static_cast<BYTE>(aiColor.b * 255.0f)
+                ), textureType);
+            }
+            break;
+            case aiTextureType_METALNESS: {
+                float metalness = 0.0f;
+                pMaterial->Get(AI_MATKEY_METALLIC_FACTOR, metalness);
+                materialTextures.emplace_back(device, Color(
+                    static_cast<BYTE>(metalness * 255.0f),
+                    static_cast<BYTE>(metalness * 255.0f),
+                    static_cast<BYTE>(metalness * 255.0f)
+                ), textureType);
+                break;
+            }
+            case aiTextureType_DIFFUSE_ROUGHNESS: {
+                float roughness = 0.0f;
+                pMaterial->Get(AI_MATKEY_ROUGHNESS_FACTOR, roughness);
+                materialTextures.emplace_back(device, Color(
+                    static_cast<BYTE>(roughness * 255.0f),
+                    static_cast<BYTE>(roughness * 255.0f),
+                    static_cast<BYTE>(roughness * 255.0f)
+                ), textureType);
+                break;
+            }
+            case aiTextureType_EMISSIVE: {
+                pMaterial->Get(AI_MATKEY_COLOR_EMISSIVE, aiColor);
+                if (!aiColor.IsBlack()) {
+                    materialTextures.emplace_back(device, Color(
+                        static_cast<BYTE>(aiColor.r * 255.0f),
+                        static_cast<BYTE>(aiColor.g * 255.0f),
+                        static_cast<BYTE>(aiColor.b * 255.0f)
+                    ), textureType);
                 }
-                materialTextures.emplace_back(device,
-                                                   Color(aiColor.r * 255, aiColor.g * 255, aiColor.b * 255),
-                                                   textureType);
-                return materialTextures;
+                break;
+            }
+            case aiTextureType_OPACITY: {
+                float opacity = 1.0f;
+                if (pMaterial->Get(AI_MATKEY_OPACITY, opacity) == AI_SUCCESS) {
+                    BYTE value = static_cast<BYTE>(opacity * 255.0f);
+                    materialTextures.emplace_back(device, Color(value, value, value), textureType);
+                } else {
+                    materialTextures.emplace_back(device, Color(255, 255, 255), textureType);
+                }
+                break;
+            }
+            default:
+                materialTextures.emplace_back(device, Colors::UnhandledTextureColor, textureType);
+            break;
         }
-    } else {
-        for (UINT i = 0; i < textureCount; i++) {
-            aiString path;
-            pMaterial->GetTexture(textureType, i, &path);
-            TextureStorageType storetype = DetermineTextureStorageType(pScene, pMaterial, i, textureType);
-            switch (storetype) {
-                case TextureStorageType::Disk: {
-                    std::string filename = directory + '\\' + path.C_Str();
-                    Texture diskTexture(device, deviceContext, filename, textureType);
-                    materialTextures.push_back(diskTexture);
-                    break;
+        return materialTextures;
+    }
+    for (UINT i = 0; i < textureCount; i++) {
+        aiString path;
+        pMaterial->GetTexture(textureType, i, &path);
+        std::string texturePath = path. C_Str();
+        if (! texturePath.empty() && texturePath[0] == '*') {
+            int idx = static_cast<int>(strtol(texturePath.c_str() + 1, nullptr, 10));
+            if (idx >= 0 && idx < (int)pScene->mNumTextures) {
+                const aiTexture* pTex = pScene->mTextures[idx];
+                if (pTex) {
+                    Texture embeddedTexture(device, deviceContext, pTex, textureType);
+                    materialTextures. push_back(embeddedTexture);
                 }
             }
         }
-
+        else if (const aiTexture* pTex = pScene->GetEmbeddedTexture(texturePath.c_str())) {
+            Texture embeddedTexture(device, deviceContext, pTex, textureType);
+            materialTextures.push_back(embeddedTexture);
+        }
+        else if (texturePath.find('.') != std::string::npos) {
+            std::string filename = directory + '\\' + texturePath;
+            Texture diskTexture(device, deviceContext, filename, textureType);
+            materialTextures.push_back(diskTexture);
+        }
+        else {
+            materialTextures.emplace_back(device, Colors::UnhandledTextureColor, textureType);
+        }
     }
+
     if (materialTextures.empty()) {
-        materialTextures.emplace_back(device, Colors::UnhandledTextureColor,
-                                           aiTextureType::aiTextureType_DIFFUSE);
+        materialTextures. emplace_back(device, Colors::UnhandledTextureColor, textureType);
     }
     return materialTextures;
 }

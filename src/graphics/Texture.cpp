@@ -39,6 +39,35 @@ Texture::Texture(ID3D11Device *device, ID3D11DeviceContext *deviceContext, const
     }
 }
 
+Texture::Texture(ID3D11Device* device, ID3D11DeviceContext* deviceContext, const aiTexture* pTex, aiTextureType m_type) {
+    type = m_type;
+    if (!pTex) {
+        Initialize1x1ColorTexture(device, Colors::UnloadedTextureColor, type);
+        return;
+    }
+
+    if (pTex->mHeight == 0) {
+        std::vector<unsigned char> buffer(pTex->mWidth);
+        memcpy(buffer.data(), pTex->pcData, pTex->mWidth);
+        HRESULT hr = DirectX::CreateDDSTextureFromMemory(device, buffer.data(), buffer.size(), texture.GetAddressOf(), textureView.GetAddressOf());
+        if (FAILED(hr)) {
+            Initialize1x1ColorTexture(device, Colors::UnloadedTextureColor, type);
+        }
+    } else {
+        UINT width = pTex->mWidth;
+        UINT height = pTex->mHeight;
+        std::vector<Color> pixels(width * height);
+
+        for (UINT i = 0; i < width * height; i++) {
+            aiTexel& texel = reinterpret_cast<aiTexel*>(pTex->pcData)[i];
+            pixels[i] = Color(texel.r, texel.g, texel.b, texel.a);
+        }
+
+        InitializeColorTexture(device, pixels.data(), width, height, type);
+    }
+}
+
+
 aiTextureType Texture::GetType() {
     return type;
 }

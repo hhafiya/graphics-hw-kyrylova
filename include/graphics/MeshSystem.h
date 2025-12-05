@@ -35,7 +35,20 @@ struct MeshBuffers {
 };
 
 struct Material {
-    std::vector<Texture> textures;
+    const Texture* diffuseMap = nullptr;
+    const Texture* normalMap = nullptr;
+    const Texture* metallicMap = nullptr;
+    const Texture* roughnessMap = nullptr;
+    const Texture* aoMap = nullptr;
+    const Texture* emissiveMap = nullptr;
+
+    int hasDiffuseMap = 0;
+    int hasNormalMap = 0;
+    int hasMetallicMap = 0;
+    int hasRoughnessMap = 0;
+    int hasAoMap = 0;
+    int hasEmissionMap = 0;
+
     float opacity = 1.0f;
 };
 
@@ -84,8 +97,12 @@ public:
     void SetStates(ID3D11DepthStencilState* depthOn, ID3D11DepthStencilState* depthOff, ID3D11BlendState* blend);
     void SetLights(std::vector<Light*>* lightsVec);
 
+    void SetPBRMode(bool enablePBR) { usePBR = enablePBR; }
+    bool GetPBRMode() const { return usePBR; }
+
 
     Camera camera;
+    bool usePBR = true;
 
 private:
     ID3D11Device* device = nullptr;
@@ -121,13 +138,4 @@ private:
     void EnableTransparentState();
     void DisableTransparentState();
 };
-
-inline ID3D11ShaderResourceView *FindDiffuse(Material &material) {
-    for (auto &texture : material.textures) {
-        if (texture.GetType() == aiTextureType_DIFFUSE) {
-            return texture.GetTextureResourceView();
-        }
-    }
-    return nullptr;
-}
 #endif //MESHSYSTEM_H

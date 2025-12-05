@@ -5,6 +5,7 @@
 #include "Color.h"
 #include <assimp/material.h>
 #include <assimp/scene.h>
+#include <vector>
 
 enum class TextureStorageType
 {
@@ -24,6 +25,7 @@ public:
     Texture(ID3D11Device *device, const Color &color, aiTextureType type);
     Texture(ID3D11Device *device, const Color *colorData, UINT width, UINT height, aiTextureType type);
     Texture(ID3D11Device * device, ID3D11DeviceContext *deviceContext, const std::string & filePath, aiTextureType type);
+    Texture(ID3D11Device* device, ID3D11DeviceContext* deviceContext, const aiTexture* pTex, aiTextureType m_type);
     aiTextureType GetType();
     ID3D11ShaderResourceView *GetTextureResourceView();
     ID3D11ShaderResourceView **GetTextureResourceViewAddress();
