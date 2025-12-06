@@ -64,33 +64,16 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
         }
 
         if (mesh->HasTangentsAndBitangents()) {
-            DirectX::XMVECTOR T = XMLoadFloat3((DirectX::XMFLOAT3*)&mesh->mTangents[i]);
-            DirectX::XMVECTOR B = XMLoadFloat3((DirectX::XMFLOAT3*)&mesh->mBitangents[i]);
-            DirectX::XMVECTOR N = XMLoadFloat3((DirectX::XMFLOAT3*)&mesh->mNormals[i]);
+            vertex.tangent. x = mesh->mTangents[i].x;
+            vertex.tangent.y = mesh->mTangents[i].y;
+            vertex.tangent.z = mesh->mTangents[i].z;
 
-            DirectX::XMVECTOR crossTB = DirectX::XMVector3Cross(T, B);
-            float dotVal = DirectX::XMVectorGetX(DirectX::XMVector3Dot(N, crossTB));
-            float handedness = (dotVal < 0.0f) ? -1.0f : 1.0f;
-            vertex.tangent = DirectX::XMFLOAT4(
-                mesh->mTangents[i].x,
-                mesh->mTangents[i].y,
-                mesh->mTangents[i].z,
-                handedness
-            );
+            vertex.bitangent.x = mesh->mBitangents[i].x;
+            vertex.bitangent.y = mesh->mBitangents[i].y;
+            vertex.bitangent.z = mesh->mBitangents[i].z;
         } else {
-            DirectX::XMVECTOR N = XMLoadFloat3((DirectX::XMFLOAT3 * )&mesh->mNormals[i]);
-            DirectX::XMVECTOR up = DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-            if (fabs(DirectX::XMVectorGetX(DirectX::XMVector3Dot(N, up))) > 0.99f)
-                up = DirectX::XMVectorSet(1.0f, 0.0f, 0.0f, 0.0f);
-
-            DirectX::XMVECTOR T = DirectX::XMVector3Normalize(DirectX::XMVector3Cross(up, N));
-
-            vertex.tangent = DirectX::XMFLOAT4(
-                DirectX::XMVectorGetX(T),
-                DirectX::XMVectorGetY(T),
-                DirectX::XMVectorGetZ(T),
-                1.0f
-            );
+            vertex.tangent = {1.0f, 0.0f, 0.0f};
+            vertex.bitangent = {0.0f, 0.0f, 1.0f};
         }
 
         if (mesh->mTextureCoords[0]) {
@@ -112,6 +95,8 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
     textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
 
     auto normalMaps = LoadMaterialTextures(material, aiTextureType_NORMALS, scene);
+    if (normalMaps.empty())
+        normalMaps = LoadMaterialTextures(material, aiTextureType_HEIGHT, scene);
     textures.insert(textures.end(), normalMaps.begin(), normalMaps.end());
 
     auto metalMaps = LoadMaterialTextures(material, aiTextureType_METALNESS, scene);
@@ -187,19 +172,8 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
                 }
                 break;
             }
-            case aiTextureType_OPACITY: {
-                float opacity = 1.0f;
-                if (pMaterial->Get(AI_MATKEY_OPACITY, opacity) == AI_SUCCESS) {
-                    BYTE value = static_cast<BYTE>(opacity * 255.0f);
-                    materialTextures.emplace_back(device, Color(value, value, value), textureType);
-                } else {
-                    materialTextures.emplace_back(device, Color(255, 255, 255), textureType);
-                }
-                break;
-            }
             default:
-                materialTextures.emplace_back(device, Colors::UnhandledTextureColor, textureType);
-            break;
+                break;
         }
         return materialTextures;
     }

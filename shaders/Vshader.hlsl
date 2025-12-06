@@ -13,7 +13,8 @@ struct VS_INPUT
     float3 inPos : POSITION;
     float2 inTexCoord : TEXCOORD;
     float3 inNormal : NORMAL;
-    float4 inTangent : TANGENT;
+    float3 inTangent : TANGENT;
+    float3 inBitangent : BITANGENT;
 };
 
 struct VS_OUTPUT
@@ -21,30 +22,26 @@ struct VS_OUTPUT
     float4 outPosition : SV_POSITION;
     float2 outTexCoord : TEXCOORD;
     float3 outNormal : NORMAL;
+    float3 outTangent : TANGENT;
+    float3 outBitangent : BITANGENT;
     float3 outWorldPos : WORLDPOSITION;
-
-    float3 outTangent    : TANGENT;
-    float3 outBitangent  : BITANGENT;
 };
-
 
 VS_OUTPUT main(VS_INPUT input)
 {
     VS_OUTPUT output;
+
     float4 worldPos = mul(float4(input.inPos, 1.0f), world);
+    output.outWorldPos = worldPos.xyz;
     output.outPosition = mul(worldPos, matr);
     output.outTexCoord = input.inTexCoord;
-    output.outWorldPos = worldPos.xyz;
 
-    float3 N = normalize(mul(float4(input.inNormal, 0.0f), (float3x3)world));
-    float3 T = normalize(mul(float4(input.inTangent.xyz, 0.0f), (float3x3)world));
-    float3 B = normalize(cross(N, T) * input.inTangent.w);
+    float3x3 world3x3 = (float3x3)world;
 
-
-
-    output.outNormal = N;
-    output.outTangent = T;
-    output.outBitangent = B;
+    output.outNormal = normalize(mul(input.inNormal, world3x3));
+    output.outTangent = normalize(mul(input.inTangent, world3x3));
+    output.outBitangent = normalize(mul(input.inBitangent, world3x3));
 
     return output;
 }
+

@@ -36,6 +36,7 @@ std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgr
                     pmaterial->hasDiffuseMap = 1;
                     break;
                 case aiTextureType_NORMALS:
+                case aiTextureType_HEIGHT:
                     pmaterial->normalMap = &tex;
                     pmaterial->hasNormalMap = 1;
                     break;

@@ -407,8 +407,10 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
         { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TANGENT",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "BITANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
         { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
           D3D11_INPUT_PER_INSTANCE_DATA, 1 },
         { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
@@ -433,8 +435,10 @@ bool Graphics::InitializeShaders() {
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
         { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT,
           D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TANGENT",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "BITANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
 
 
@@ -609,7 +613,7 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!potion.Initialize(R"(..\\data\\Test\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+    if (!potion.Initialize(R"(..\\data\\bots\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!maomao.Initialize(R"(..\\data\\MaoMao\\MaoMao.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
@@ -645,7 +649,7 @@ bool Graphics::InitializeScene() {
     pointlight2.SetColor(1.0f, 0.2f, 0.5f);
     pointlight2.SetAttenuation(0.2f, 0.2f, 0.2f);
 
-    pointlight3.SetIntensity(1.0f);
+    pointlight3.SetIntensity(15.0f);
     pointlight3.SetSpecularIntensity(2.0f);
     pointlight3.SetSpecularPower(128.0f);
     pointlight3.SetColor(0.0f, 1.0f, 0.2f);
