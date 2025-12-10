@@ -53,3 +53,9 @@ void GameObject::SetUniformScale(float s) {
     scaleVector = DirectX::XMLoadFloat3(&scale);
     UpdateTransform();
 }
+
+void GameObject::UpdateAnimation(float deltaTime) {
+    if (model.HasBones()) {
+        model.UpdateAnimation(deltaTime);
+    }
+}

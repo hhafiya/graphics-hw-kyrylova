@@ -7,8 +7,39 @@
 bool MeshSystem::Initialize(ID3D11Device *dev, ID3D11DeviceContext *cont) {
     device = dev;
     context = cont;
+    if (!InitializeBoneBuffers(dev, cont))
+        return false;
     return instanceBuffer.Initialize(dev, 256);
 }
+
+bool MeshSystem::InitializeBoneBuffers(ID3D11Device* dev, ID3D11DeviceContext* deviceContext) {
+    HRESULT hr = boneBuffer.Initialize(dev, deviceContext);
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to initialize bone constant buffer.");
+        return false;
+    }
+
+    hr = animInfoBuffer.Initialize(dev, deviceContext);
+    if (FAILED(hr)) {
+        ErrorLogger::Log(hr, "Failed to initialize animation info constant buffer.");
+        return false;
+    }
+
+    // Initialize bone matrices to identity
+    for (int i = 0; i < MAX_BONES; i++) {
+        boneBuffer.data.boneMatrices[i] = DirectX::XMMatrixIdentity();
+    }
+    boneBuffer.ApplyChanges();
+
+    // Default:  no bones
+    animInfoBuffer.data.hasBones = 0;
+    animInfoBuffer. data.hasAnimation = 0;
+    animInfoBuffer.ApplyChanges();
+
+    boneBuffersInitialized = true;
+    return true;
+}
+
 
 std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgram *shaderProgram) {
     std::vector<ObjectKey> keys;
@@ -69,12 +100,14 @@ std::vector<ObjectKey> MeshSystem::RegisterModel(const Model &model, ShaderProgr
     return keys;
 }
 
-void MeshSystem::AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet,
-                                 int emissionLightIndex) {
+void MeshSystem::AddNonInstanced(const ObjectKey& key, const DirectX:: XMFLOAT4X4& worldMatr,
+                                  ConstantBufferSet& cbSet,
+                                  const GameObject* srcObj, int emissionLightIndex) {
     Object obj{};
     obj.key = key;
-    obj.instances.push_back({worldMatr, &cbSet});
+    obj.instances. push_back({worldMatr, &cbSet});
     obj.emissionLightIndex = emissionLightIndex;
+    obj.sourceObject = srcObj;  // Store reference to source object
     nonInstancedObjects.push_back(std::move(obj));
 }
 
@@ -91,35 +124,48 @@ void MeshSystem::AddInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4 &w
     instancedObjects.push_back(std::move(obj));
 }
 
-void MeshSystem::AddTransparent(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet) {
+void MeshSystem::AddTransparent(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr,
+                                 ConstantBufferSet& cbSet, const GameObject* srcObj) {
     Object obj{};
     obj.key = key;
     obj.instances.push_back({worldMatr, &cbSet});
+    obj.sourceObject = srcObj;
     transparentObjects.push_back(std::move(obj));
 }
 
-// main render
-void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX *lightViewProj,
-                                    ShaderProgram *overrideShader, bool clearAfterRender) {
+// ... existing code ...
+
+void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX* lightViewProj,
+                                     ShaderProgram* overrideShader, bool clearAfterRender) {
     if (nonInstancedObjects.empty())
         return;
-    ShaderProgram *lastShader = nullptr;
-    for (auto &object: nonInstancedObjects) {
-        if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty()) {
+
+    ShaderProgram* lastShader = nullptr;
+    const GameObject* lastSourceObj = nullptr;
+
+    for (auto& object : nonInstancedObjects) {
+        if (! object.key.meshBuffers || ! object.key.shaderProgram || object.instances.empty()) {
             ErrorLogger::Log("Non-instanced object misses buffer, shader or instances");
             continue;
         }
         if (depthOnly && object.emissionLightIndex >= 0) {
             continue;
         }
-        ShaderProgram *activeShader = GetActiveShader(depthOnly, overrideShader, object.key.shaderProgram);
+
+        ShaderProgram* activeShader = GetActiveShader(depthOnly, overrideShader, object.key.shaderProgram);
         if (activeShader != lastShader) {
             SetShaderAndLayout(activeShader, depthOnly);
             lastShader = activeShader;
         }
 
-        ConstantBufferSet *cbSet = object.instances[0].cbSet;
+        ConstantBufferSet* cbSet = object.instances[0].cbSet;
         DirectX::XMMATRIX worldMatrix = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
+
+        // FIX: Always use localMatrix * worldMatrix.
+        // In Model::ProcessMesh, you already set localMatrix to Identity for skinned meshes,
+        // and to the correct Transform for static meshes.
+        // The previous check 'if (hasBones)' was incorrectly skipping transformations
+        // for static meshes that happened to be inside a Model with bones.
         DirectX::XMMATRIX finalMatrix = object.key.meshBuffers->localMatrix * worldMatrix;
 
         if (depthOnly && lightViewProj)
@@ -127,12 +173,19 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX *lig
 
         SetVertexConstantBuffer(cbSet, finalMatrix, depthOnly);
 
-        if (!depthOnly) {
+        if (object.sourceObject != lastSourceObj) {
+            SetBoneConstantBuffers(object.sourceObject);
+            lastSourceObj = object. sourceObject;
+        }
+
+        if (! depthOnly) {
             SetPixelResources(cbSet, object);
         }
+
         SetBuffers(object.key.meshBuffers);
         context->DrawIndexed(object.key.meshBuffers->indexCount, 0, 0);
     }
+
     if (clearAfterRender) {
         nonInstancedObjects.clear();
     }
@@ -141,26 +194,36 @@ void MeshSystem::RenderNonInstanced(bool depthOnly, const DirectX::XMMATRIX *lig
 void MeshSystem::RenderTransparent() {
     if (transparentObjects.empty())
         return;
-    ShaderProgram *lastShader = nullptr;
-    DirectX::XMFLOAT3 cameraPos = camera.GetPositionFloat3();
+
+    ShaderProgram* lastShader = nullptr;
+    const GameObject* lastSourceObj = nullptr;
+    DirectX::XMFLOAT3 cameraPos = camera. GetPositionFloat3();
     SortTransparentObjects(transparentObjects, cameraPos);
     EnableTransparentState();
 
-    for (auto &object: transparentObjects) {
+    for (auto& object : transparentObjects) {
         if (!object.key.meshBuffers || !object.key.shaderProgram || object.instances.empty())
             continue;
 
-        ShaderProgram *activeShader = object.key.shaderProgram;
+        ShaderProgram* activeShader = object.key.shaderProgram;
         if (activeShader != lastShader) {
             SetShaderAndLayout(activeShader, false);
             lastShader = activeShader;
         }
 
-        ConstantBufferSet *cbSet = object.instances[0].cbSet;
+        ConstantBufferSet* cbSet = object.instances[0].cbSet;
         DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&object.instances[0].worldMatrix);
+
+        // FIX: Same fix for transparent objects
         DirectX::XMMATRIX finalMatrix = object.key.meshBuffers->localMatrix * world;
 
         SetVertexConstantBuffer(cbSet, finalMatrix, false);
+
+        if (object.sourceObject != lastSourceObj) {
+            SetBoneConstantBuffers(object.sourceObject);
+            lastSourceObj = object.sourceObject;
+        }
+
         SetPixelResources(cbSet, object);
 
         SetBuffers(object.key.meshBuffers);
@@ -171,6 +234,7 @@ void MeshSystem::RenderTransparent() {
     transparentObjects.clear();
 }
 
+// ... existing code ...
 
 void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX *lightViewProj, ShaderProgram *overrideShader,
                                  bool clearAfterRender) {
@@ -261,16 +325,17 @@ void MeshSystem::RenderDepthOnly(ShadowMap &shadowMap, ShaderProgram *depthOnlyS
     context->RSSetViewports(1, &oldViewport);
 }
 
-void MeshSystem::CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys,
-                                    ConstantBufferSet &cbSet, int emissionLightIndex) {
+void MeshSystem:: CreateNonInstanced(const GameObject& obj, const std::vector<ObjectKey>& keys,
+                                     ConstantBufferSet& cbSet, int emissionLightIndex) {
     DirectX::XMMATRIX objWorld = obj.GetWorldMatrix();
     DirectX::XMFLOAT4X4 worldF{};
     DirectX::XMStoreFloat4x4(&worldF, objWorld);
-    for (auto &key: keys) {
+
+    for (auto& key : keys) {
         if (key.materials && key.materials->opacity < 1.0f) {
-            AddTransparent(key, worldF, cbSet);
+            AddTransparent(key, worldF, cbSet, &obj);  // Pass pointer to obj
         } else {
-            AddNonInstanced(key, worldF, cbSet, emissionLightIndex);
+            AddNonInstanced(key, worldF, cbSet, &obj, emissionLightIndex);  // Pass pointer to obj
         }
     }
 }
@@ -418,6 +483,38 @@ void MeshSystem::SetBuffers(const MeshBuffers *meshBuffers, ID3D11Buffer *additi
         context->IASetVertexBuffers(0, 1, &meshBuffers->vertexBuffer, &stride, &offset);
     }
     context->IASetIndexBuffer(meshBuffers->indexBuffer, DXGI_FORMAT_R32_UINT, 0);
+}
+
+void MeshSystem::SetBoneConstantBuffers(const GameObject* sourceObj) {
+    if (!boneBuffersInitialized) {
+        return;
+    }
+
+    // Check if this object has bones
+    if (sourceObj && sourceObj->HasBones()) {
+        const Model& model = sourceObj->GetModel();
+        const auto& matrices = model.GetFinalBoneMatrices();
+
+        // Copy bone matrices (transposed for HLSL)
+        for (size_t i = 0; i < matrices.size() && i < MAX_BONES; i++) {
+            boneBuffer.data.boneMatrices[i] = DirectX::XMMatrixTranspose(matrices[i]);
+        }
+        boneBuffer.ApplyChanges();
+
+        // Set animation info
+        animInfoBuffer.data.hasBones = 1;
+        animInfoBuffer.data.hasAnimation = sourceObj->HasAnimations() ? 1 : 0;
+        animInfoBuffer.ApplyChanges();
+    } else {
+        // No bones - shader will skip skinning
+        animInfoBuffer.data.hasBones = 0;
+        animInfoBuffer.data.hasAnimation = 0;
+        animInfoBuffer.ApplyChanges();
+    }
+
+    // Bind constant buffers to vertex shader slots 2 and 3
+    context->VSSetConstantBuffers(2, 1, boneBuffer.GetAddressOf());
+    context->VSSetConstantBuffers(3, 1, animInfoBuffer.GetAddressOf());
 }
 
 void MeshSystem::SortTransparentObjects(

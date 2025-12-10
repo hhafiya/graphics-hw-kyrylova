@@ -68,6 +68,7 @@ struct Object {
     ObjectKey key;
     std::vector<InstanceData> instances;
     int emissionLightIndex = -1;
+    const GameObject* sourceObject = nullptr;
 };
 
 class MeshSystem {
@@ -78,8 +79,8 @@ public:
     bool Initialize(ID3D11Device *device, ID3D11DeviceContext *context);
     std::vector<ObjectKey> RegisterModel(const Model &model, ShaderProgram *shaders);
     void AddInstanced(const ObjectKey& key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet);
-    void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
-    void AddTransparent(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet);
+    void AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4& worldMatr, ConstantBufferSet &cbSet, const GameObject* srcObj, int emissionLightIndex = -1);
+    void AddTransparent(const ObjectKey &key, const DirectX::XMFLOAT4X4 &worldMatr, ConstantBufferSet &cbSet, const GameObject* srcObj);
 
     void RenderNonInstanced(bool depthOnly = false, const DirectX::XMMATRIX* lightViewProj = nullptr, ShaderProgram* overrideShader = nullptr,
          bool clearAfterRender = true);
@@ -88,7 +89,8 @@ public:
          bool clearAfterRender = true);
     void RenderDepthOnly(ShadowMap& shadowMap, ShaderProgram* depthOnlyShader, ShaderProgram* depthOnlyShaderMesh);
 
-    void CreateNonInstanced(const GameObject &obj, const std::vector<ObjectKey> &keys, ConstantBufferSet &cbSet, int emissionLightIndex = -1);
+    void CreateNonInstanced(const GameObject& obj, const std::vector<ObjectKey>& keys,
+                           ConstantBufferSet& cbSet, int emissionLightIndex = -1);
     void CreateInstancedGrid(const GameObject &obj, const std::vector<ObjectKey> &keys,
                                       int rows, int cols,
                                       int total, float spacing,
@@ -134,8 +136,14 @@ private:
     void UpdateEmissionConstantBuffer(ConstantBufferSet* cbSet, const Object& object);
     void SetBuffers(const MeshBuffers* meshBuffers, ID3D11Buffer* additionalBuffer = nullptr);
     static void SortTransparentObjects(std::vector<Object>& objects, const DirectX::XMFLOAT3& cameraPos);
+    bool InitializeBoneBuffers(ID3D11Device* device, ID3D11DeviceContext* deviceContext);
+    void SetBoneConstantBuffers(const GameObject* sourceObj);
 
     void EnableTransparentState();
     void DisableTransparentState();
+
+    ConstantBuffer<CB_VS_BoneBuffer> boneBuffer;
+    ConstantBuffer<CB_VS_AnimationInfo> animInfoBuffer;
+    bool boneBuffersInitialized = false;
 };
 #endif //MESHSYSTEM_H

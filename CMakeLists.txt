@@ -14,6 +14,7 @@ add_library(assimp::assimp SHARED IMPORTED
         include/graphics/Light.h
         include/graphics/ImguiManager.h
         include/graphics/SkyBox.h
+        include/graphics/Animation.h
 )
 
 set_target_properties(assimp::assimp PROPERTIES

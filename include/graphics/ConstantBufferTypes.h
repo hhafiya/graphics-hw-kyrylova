@@ -2,9 +2,20 @@
 #define CONSTANTBUFFERTYPES_H
 
 #include <DirectXMath.h>
+#include "Animation.h"
 
 struct CB_VS_vertexshader {
     DirectX::XMMATRIX matr;
+};
+
+struct CB_VS_BoneBuffer {
+    DirectX::XMMATRIX boneMatrices[MAX_BONES];
+};
+
+struct CB_VS_AnimationInfo {
+    int hasBones;
+    int hasAnimation;
+    float padding[2];
 };
 
 struct CB_PS_pixelshader {

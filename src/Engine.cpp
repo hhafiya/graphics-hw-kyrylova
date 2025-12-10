@@ -34,6 +34,7 @@ void Engine::Render() {
 void Engine::Update() {
     float dt = timer.GetMilisecondsElapsed();
     timer.Restart();
+    gfx.Update(dt / 1000.0f);
     while (!keyboard.CharBufferIsEmpty()) {
         unsigned char ch = keyboard.ReadChar();
     }
@@ -59,8 +60,8 @@ void Engine::Update() {
 
     gfx.bar.SetUniformScale(3.0f);
     gfx.elysia.SetUniformScale(2.5f);
-    gfx.jinx.SetUniformScale(0.04f);
-    gfx.jinx.SetPosition(5.0f, 0.0f, 10.0f);
+    // gfx.jinx.SetUniformScale(0.05f);
+    gfx.jinx.SetPosition(5.0f, -0.02f, 10.0f);
 
     gfx.maomao.SetUniformScale(4.5f);
     gfx.maomao.SetPosition(-10.0f, 0.0f, 25.0f);

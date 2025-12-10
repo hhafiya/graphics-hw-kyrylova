@@ -12,6 +12,8 @@
 #include "ImguiManager.h"
 
 struct ConstantBuffers {
+    ConstantBuffer<CB_VS_BoneBuffer> boneCB{};
+    ConstantBuffer<CB_VS_AnimationInfo> animInfoCB{};
     ConstantBuffer<CB_VS_vertexshader> vcbViewProj{};
     ConstantBuffer<CB_VS_vertexshader> vcbWorld{};
     ConstantBuffer<CB_PS_pixelshader> pixelCB{};
@@ -40,6 +42,8 @@ public:
     void RenderMainPass();
     void Render();
     void ImGui();
+
+    void Update(float deltaTime);
 
     ImGuiManager imguiManager;
     float shadowBias = 0.0003f;

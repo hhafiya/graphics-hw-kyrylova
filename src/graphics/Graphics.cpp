@@ -49,6 +49,12 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 25, 5, cbSetInstanced);
 }
 
+void Graphics::Update(float deltaTime) {
+    // Update all animated game objects
+    jinx.UpdateAnimation(deltaTime);
+    // Add other animated objects here...
+}
+
 void Graphics::RenderDepthPass() {
     // light view-projection matrix
     DirectX::XMFLOAT3 sceneCenter = {0.0f, 0.0f, 0.0f};
@@ -429,16 +435,13 @@ bool Graphics::InitializeShaders() {
 
     D3D11_INPUT_ELEMENT_DESC layout[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
-            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "BITANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
-            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "POSITION",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,                            D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TEXCOORD",   0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "NORMAL",     0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "TANGENT",    0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "BITANGENT",  0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "BONEIDS",    0, DXGI_FORMAT_R32G32B32A32_UINT,  0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        { "WEIGHTS",    0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
     };
 
 
@@ -591,11 +594,26 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
+    // hr = cBuffers.boneCB.Initialize(device. Get(), deviceContext.Get());
+    // if (FAILED(hr)) {
+    //     ErrorLogger::Log(hr, "Failed to initialize bone constant buffer.");
+    //     return false;
+    // }
+    //
+    // hr = cBuffers.animInfoCB.Initialize(device.Get(), deviceContext.Get());
+    // if (FAILED(hr)) {
+    //     ErrorLogger::Log(hr, "Failed to initialize animation info constant buffer.");
+    //     return false;
+    // }
+
+
     if (!InitializeHDRRenderTarget()) {
         return false;
     }
 
-    if (!jinx.Initialize(R"(..\\data\\Jinx\\jinx2.fbx)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+    // ..\\data\\Jinx\\jinx2.fbx
+    // ..\\data\\anim\\scene.gltf
+    if (!jinx.Initialize(R"(..\\data\\anim\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");

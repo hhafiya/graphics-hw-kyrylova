@@ -25,7 +25,14 @@ public:
 
     [[nodiscard]] const DirectX::XMMATRIX& GetWorldMatrix() const { return worldMatrix; }
     Model& GetModel() { return model; }
+    const Model& GetModel() const { return model; }
     [[nodiscard]] const std::vector<ObjectKey>& GetKeys() const { return keys; }
+
+    void UpdateAnimation(float deltaTime);
+    bool HasBones() const { return model.HasBones(); }
+    bool HasAnimations() const { return model.HasAnimations(); }
+    bool IsAnimated() const { return model.IsAnimated(); }
+    void SetAnimation(int index) { model.SetAnimation(index); }
 
 protected:
     void UpdateTransform() override;
