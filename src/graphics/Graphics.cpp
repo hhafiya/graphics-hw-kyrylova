@@ -27,10 +27,10 @@ void Graphics::ImGui() {
 
 void Graphics::PrepareSceneObjects() {
     // Non-instanced objects
+    meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(blackCat, blackCat.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(potion, potion.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(sqr, sqr.GetKeys(), cbSetNonInstanced);
@@ -595,6 +595,8 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
+    if (!jinx.Initialize(R"(..\\data\\Jinx\\jinx2.fbx)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log( "BlackCat is not initialized.");
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
@@ -604,8 +606,6 @@ bool Graphics::InitializeScene() {
     if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!jinx.Initialize(R"(..\\data\\Jinx\\jinx2.fbx)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!blackCat.Initialize(R"(..\\data\\BlackCat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
@@ -653,7 +653,7 @@ bool Graphics::InitializeScene() {
     pointlight3.SetSpecularIntensity(2.0f);
     pointlight3.SetSpecularPower(128.0f);
     pointlight3.SetColor(0.0f, 1.0f, 0.2f);
-    pointlight3.SetAttenuation(0.2f, 0.2f, 0.2f);
+    pointlight3.SetAttenuation(0.1f, 0.09f, 0.02f);
 
     lights.push_back(&spotlight);
     lights.push_back(&dirlight);

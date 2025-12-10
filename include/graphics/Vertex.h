@@ -2,6 +2,7 @@
 #define VERTEX_H
 
 #include <DirectXMath.h>
+#include <d3d11.h>
 
 struct Vertex {
     Vertex() = default;
@@ -13,6 +14,19 @@ struct Vertex {
     DirectX::XMFLOAT3 normal{};
     DirectX::XMFLOAT3 tangent{};
     DirectX::XMFLOAT3 bitangent{};
+
+    UINT boneIDs[4] = {0,0,0,0};
+    float weights[4] = {0,0,0,0};
+
+    void AddBoneData(UINT id, float weight) {
+        for (int i=0; i<4; i++) {
+            if (weights[i] == 0.0f) {
+                boneIDs[i] = id;
+                weights[i] = weight;
+                return;
+            }
+        }
+    }
 };
 
 #endif // VERTEX_H

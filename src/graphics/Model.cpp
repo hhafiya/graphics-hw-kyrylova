@@ -83,6 +83,51 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
         vertices.push_back(vertex);
     }
 
+    if (mesh->HasBones()) {
+        for (UINT i = 0; i < mesh->mNumBones; i++) {
+            aiBone* aiBonePtr = mesh->mBones[i];
+            std::string boneName(aiBonePtr->mName.C_Str());
+            UINT boneIndex = 0;
+
+            if (boneNameToIndex.find(boneName) == boneNameToIndex.end()) {
+                boneIndex = boneCount++;
+                boneNameToIndex[boneName] = boneIndex;
+
+                // BoneInfo bi;
+                // aiMatrix4x4 m = aiBonePtr->mOffsetMatrix;
+                // m.Transpose();
+                //
+                // bi.offsetMatrix = XMLoadFloat4x4(reinterpret_cast<DirectX::XMFLOAT4X4*>(&m));
+                // bi.finalTransform = DirectX::XMMatrixIdentity();
+                //
+                // boneInfo.push_back(bi);
+
+                BoneInfo bi;
+                aiMatrix4x4 m = aiBonePtr->mOffsetMatrix;
+                m.Transpose();
+
+                DirectX::XMFLOAT4X4 offset;
+                offset.m[0][0]=m.a1; offset.m[0][1]=m.b1; offset.m[0][2]=m.c1; offset.m[0][3]=m.d1;
+                offset.m[1][0]=m.a2; offset.m[1][1]=m.b2; offset.m[1][2]=m.c2; offset.m[1][3]=m.d2;
+                offset.m[2][0]=m.a3; offset.m[2][1]=m.b3; offset.m[2][2]=m.c3; offset.m[2][3]=m.d3;
+                offset.m[3][0]=m.a4; offset.m[3][1]=m.b4; offset.m[3][2]=m.c4; offset.m[3][3]=m.d4;
+
+                bi.offsetMatrix = XMLoadFloat4x4(&offset);
+                bi.finalTransform = DirectX::XMMatrixIdentity();
+
+                boneInfo.push_back(bi);
+            }
+            else {
+                boneIndex = boneNameToIndex[boneName];
+            }
+            for (UINT w = 0; w < aiBonePtr->mNumWeights; w++) {
+                UINT vertexID = aiBonePtr->mWeights[w].mVertexId;
+                float weight  = aiBonePtr->mWeights[w].mWeight;
+                vertices[vertexID].AddBoneData(boneIndex, weight);
+            }
+        }
+    }
+
     for (UINT i = 0; i < mesh->mNumFaces; i++) {
         aiFace face = mesh->mFaces[i];
         for (UINT j = 0; j < face.mNumIndices; j++)

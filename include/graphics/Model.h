@@ -1,6 +1,7 @@
 #ifndef MODEL_H
 #define MODEL_H
 
+#include <map>
 #include "Vertex.h"
 #include "VertexBuffer.h"
 #include "IndexBuffer.h"
@@ -28,5 +29,14 @@ private:
     ConstantBuffer<CB_VS_vertexshader> *cb_vs_vertexshader = nullptr;
     ConstantBuffer<CB_PS_pixelshader> *cb_ps_pixelshader = nullptr;
     std::string directory{};
+
+    struct BoneInfo {
+        DirectX::XMMATRIX offsetMatrix;
+        DirectX::XMMATRIX finalTransform;
+    };
+
+    std::map<std::string, UINT> boneNameToIndex;
+    std::vector<BoneInfo> boneInfo;
+    UINT boneCount = 0;
 };
 #endif //MODEL_H
