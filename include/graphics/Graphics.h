@@ -48,7 +48,7 @@ public:
     ImGuiManager imguiManager;
     float shadowBias = 0.0003f;
 
-    float exposureValue = 0.45f;
+    float exposureValue = 1.5f;
     float gammaValue = 2.2f;
     int tonemapMode = 2;
 

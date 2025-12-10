@@ -61,12 +61,12 @@ void Engine::Update() {
     gfx.bar.SetUniformScale(3.0f);
     gfx.elysia.SetUniformScale(2.5f);
     // gfx.jinx.SetUniformScale(0.05f);
-    gfx.jinx.SetPosition(5.0f, -0.02f, 10.0f);
+    gfx.jinx.SetPosition(5.0f, 0.0f, 10.0f);
 
     gfx.maomao.SetUniformScale(4.5f);
     gfx.maomao.SetPosition(-10.0f, 0.0f, 25.0f);
 
-    gfx.blackCat.SetUniformScale(4.0f);
+    gfx.blackCat.SetUniformScale(2.3f);
     gfx.blackCat.SetPosition(10.0f, 0.0f, 10.0f);
 
     gfx.sqr.SetPosition(5.0f, 3.0f, 23.0f);

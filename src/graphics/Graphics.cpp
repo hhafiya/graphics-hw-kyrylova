@@ -52,6 +52,7 @@ void Graphics::PrepareSceneObjects() {
 void Graphics::Update(float deltaTime) {
     // Update all animated game objects
     jinx.UpdateAnimation(deltaTime);
+    blackCat.UpdateAnimation(deltaTime);
     // Add other animated objects here...
 }
 
@@ -450,13 +451,15 @@ bool Graphics::InitializeShaders() {
         return false;
     }
 
-    D3D11_INPUT_ELEMENT_DESC shadowLayout[] =
-    {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-            D3D11_INPUT_PER_VERTEX_DATA, 0 },
-    };
+    // D3D11_INPUT_ELEMENT_DESC shadowLayout[] =
+    // {
+    //     { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+    //     { "BONEIDS",  0, DXGI_FORMAT_R32G32B32A32_UINT,  0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+    //     { "WEIGHTS",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+    // };
 
-    if (!vertexShader_depthOnly.Initialize(device, L"shaders/shader_vs_depthOnly.cso", shadowLayout, ARRAYSIZE(shadowLayout))) {
+
+    if (!vertexShader_depthOnly.Initialize(device, L"shaders/shader_vs_depthOnly.cso", layout, ARRAYSIZE(layout))) {
         ErrorLogger::Log( "Vertex depth only shader is not initialized.");
         return false;
     }
@@ -613,7 +616,7 @@ bool Graphics::InitializeScene() {
 
     // ..\\data\\Jinx\\jinx2.fbx
     // ..\\data\\anim\\scene.gltf
-    if (!jinx.Initialize(R"(..\\data\\anim\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+    if (!jinx.Initialize(R"(..\\data\\squid\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
@@ -625,7 +628,7 @@ bool Graphics::InitializeScene() {
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!blackCat.Initialize(R"(..\\data\\BlackCat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
+    if (!blackCat.Initialize(R"(..\\data\\BlackCat\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
     if (!sqr.Initialize(R"(..\\data\\Test\\sqr.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log( "BlackCat is not initialized.");
