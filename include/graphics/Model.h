@@ -69,7 +69,7 @@ private:
     float currentTime = 0.0f;
     bool isPlaying = true;
 
-    bool isGLTFModel = false;                                    // Flag to know if current model is GLTF
+    bool isGLTFModel = false;
     DirectX::XMMATRIX gltfCorrection = DirectX:: XMMatrixIdentity();
 };
 

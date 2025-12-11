@@ -10,8 +10,14 @@
 static const int MAX_BONES = 128;
 
 struct BoneInfo {
-    DirectX::XMMATRIX offsetMatrix;      // Transforms from mesh space to bone space
-    DirectX:: XMMATRIX finalTransform;    // Final transformation to apply
+    DirectX::XMMATRIX offsetMatrix;
+    DirectX:: XMMATRIX finalTransform;
+};
+
+struct BoneNode {
+    std::string name;
+    DirectX::XMMATRIX transformation;
+    int parentIndex;
 };
 
 struct KeyPosition {
@@ -20,7 +26,7 @@ struct KeyPosition {
 };
 
 struct KeyRotation {
-    DirectX:: XMFLOAT4 rotation; // Quaternion
+    DirectX::XMFLOAT4 rotation;
     float timeStamp;
 };
 
@@ -42,12 +48,5 @@ struct AnimationClip {
     float ticksPerSecond;
     std::map<std::string, BoneAnimation> boneAnimations;
 };
-
-struct BoneNode {
-    std::string name;
-    DirectX::XMMATRIX transformation;
-    int parentIndex;
-};
-
 
 #endif //ANIMATION_H

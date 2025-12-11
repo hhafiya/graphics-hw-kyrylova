@@ -51,6 +51,7 @@ void Engine::Update() {
             }
         }
     }
+
     gfx.cat.SetUniformScale(5.0f);
     gfx.cube.SetPosition(30.0f, 0.0f, 30.0f);
     gfx.cat.SetPosition(-40.0f, 4.0f, 20.0f);
@@ -67,7 +68,7 @@ void Engine::Update() {
     gfx.maomao.SetPosition(-10.0f, 0.0f, 25.0f);
 
     gfx.blackCat.SetUniformScale(2.3f);
-    gfx.blackCat.SetPosition(10.0f, 0.0f, 10.0f);
+    gfx.blackCat.SetPosition(10.0f, -8.5f, 10.0f);
 
     gfx.sqr.SetPosition(5.0f, 3.0f, 23.0f);
     gfx.sqr2.SetPosition(5.0f, 3.0f, 26.0f);

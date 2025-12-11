@@ -140,12 +140,12 @@ float3 GetAlbedo(PS_INPUT input)
 
 float GetMetallic(PS_INPUT input)
 {
-    return hasMetallicMap ? metallicMap.Sample(objSamplerState, input.inTexCoord).r : 0.0f;
+    return hasMetallicMap ? metallicMap.Sample(objSamplerState, input.inTexCoord).b : 0.0f;
 }
 
 float GetRoughness(PS_INPUT input)
 {
-    return hasRoughnessMap ? roughnessMap.Sample(objSamplerState, input.inTexCoord).r : 0.5f;
+    return hasRoughnessMap ? roughnessMap.Sample(objSamplerState, input.inTexCoord).g : 0.5f;
 }
 
 float GetAO(PS_INPUT input)
@@ -205,8 +205,6 @@ float3 BRDF(
     float NdotL = max(dot(N, L), 0.0);
     float NdotV = max(dot(N, V), 0.0);
     float HdotV = max(dot(H, V), 0.0);
-
-    // Base reflectivity
     float3 F0 = lerp(float3(0.04,0.04,0.04), albedo, metallic);
 
     float3 F = FresnelSchlick(HdotV, F0);

@@ -1,16 +1,17 @@
 #include "Model.h"
 #include "StringHelper.h"
 
-DirectX::XMMATRIX ConvertToXMMATRIX(const aiMatrix4x4& m) {
-    return DirectX::XMMATRIX(
+DirectX::XMMATRIX ConvertToXMMATRIX(const aiMatrix4x4 &m) {
+    return
+    {
         m.a1, m.b1, m.c1, m.d1,
         m.a2, m.b2, m.c2, m.d2,
         m.a3, m.b3, m.c3, m.d3,
         m.a4, m.b4, m.c4, m.d4
-    );
+    };
 }
 
-bool Model::Initialize(const std::string& filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
+bool Model::Initialize(const std::string &filePath, ID3D11Device *m_device, ID3D11DeviceContext *m_deviceContext,
                        ConstantBuffer<CB_VS_vertexshader> &cb_vs_vershader,
                        ConstantBuffer<CB_PS_pixelshader> &cb_ps_pixshader) {
     device = m_device;
@@ -25,17 +26,15 @@ bool Model::Initialize(const std::string& filePath, ID3D11Device *m_device, ID3D
     return true;
 }
 
-bool Model::LoadModel(const std::string& filePath) {
+bool Model::LoadModel(const std::string &filePath) {
     directory = StringHelper::GetDirectoryFromPath(filePath);
-
-    // Check if GLTF
     isGLTFModel = (filePath.find(".gltf") != std::string::npos ||
                    filePath.find(".glb") != std::string::npos);
 
     Assimp::Importer importer;
-    const aiScene* pScene = importer.ReadFile(filePath,
-        aiProcess_Triangulate | aiProcess_ConvertToLeftHanded
-        | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace);
+    const aiScene *pScene = importer.ReadFile(filePath,
+                                              aiProcess_Triangulate | aiProcess_ConvertToLeftHanded
+                                              | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace);
 
     if (pScene == nullptr)
         return false;
@@ -43,33 +42,17 @@ bool Model::LoadModel(const std::string& filePath) {
     DirectX::XMMATRIX rootTransform = ConvertToXMMATRIX(pScene->mRootNode->mTransformation);
 
     if (isGLTFModel) {
-        // GLTF typically works best with Identity, but if your GLTF models are also
-        // consistently wrong (rotated/scaled incorrectly), you can try using the
-        // standard inverse logic (same as else block) to strip the root transform.
         globalInverseTransform = DirectX::XMMatrixIdentity();
     } else {
-        // For FBX: Strip the root transform so animations work in bind space
-        globalInverseTransform = DirectX::XMMatrixInverse(nullptr, rootTransform);
+        globalInverseTransform = XMMatrixInverse(nullptr, rootTransform);
     }
-
-    // Load bone hierarchy
     LoadBoneHierarchy(pScene->mRootNode, -1);
-
-    // Process meshes
-    // FIX: Pass globalInverseTransform here instead of Identity.
-    // This ensures static meshes have the Root Transform removed/applied
-    // exactly the same way as the Bones.
     ProcessNode(pScene->mRootNode, pScene, globalInverseTransform);
-
-    // Load animations if present
     if (pScene->HasAnimations()) {
         LoadAnimations(pScene);
     }
 
-    // Initialize bone matrices
     finalBoneMatrices.resize(MAX_BONES, DirectX::XMMatrixIdentity());
-
-    // Calculate initial pose
     CalculateBoneTransform(0.0f);
 
     return true;
@@ -89,7 +72,7 @@ void Model::ProcessNode(aiNode *node, const aiScene *scene, const DirectX::XMMAT
     }
 }
 
-void Model::LoadBoneHierarchy(const aiNode* node, int parentIndex) {
+void Model::LoadBoneHierarchy(const aiNode *node, int parentIndex) {
     BoneNode boneNode;
     boneNode.name = node->mName.C_Str();
     boneNode.parentIndex = parentIndex;
@@ -103,14 +86,14 @@ void Model::LoadBoneHierarchy(const aiNode* node, int parentIndex) {
     }
 }
 
-Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX:: XMMATRIX &transformMatrix) {
+Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMATRIX &transformMatrix) {
     std::vector<Vertex> vertices;
     std::vector<DWORD> indices;
 
     for (UINT i = 0; i < mesh->mNumVertices; i++) {
         Vertex vertex;
-        vertex. pos. x = mesh->mVertices[i].x;
-        vertex. pos.y = mesh->mVertices[i].y;
+        vertex.pos.x = mesh->mVertices[i].x;
+        vertex.pos.y = mesh->mVertices[i].y;
         vertex.pos.z = mesh->mVertices[i].z;
 
         if (mesh->HasNormals()) {
@@ -123,7 +106,7 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX:: XMMA
 
         if (mesh->HasTangentsAndBitangents()) {
             vertex.tangent.x = mesh->mTangents[i].x;
-            vertex.tangent. y = mesh->mTangents[i].y;
+            vertex.tangent.y = mesh->mTangents[i].y;
             vertex.tangent.z = mesh->mTangents[i].z;
 
             vertex.bitangent.x = mesh->mBitangents[i].x;
@@ -135,11 +118,10 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX:: XMMA
         }
 
         if (mesh->mTextureCoords[0]) {
-            vertex. texCoord.x = mesh->mTextureCoords[0][i].x;
+            vertex.texCoord.x = mesh->mTextureCoords[0][i].x;
             vertex.texCoord.y = mesh->mTextureCoords[0][i].y;
         }
 
-        // Ініціалізувати bone data
         for (int b = 0; b < 4; b++) {
             vertex.boneIDs[b] = 0;
             vertex.weights[b] = 0.0f;
@@ -153,8 +135,8 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX:: XMMA
     if (mesh->HasBones()) {
         meshWorldMatrix = DirectX::XMMatrixIdentity();
         for (UINT i = 0; i < mesh->mNumBones; i++) {
-            aiBone* aiBonePtr = mesh->mBones[i];
-            std::string boneName(aiBonePtr->mName. C_Str());
+            aiBone *aiBonePtr = mesh->mBones[i];
+            std::string boneName(aiBonePtr->mName.C_Str());
             UINT boneIndex = 0;
 
             if (boneNameToIndex.find(boneName) == boneNameToIndex.end()) {
@@ -187,7 +169,7 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX:: XMMA
     }
 
     std::vector<Texture> textures;
-    aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+    aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
 
     auto diffuseMaps = LoadMaterialTextures(material, aiTextureType_DIFFUSE, scene);
     textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
@@ -201,7 +183,7 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX:: XMMA
     textures.insert(textures.end(), metalMaps.begin(), metalMaps.end());
 
     auto roughMaps = LoadMaterialTextures(material, aiTextureType_DIFFUSE_ROUGHNESS, scene);
-    textures.insert(textures. end(), roughMaps.begin(), roughMaps.end());
+    textures.insert(textures.end(), roughMaps.begin(), roughMaps.end());
 
     auto aoMaps = LoadMaterialTextures(material, aiTextureType_AMBIENT_OCCLUSION, scene);
     textures.insert(textures.end(), aoMaps.begin(), aoMaps.end());
@@ -230,44 +212,44 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
             case aiTextureType_DIFFUSE:
             case aiTextureType_BASE_COLOR:
                 pMaterial->Get(AI_MATKEY_COLOR_DIFFUSE, aiColor);
-            if (aiColor.IsBlack()) {
-                materialTextures.emplace_back(device, Colors::UnloadedTextureColor, textureType);
-            } else {
-                materialTextures.emplace_back(device, Color(
-                    static_cast<BYTE>(aiColor.r * 255.0f),
-                    static_cast<BYTE>(aiColor.g * 255.0f),
-                    static_cast<BYTE>(aiColor.b * 255.0f)
-                ), textureType);
-            }
-            break;
+                if (aiColor.IsBlack()) {
+                    materialTextures.emplace_back(device, Colors::UnloadedTextureColor, textureType);
+                } else {
+                    materialTextures.emplace_back(device, Color(
+                                                      static_cast<BYTE>(aiColor.r * 255.0f),
+                                                      static_cast<BYTE>(aiColor.g * 255.0f),
+                                                      static_cast<BYTE>(aiColor.b * 255.0f)
+                                                  ), textureType);
+                }
+                break;
             case aiTextureType_METALNESS: {
                 float metalness = 0.0f;
                 pMaterial->Get(AI_MATKEY_METALLIC_FACTOR, metalness);
                 materialTextures.emplace_back(device, Color(
-                    static_cast<BYTE>(metalness * 255.0f),
-                    static_cast<BYTE>(metalness * 255.0f),
-                    static_cast<BYTE>(metalness * 255.0f)
-                ), textureType);
+                                                  static_cast<BYTE>(metalness * 255.0f),
+                                                  static_cast<BYTE>(metalness * 255.0f),
+                                                  static_cast<BYTE>(metalness * 255.0f)
+                                              ), textureType);
                 break;
             }
             case aiTextureType_DIFFUSE_ROUGHNESS: {
                 float roughness = 0.0f;
                 pMaterial->Get(AI_MATKEY_ROUGHNESS_FACTOR, roughness);
                 materialTextures.emplace_back(device, Color(
-                    static_cast<BYTE>(roughness * 255.0f),
-                    static_cast<BYTE>(roughness * 255.0f),
-                    static_cast<BYTE>(roughness * 255.0f)
-                ), textureType);
+                                                  static_cast<BYTE>(roughness * 255.0f),
+                                                  static_cast<BYTE>(roughness * 255.0f),
+                                                  static_cast<BYTE>(roughness * 255.0f)
+                                              ), textureType);
                 break;
             }
             case aiTextureType_EMISSIVE: {
                 pMaterial->Get(AI_MATKEY_COLOR_EMISSIVE, aiColor);
                 if (!aiColor.IsBlack()) {
                     materialTextures.emplace_back(device, Color(
-                        static_cast<BYTE>(aiColor.r * 255.0f),
-                        static_cast<BYTE>(aiColor.g * 255.0f),
-                        static_cast<BYTE>(aiColor.b * 255.0f)
-                    ), textureType);
+                                                      static_cast<BYTE>(aiColor.r * 255.0f),
+                                                      static_cast<BYTE>(aiColor.g * 255.0f),
+                                                      static_cast<BYTE>(aiColor.b * 255.0f)
+                                                  ), textureType);
                 }
                 break;
             }
@@ -279,33 +261,30 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
     for (UINT i = 0; i < textureCount; i++) {
         aiString path;
         pMaterial->GetTexture(textureType, i, &path);
-        std::string texturePath = path. C_Str();
-        if (! texturePath.empty() && texturePath[0] == '*') {
+        std::string texturePath = path.C_Str();
+        if (!texturePath.empty() && texturePath[0] == '*') {
             int idx = static_cast<int>(strtol(texturePath.c_str() + 1, nullptr, 10));
-            if (idx >= 0 && idx < (int)pScene->mNumTextures) {
-                const aiTexture* pTex = pScene->mTextures[idx];
+            if (idx >= 0 && idx < (int) pScene->mNumTextures) {
+                const aiTexture *pTex = pScene->mTextures[idx];
                 if (pTex) {
                     Texture embeddedTexture(device, deviceContext, pTex, textureType);
-                    materialTextures. push_back(embeddedTexture);
+                    materialTextures.push_back(embeddedTexture);
                 }
             }
-        }
-        else if (const aiTexture* pTex = pScene->GetEmbeddedTexture(texturePath.c_str())) {
+        } else if (const aiTexture *pTex = pScene->GetEmbeddedTexture(texturePath.c_str())) {
             Texture embeddedTexture(device, deviceContext, pTex, textureType);
             materialTextures.push_back(embeddedTexture);
-        }
-        else if (texturePath.find('.') != std::string::npos) {
+        } else if (texturePath.find('.') != std::string::npos) {
             std::string filename = directory + '\\' + texturePath;
             Texture diskTexture(device, deviceContext, filename, textureType);
             materialTextures.push_back(diskTexture);
-        }
-        else {
+        } else {
             materialTextures.emplace_back(device, Colors::UnhandledTextureColor, textureType);
         }
     }
 
     if (materialTextures.empty()) {
-        materialTextures. emplace_back(device, Colors::UnhandledTextureColor, textureType);
+        materialTextures.emplace_back(device, Colors::UnhandledTextureColor, textureType);
     }
     return materialTextures;
 }
@@ -313,43 +292,37 @@ std::vector<Texture> Model::LoadMaterialTextures(aiMaterial *pMaterial, aiTextur
 void Model::CalculateBoneTransform(float animTime) {
     if (boneHierarchy.empty()) return;
 
-    std::vector<DirectX::XMMATRIX> globalTransforms(boneHierarchy.size(), DirectX::XMMatrixIdentity());
+    std::vector globalTransforms(boneHierarchy.size(), DirectX::XMMatrixIdentity());
 
     for (size_t i = 0; i < boneHierarchy.size(); i++) {
-        const BoneNode& node = boneHierarchy[i];
+        const BoneNode &node = boneHierarchy[i];
         DirectX::XMMATRIX nodeTransform = node.transformation;
 
-        // Check for animation data
         if (HasAnimations() && currentAnimation >= 0 &&
             currentAnimation < static_cast<int>(animations.size())) {
-            AnimationClip& clip = animations[currentAnimation];
+            AnimationClip &clip = animations[currentAnimation];
             auto it = clip.boneAnimations.find(node.name);
-            if (it != clip.boneAnimations. end()) {
-                const BoneAnimation& boneAnim = it->second;
+            if (it != clip.boneAnimations.end()) {
+                const BoneAnimation &boneAnim = it->second;
 
-                if (! boneAnim.positions.empty() ||
+                if (!boneAnim.positions.empty() ||
                     !boneAnim.rotations.empty() ||
-                    !boneAnim. scales.empty()) {
-
+                    !boneAnim.scales.empty()) {
                     DirectX::XMMATRIX scale = InterpolateScale(animTime, boneAnim);
                     DirectX::XMMATRIX rotation = InterpolateRotation(animTime, boneAnim);
-                    DirectX:: XMMATRIX translation = InterpolatePosition(animTime, boneAnim);
+                    DirectX::XMMATRIX translation = InterpolatePosition(animTime, boneAnim);
 
                     nodeTransform = scale * rotation * translation;
                 }
             }
         }
 
-        // NO gltfCorrection here - removed!
-
-        // Calculate global transformation
         if (node.parentIndex >= 0 && node.parentIndex < static_cast<int>(globalTransforms.size())) {
             globalTransforms[i] = nodeTransform * globalTransforms[node.parentIndex];
         } else {
             globalTransforms[i] = nodeTransform;
         }
 
-        // Calculate final bone transformation
         auto boneIt = boneNameToIndex.find(node.name);
         if (boneIt != boneNameToIndex.end()) {
             UINT boneIndex = boneIt->second;
@@ -363,10 +336,10 @@ void Model::CalculateBoneTransform(float animTime) {
 }
 
 void Model::UpdateAnimation(float deltaTime) {
-    if (! HasBones()) return;
+    if (!HasBones()) return;
 
     if (HasAnimations() && isPlaying) {
-        AnimationClip& clip = animations[currentAnimation];
+        AnimationClip &clip = animations[currentAnimation];
         currentTime += deltaTime * clip.ticksPerSecond;
         currentTime = fmod(currentTime, clip.duration);
     }
@@ -374,25 +347,24 @@ void Model::UpdateAnimation(float deltaTime) {
     CalculateBoneTransform(currentTime);
 }
 
-void Model::LoadAnimations(const aiScene* scene) {
+void Model::LoadAnimations(const aiScene *scene) {
     for (UINT i = 0; i < scene->mNumAnimations; i++) {
-        aiAnimation* anim = scene->mAnimations[i];
+        aiAnimation *anim = scene->mAnimations[i];
 
         AnimationClip clip;
         clip.name = anim->mName.C_Str();
         clip.duration = static_cast<float>(anim->mDuration);
-        clip.ticksPerSecond = anim->mTicksPerSecond != 0 ?
-            static_cast<float>(anim->mTicksPerSecond) : 25.0f;
+        clip.ticksPerSecond = anim->mTicksPerSecond != 0 ? static_cast<float>(anim->mTicksPerSecond) : 25.0f;
 
         for (UINT j = 0; j < anim->mNumChannels; j++) {
-            aiNodeAnim* channel = anim->mChannels[j];
+            aiNodeAnim *channel = anim->mChannels[j];
 
             BoneAnimation boneAnim;
             boneAnim.boneName = channel->mNodeName.C_Str();
 
             for (UINT k = 0; k < channel->mNumPositionKeys; k++) {
-                KeyPosition key;
-                key.position. x = channel->mPositionKeys[k].mValue.x;
+                KeyPosition key{};
+                key.position.x = channel->mPositionKeys[k].mValue.x;
                 key.position.y = channel->mPositionKeys[k].mValue.y;
                 key.position.z = channel->mPositionKeys[k].mValue.z;
                 key.timeStamp = static_cast<float>(channel->mPositionKeys[k].mTime);
@@ -400,19 +372,18 @@ void Model::LoadAnimations(const aiScene* scene) {
             }
 
             for (UINT k = 0; k < channel->mNumRotationKeys; k++) {
-                KeyRotation key;
-                // Assimp quaternion:  x, y, z, w
+                KeyRotation key{};
                 key.rotation.x = channel->mRotationKeys[k].mValue.x;
-                key. rotation.y = channel->mRotationKeys[k].mValue. y;
-                key.rotation. z = channel->mRotationKeys[k].mValue.z;
+                key.rotation.y = channel->mRotationKeys[k].mValue.y;
+                key.rotation.z = channel->mRotationKeys[k].mValue.z;
                 key.rotation.w = channel->mRotationKeys[k].mValue.w;
                 key.timeStamp = static_cast<float>(channel->mRotationKeys[k].mTime);
                 boneAnim.rotations.push_back(key);
             }
 
             for (UINT k = 0; k < channel->mNumScalingKeys; k++) {
-                KeyScale key;
-                key.scale. x = channel->mScalingKeys[k].mValue.x;
+                KeyScale key{};
+                key.scale.x = channel->mScalingKeys[k].mValue.x;
                 key.scale.y = channel->mScalingKeys[k].mValue.y;
                 key.scale.z = channel->mScalingKeys[k].mValue.z;
                 key.timeStamp = static_cast<float>(channel->mScalingKeys[k].mTime);
@@ -421,7 +392,6 @@ void Model::LoadAnimations(const aiScene* scene) {
 
             clip.boneAnimations[boneAnim.boneName] = boneAnim;
         }
-
         animations.push_back(clip);
     }
 }
@@ -439,19 +409,18 @@ void Model::SetAnimationTime(float time) {
 }
 
 
-DirectX::XMMATRIX Model::InterpolatePosition(float animTime, const BoneAnimation& boneAnim) {
-    if (boneAnim.positions. empty()) {
+DirectX::XMMATRIX Model::InterpolatePosition(float animTime, const BoneAnimation &boneAnim) {
+    if (boneAnim.positions.empty()) {
         return DirectX::XMMatrixTranslation(0, 0, 0);
     }
 
-    if (boneAnim.positions. size() == 1) {
-        const auto& pos = boneAnim. positions[0]. position;
-        return DirectX:: XMMatrixTranslation(pos.x, pos.y, pos.z);
+    if (boneAnim.positions.size() == 1) {
+        const auto &pos = boneAnim.positions[0].position;
+        return DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
     }
 
-    // Знайти два ключові кадри
     size_t index = 0;
-    for (size_t i = 0; i < boneAnim.positions. size() - 1; i++) {
+    for (size_t i = 0; i < boneAnim.positions.size() - 1; i++) {
         if (animTime < boneAnim.positions[i + 1].timeStamp) {
             index = i;
             break;
@@ -461,12 +430,12 @@ DirectX::XMMATRIX Model::InterpolatePosition(float animTime, const BoneAnimation
 
     size_t nextIndex = index + 1;
     if (nextIndex >= boneAnim.positions.size()) {
-        const auto& pos = boneAnim.positions[index].position;
+        const auto &pos = boneAnim.positions[index].position;
         return DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
     }
 
-    float t1 = boneAnim.positions[index]. timeStamp;
-    float t2 = boneAnim. positions[nextIndex].timeStamp;
+    float t1 = boneAnim.positions[index].timeStamp;
+    float t2 = boneAnim.positions[nextIndex].timeStamp;
     float factor = (t2 - t1 > 0.0001f) ? (animTime - t1) / (t2 - t1) : 0.0f;
     factor = std::clamp(factor, 0.0f, 1.0f);
 
@@ -474,12 +443,12 @@ DirectX::XMMATRIX Model::InterpolatePosition(float animTime, const BoneAnimation
     DirectX::XMVECTOR end = DirectX::XMLoadFloat3(&boneAnim.positions[nextIndex].position);
     DirectX::XMVECTOR result = DirectX::XMVectorLerp(start, end, factor);
 
-    DirectX::XMFLOAT3 pos;
-    DirectX::XMStoreFloat3(&pos, result);
+    DirectX::XMFLOAT3 pos{};
+    XMStoreFloat3(&pos, result);
     return DirectX::XMMatrixTranslation(pos.x, pos.y, pos.z);
 }
 
-DirectX::XMMATRIX Model::InterpolateRotation(float animTime, const BoneAnimation& boneAnim) {
+DirectX::XMMATRIX Model::InterpolateRotation(float animTime, const BoneAnimation &boneAnim) {
     if (boneAnim.rotations.empty()) {
         return DirectX::XMMatrixIdentity();
     }
@@ -499,8 +468,8 @@ DirectX::XMMATRIX Model::InterpolateRotation(float animTime, const BoneAnimation
     }
 
     size_t nextIndex = index + 1;
-    if (nextIndex >= boneAnim. rotations.size()) {
-        DirectX::XMVECTOR quat = DirectX::XMLoadFloat4(&boneAnim. rotations[index].rotation);
+    if (nextIndex >= boneAnim.rotations.size()) {
+        DirectX::XMVECTOR quat = DirectX::XMLoadFloat4(&boneAnim.rotations[index].rotation);
         return DirectX::XMMatrixRotationQuaternion(quat);
     }
 
@@ -518,13 +487,13 @@ DirectX::XMMATRIX Model::InterpolateRotation(float animTime, const BoneAnimation
 }
 
 
-DirectX::XMMATRIX Model::InterpolateScale(float animTime, const BoneAnimation& boneAnim) {
+DirectX::XMMATRIX Model::InterpolateScale(float animTime, const BoneAnimation &boneAnim) {
     if (boneAnim.scales.empty()) {
         return DirectX::XMMatrixScaling(1.0f, 1.0f, 1.0f);
     }
 
     if (boneAnim.scales.size() == 1) {
-        const auto& s = boneAnim.scales[0].scale;
+        const auto &s = boneAnim.scales[0].scale;
         return DirectX::XMMatrixScaling(s.x, s.y, s.z);
     }
 
@@ -539,20 +508,20 @@ DirectX::XMMATRIX Model::InterpolateScale(float animTime, const BoneAnimation& b
 
     size_t nextIndex = index + 1;
     if (nextIndex >= boneAnim.scales.size()) {
-        const auto& s = boneAnim.scales[index].scale;
+        const auto &s = boneAnim.scales[index].scale;
         return DirectX::XMMatrixScaling(s.x, s.y, s.z);
     }
 
     float t1 = boneAnim.scales[index].timeStamp;
-    float t2 = boneAnim.scales[nextIndex]. timeStamp;
+    float t2 = boneAnim.scales[nextIndex].timeStamp;
     float factor = (t2 - t1 > 0.0001f) ? (animTime - t1) / (t2 - t1) : 0.0f;
     factor = std::clamp(factor, 0.0f, 1.0f);
 
     DirectX::XMVECTOR start = DirectX::XMLoadFloat3(&boneAnim.scales[index].scale);
-    DirectX::XMVECTOR end = DirectX::XMLoadFloat3(&boneAnim. scales[nextIndex].scale);
+    DirectX::XMVECTOR end = DirectX::XMLoadFloat3(&boneAnim.scales[nextIndex].scale);
     DirectX::XMVECTOR result = DirectX::XMVectorLerp(start, end, factor);
 
-    DirectX::XMFLOAT3 scale;
-    DirectX::XMStoreFloat3(&scale, result);
-    return DirectX:: XMMatrixScaling(scale.x, scale.y, scale.z);
+    DirectX::XMFLOAT3 scale{};
+    XMStoreFloat3(&scale, result);
+    return DirectX::XMMatrixScaling(scale.x, scale.y, scale.z);
 }

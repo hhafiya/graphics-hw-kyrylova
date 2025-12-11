@@ -22,7 +22,7 @@ bool Graphics::Initialize(HWND hwnd, int width, int height) {
 
 void Graphics::ImGui() {
     imguiManager.Render(shadowMap, meshSystem, shadowBias,
-                       exposureValue, gammaValue, tonemapMode);
+                        exposureValue, gammaValue, tonemapMode);
 }
 
 void Graphics::PrepareSceneObjects() {
@@ -91,7 +91,7 @@ void Graphics::RenderDepthPass() {
 }
 
 void Graphics::RenderMainPass() {
-    ID3D11RenderTargetView* hdrRtv = hdrRenderTargetView.Get();
+    ID3D11RenderTargetView *hdrRtv = hdrRenderTargetView.Get();
     deviceContext->OMSetRenderTargets(1, &hdrRtv, depthStencilView.Get());
     SetMainViewport();
 
@@ -115,7 +115,7 @@ void Graphics::RenderMainPass() {
     DirectX::XMFLOAT3 camPos{};
     DirectX::XMStoreFloat3(&camPos, camera.GetPositionVector());
 
-    for (const auto& light : lights) {
+    for (const auto &light: lights) {
         light->SetSpecularData(cBuffers.pixelCB, camPos);
         light->ApplyToBuffers(cBuffers.lightCB, cBuffers.pixelCB, camPos);
     }
@@ -141,7 +141,7 @@ void Graphics::RenderMainPass() {
     meshSystem.RenderTransparent();
 
     // Apply tonemapping
-    ID3D11RenderTargetView* backBufferRtv = renderTargetView.Get();
+    ID3D11RenderTargetView *backBufferRtv = renderTargetView.Get();
     deviceContext->OMSetRenderTargets(1, &backBufferRtv, nullptr);
 
     cBuffers.tonemapCB.data.exposure = exposureValue;
@@ -158,7 +158,7 @@ void Graphics::RenderMainPass() {
     deviceContext->IASetInputLayout(nullptr);
     deviceContext->Draw(3, 0);
 
-    ID3D11ShaderResourceView* nullSRV = nullptr;
+    ID3D11ShaderResourceView *nullSRV = nullptr;
     deviceContext->PSSetShaderResources(0, 1, &nullSRV);
 }
 
@@ -180,7 +180,7 @@ bool Graphics::InitializeDirectX(HWND hwnd) {
     }
 
     AdapterData bestAdapter = adapters[0];
-    for (auto& adapter : adapters) {
+    for (auto &adapter: adapters) {
         if (adapter.desc.DedicatedVideoMemory > bestAdapter.desc.DedicatedVideoMemory) {
             bestAdapter = adapter;
         }
@@ -401,53 +401,71 @@ bool Graphics::InitializeHDRRenderTarget() {
 
 void Graphics::SetMainViewport() {
     D3D11_VIEWPORT viewport(0.0f, 0.0f, static_cast<float>(windowWidth),
-        static_cast<float>(windowHeight), 0.0f, 1.0f);
+                            static_cast<float>(windowHeight), 0.0f, 1.0f);
     deviceContext->RSSetViewports(1, &viewport);
 }
 
 bool Graphics::InitializeShaders() {
     D3D11_INPUT_ELEMENT_DESC layout_mesh[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
-            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "BITANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
-            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-        { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-        { "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-        { "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        {
+            "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+            D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+            D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT,
+            D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "BITANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+            D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
+        {
+            "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
+        {
+            "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
+        {
+            "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
     };
 
 
     if (!vertexShaderMesh.Initialize(device, L"shaders/shader_vs_mesh.cso", layout_mesh, ARRAYSIZE(layout_mesh))) {
-        ErrorLogger::Log( "Vertex shader mesh is not initialized.");
+        ErrorLogger::Log("Vertex shader mesh is not initialized.");
         return false;
     }
 
     D3D11_INPUT_ELEMENT_DESC layout[] =
     {
-        { "POSITION",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0,                            D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TEXCOORD",   0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "NORMAL",     0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "TANGENT",    0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "BITANGENT",  0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "BONEIDS",    0, DXGI_FORMAT_R32G32B32A32_UINT,  0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "WEIGHTS",    0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"BITANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"BONEIDS", 0, DXGI_FORMAT_R32G32B32A32_UINT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"WEIGHTS", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
 
 
     if (!vertexShader.Initialize(device, L"shaders/shader_vs.cso", layout, ARRAYSIZE(layout))) {
-        ErrorLogger::Log( "Vertex shader is not initialized.");
+        ErrorLogger::Log("Vertex shader is not initialized.");
         return false;
     }
 
@@ -460,33 +478,46 @@ bool Graphics::InitializeShaders() {
 
 
     if (!vertexShader_depthOnly.Initialize(device, L"shaders/shader_vs_depthOnly.cso", layout, ARRAYSIZE(layout))) {
-        ErrorLogger::Log( "Vertex depth only shader is not initialized.");
+        ErrorLogger::Log("Vertex depth only shader is not initialized.");
         return false;
     }
 
     D3D11_INPUT_ELEMENT_DESC shadowLayout_mesh[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
-        { "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-        { "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-        { "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-        { "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
-          D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+        {
+            "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+            D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
+        {
+            "INSTANCEWORLD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
+        {
+            "INSTANCEWORLD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
+        {
+            "INSTANCEWORLD", 2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
+        {
+            "INSTANCEWORLD", 3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48,
+            D3D11_INPUT_PER_INSTANCE_DATA, 1
+        },
     };
 
-    if (!vertexShader_depthOnlyMesh.Initialize(device, L"shaders/shader_vs_depthOnlyMesh.cso", shadowLayout_mesh, ARRAYSIZE(shadowLayout_mesh))) {
-        ErrorLogger::Log( "Vertex depth only mesh shader is not initialized.");
+    if (!vertexShader_depthOnlyMesh.Initialize(device, L"shaders/shader_vs_depthOnlyMesh.cso", shadowLayout_mesh,
+                                               ARRAYSIZE(shadowLayout_mesh))) {
+        ErrorLogger::Log("Vertex depth only mesh shader is not initialized.");
         return false;
     }
 
     D3D11_INPUT_ELEMENT_DESC layout_sky[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-          D3D11_INPUT_PER_VERTEX_DATA, 0 },
+        {
+            "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+            D3D11_INPUT_PER_VERTEX_DATA, 0
+        },
     };
 
     if (!vertexShaderSky.Initialize(device, L"shaders/sky_vs.cso", layout_sky, ARRAYSIZE(layout_sky))) {
@@ -495,11 +526,11 @@ bool Graphics::InitializeShaders() {
     }
 
     if (!pixelShader.Initialize(device, L"shaders/shader_ps.cso")) {
-        ErrorLogger::Log( "Pixel shader is not initialized.");
+        ErrorLogger::Log("Pixel shader is not initialized.");
         return false;
     }
     if (!pixelShaderNoLight.Initialize(device, L"shaders/shader_ps_no_light.cso")) {
-        ErrorLogger::Log( "Pixel shader no light is not initialized.");
+        ErrorLogger::Log("Pixel shader no light is not initialized.");
         return false;
     }
 
@@ -533,10 +564,11 @@ bool Graphics::InitializeShaders() {
     // Fullscreen vertex shader (no input layout needed for fullscreen triangle)
     D3D11_INPUT_ELEMENT_DESC dummyLayout[] =
     {
-        { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 }
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0}
     };
 
-    if (!vertexShaderFullscreen.Initialize(device, L"shaders/shader_vs_fullscreen.cso", dummyLayout, ARRAYSIZE(dummyLayout))) {
+    if (!vertexShaderFullscreen.Initialize(device, L"shaders/shader_vs_fullscreen.cso", dummyLayout,
+                                           ARRAYSIZE(dummyLayout))) {
         ErrorLogger::Log("Fullscreen vertex shader failed to initialize.");
         return false;
     }
@@ -616,38 +648,54 @@ bool Graphics::InitializeScene() {
 
     // ..\\data\\Jinx\\jinx2.fbx
     // ..\\data\\anim\\scene.gltf
-    if (!jinx.Initialize(R"(..\\data\\squid\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj, cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!blackCat.Initialize(R"(..\\data\\BlackCat\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!sqr.Initialize(R"(..\\data\\Test\\sqr.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!potion.Initialize(R"(..\\data\\bots\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
-    if (!maomao.Initialize(R"(..\\data\\MaoMao\\MaoMao.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log( "BlackCat is not initialized.");
+    if (!jinx.Initialize(R"(..\\data\\squid\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                         cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                        cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj,
+                         cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                           cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj,
+                        cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                           cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!blackCat.Initialize(R"(..\\data\\repo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                             cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!sqr.Initialize(R"(..\\data\\Test\\sqr.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                        cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                         cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!potion.Initialize(R"(..\\data\\bots\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                           cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
+    if (!maomao.Initialize(R"(..\\data\\MaoMao\\MaoMao.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                           cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("BlackCat is not initialized.");
 
-    if (!spotlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!spotlight.Initialize(device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem,
+                              &shaderhndl_nolight))
         ErrorLogger::Log("Light 0 is not initialized.");
-    if (!dirlight.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!dirlight.Initialize(device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem,
+                             &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
-    if (!pointlight1.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!pointlight1.Initialize(device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem,
+                                &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
-    if (!pointlight2.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!pointlight2.Initialize(device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem,
+                                &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
-    if (!pointlight3.Initialize(device.Get(), deviceContext.Get(),cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem, &shaderhndl_nolight))
+    if (!pointlight3.Initialize(device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem,
+                                &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
 
     spotlight.SetIntensity(4.95f);
@@ -694,8 +742,8 @@ bool Graphics::InitializeScene() {
     meshSystem.SetLights(&lights);
 
     camera.SetPosition(0.0f, 5.0f, 0.0f);
-    camera.SetProjectionValues(90.0f,(static_cast<float>(windowWidth)
-                                / static_cast<float>(windowHeight)),
+    camera.SetProjectionValues(90.0f, (static_cast<float>(windowWidth)
+                                       / static_cast<float>(windowHeight)),
                                0.1f, 1000.0f);
     camera.RefreshCamera();
 
