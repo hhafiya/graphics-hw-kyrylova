@@ -52,30 +52,38 @@ void Engine::Update() {
         }
     }
 
-    gfx.cat.SetUniformScale(5.0f);
     gfx.cube.SetPosition(30.0f, 0.0f, 30.0f);
-    gfx.cat.SetPosition(-40.0f, 4.0f, 20.0f);
-    gfx.cube.SetUniformScale(1.5f);
-    gfx.bar.SetPosition(-10.0f, 0.0f, 60.0f);
-    gfx.bar.SetRotation(0, 1.5708f, 0);
+    gfx.cube.SetUniformScale(1.1f);
 
-    gfx.bar.SetUniformScale(3.0f);
+    gfx.inakaya.SetUniformScale(5.5f);
+    gfx.inakaya.SetPosition(3.0f, 2.6f, 70.0f);
+
+    gfx.jinx.SetUniformScale(4.0f);
+    gfx.jinx.SetPosition(-11.0f, 0.0f, 14.0f);
+
+    gfx.repo.SetUniformScale(6.0f);
+    gfx.repo.SetPosition(-10.0f, 0.0f, 25.0f);
+
+    gfx.hutao.SetUniformScale(2.5f);
+    gfx.hutao.SetPosition(10.0f, 0.0f, 13.0f);
+
+    gfx.bananaCat.SetUniformScale(2.9f);
+    gfx.bananaCat.SetPosition(-1.0f, -10.7f, 23.0f);
+
+    gfx.bird.SetUniformScale(2.9f);
+    gfx.bird.SetPosition(9.0f, 0.0f, 26.0f);
+
+
+    gfx.pbrSphrCube.SetUniformScale(9.01f);
+    gfx.pbrSphrCube.SetPosition(30.0f, 2.0f, 16.0f);
+
     gfx.elysia.SetUniformScale(2.5f);
-    // gfx.jinx.SetUniformScale(0.05f);
-    gfx.jinx.SetPosition(5.0f, 0.0f, 10.0f);
+    gfx.elysia.SetPosition(0.0f, 0.0f, 11.0f);
 
-    gfx.maomao.SetUniformScale(4.5f);
-    gfx.maomao.SetPosition(-10.0f, 0.0f, 25.0f);
+    gfx.homeRobo.SetPosition(21.0f, -0.01f, 36.0f);
+    gfx.homeRobo.SetUniformScale(2.0f);
 
-    gfx.blackCat.SetUniformScale(2.3f);
-    gfx.blackCat.SetPosition(10.0f, -8.5f, 10.0f);
-
-    gfx.sqr.SetPosition(5.0f, 3.0f, 23.0f);
-    gfx.sqr2.SetPosition(5.0f, 3.0f, 26.0f);
-    gfx.potion.SetUniformScale(10.01f);
-    gfx.potion.SetPosition(30.0f, 3.0f, 15.0f);
-
-    gfx.elysia.SetPosition(0.0f, 0.0f, 10.0f);
+    gfx.pointlight1.SetPosition(3.0f, 20.0f, 50.0f);
     gfx.pointlight2.SetPosition(2.0f, 6.0f, 8.0f);
     gfx.pointlight3.SetPosition(36.0f, 10.0f, 8.0f);
 

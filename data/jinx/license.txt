@@ -1,0 +1,11 @@
+Model Information:
+* title:	Jinx_lowpoly_fanmodel
+* source:	https://sketchfab.com/3d-models/jinx-lowpoly-fanmodel-eaf70bc047d24bb49abf8414fbef29c2
+* author:	yogdyr (https://sketchfab.com/lmmuffet)
+
+Model License:
+* license type:	CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+* requirements:	Author must be credited. No commercial use.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Jinx_lowpoly_fanmodel" (https://sketchfab.com/3d-models/jinx-lowpoly-fanmodel-eaf70bc047d24bb49abf8414fbef29c2) by yogdyr (https://sketchfab.com/lmmuffet) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)

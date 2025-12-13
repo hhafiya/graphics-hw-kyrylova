@@ -70,8 +70,7 @@ void ImGuiManager::RenderTonemappingWindow(float& exposure, float& gamma, int& t
     const char* tonemapModes[] = {
         "None (Raw HDR)",
         "Reinhard",
-        "ACES",
-        "Uncharted 2"
+        "ACES"
     };
 
     if (ImGui::Combo("Tonemap Algorithm", &tonemapModeIndex, tonemapModes, IM_ARRAYSIZE(tonemapModes))) {

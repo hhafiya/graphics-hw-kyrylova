@@ -2,18 +2,14 @@
 
 ### Author: Iryna Kyrylova
 #### API: DirectX11
-#### Late days used: 0 this lab, 3 overall
+#### Late days used: 1 this lab, 4 overall
 - IDE: CLion
 - Build system: CMake(Shader compilation happens as part of the CMake build process)
 - Toolchain: Visual Studio
 
-### Additional tasks
-SkyBox from HW2
-![CubeMap.png](ScreenShots/CubeMap.png)<br>
-
 #### Lab 5 PBR and HDR:
 
-I kept the ability to move lamps, as it helps when positioning the directional light for shadows.
+You can move lamps with:
 
 ### Controls
 - Select a lamp:
@@ -26,22 +22,31 @@ I kept the ability to move lamps, as it helps when positioning the directional l
 
 - You can also move faster if press and hold Q while moving.
 
+### HDR tonemapping
 
-- Made ShadowMap class which is responsible for setting up all resources needed for shadow rendering,
-such as depth texture, depth-stencil view, shader resource view, and sampler states. Needed to correctly render depth only path
-from a light’s perspective.
-- MeshSystem now has another method to render depth only path.
-- Added method to light class to get light view projection matrix.
-- Made new constant buffer with values needed for shadows and updated pixel shader.
-- Added blending and implemented painter algorithm. Only non instanced objects can be rendered correctly now.
-- Added ImGui: bias can be changed, and you can choose the sampler to see the difference.
+This lab I implemented HDR tonemapping as a full screen pass. I have 2 of them:
+- Reinhard
+- ACES Filmic
 
-| No PCF and No Comparison                                           | Only Comparison | Only PCF |
-|---------------------------------------------------------------|----------------|----------|
-| ![NoPCF_NoComparison.png](ScreenShots/NoPCF_NoComparison.png) | ![NoPCF_Comparison.png](ScreenShots/NoPCF_Comparison.png) | ![PCF_NoComparison.png](ScreenShots/PCF_NoComparison.png) |
+**Reinhard** uses only pixel intensity and simple rational function. Since the main idea is "big numbers -> small numbers"
+this tonemapping method cause disaturation, colors on the images are not bright enough.
 
-| PCF and Comparison  |
-|--------------------------|
-| ![PCF_Comparison.png](ScreenShots/PCF_Comparison.png) |
-Blending result:
-![blending.png](ScreenShots/blending.png)
+**ACES Filmic** is an approximation of ACES RRT + ODT, that models how people see light + how display shows it.
+Uses filmic curve. Preserves highlight color and keeps contrast in midtones.
+
+Here are the images for comparison:
+
+| RAW HDR                                                              | ACES | Reinhard|
+|----------------------------------------------------------------------|------|----------|
+| ![RAW1.png](ScreenShots/RAW1.png)  |  ![ACES1.png](ScreenShots/ACES1.png) |![Reinhard1.png](ScreenShots/Reinhard1.png)|
+| ![RAW2.png](ScreenShots/RAW2.png) | ![ACES2.png](ScreenShots/ACES2.png) |![Reinhard2.png](ScreenShots/Reinhard2.png)|
+
+### PBR
+Also here is an example of PBR and Normal Mapping:
+
+![PBR.png](ScreenShots/PBR.png)
+
+### Animations
+|                                                               | ||
+|----------------------------------------------------------------------|------|----------|
+| ![Anim1.gif](ScreenShots/Anim1.gif)  |  ![Anim2.gif](ScreenShots/Anim2.gif) |![Anim3.gif](ScreenShots/Anim3.gif)|

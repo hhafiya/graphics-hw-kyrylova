@@ -53,17 +53,17 @@ public:
     int tonemapMode = 2;
 
     Camera camera;
-    GameObject bar;
+    GameObject inakaya;
+    GameObject bananaCat;
     GameObject cube;
     GameObject ground;
-    GameObject cat;
     GameObject elysia;
     GameObject jinx;
-    GameObject blackCat;
-    GameObject sqr;
-    GameObject sqr2;
-    GameObject potion;
-    GameObject maomao;
+    GameObject hutao;
+    GameObject pbrSphrCube;
+    GameObject repo;
+    GameObject bird;
+    GameObject homeRobo;
 
     std::vector<Light*> lights;
     SpotLight spotlight;

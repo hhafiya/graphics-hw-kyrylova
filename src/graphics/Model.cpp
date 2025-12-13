@@ -143,7 +143,7 @@ Mesh Model::ProcessMesh(aiMesh *mesh, const aiScene *scene, const DirectX::XMMAT
                 boneIndex = boneCount++;
                 boneNameToIndex[boneName] = boneIndex;
 
-                BoneInfo bi;
+                BoneInfo bi{};
                 bi.offsetMatrix = ConvertToXMMATRIX(aiBonePtr->mOffsetMatrix);
                 bi.finalTransform = DirectX::XMMatrixIdentity();
                 boneInfo.push_back(bi);

@@ -17,7 +17,6 @@ cbuffer AnimationInfo : register(b3)
     float2 padding;
 };
 
-// Use consistent naming matching your main function signature
 struct VS_INPUT
 {
     float3 inPos : POSITION;
@@ -36,7 +35,6 @@ VS_OUTPUT main(VS_INPUT input)
 
     float4 localPos = float4(input.inPos, 1.0f);
 
-    // --- SKINNING LOGIC ---
     if (hasBones == 1)
     {
         float4 skinnedPos = float4(0.0f, 0.0f, 0.0f, 0.0f);

@@ -169,7 +169,7 @@ float DistributionGGX(float3 N, float3 H, float roughness)
 
     float num = a2;
     float denom = (NdotH2 * (a2-1.0)+1.0);
-    denom = 3.14159265 * denom * denom;
+    denom = PI * denom * denom;
     return num/denom;
 }
 
@@ -445,7 +445,7 @@ float3 ComputePBRLighting(PS_INPUT input, float3 N, float3 V)
         finalLight += brdf;
     }
 
-    float3 ambient = albedo * 0.03 * ao; // typical PBR ambient
+    float3 ambient = albedo * 0.03 * ao;
 
     return finalLight + ambient + emission;
 }

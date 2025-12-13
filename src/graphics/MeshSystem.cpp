@@ -25,13 +25,12 @@ bool MeshSystem::InitializeBoneBuffers(ID3D11Device *dev, ID3D11DeviceContext *d
         return false;
     }
 
-    // Initialize bone matrices to identity
     for (int i = 0; i < MAX_BONES; i++) {
         boneBuffer.data.boneMatrices[i] = DirectX::XMMatrixIdentity();
     }
     boneBuffer.ApplyChanges();
 
-    // Default:  no bones
+    // Default: no bones
     animInfoBuffer.data.hasBones = 0;
     animInfoBuffer.data.hasAnimation = 0;
     animInfoBuffer.ApplyChanges();
@@ -107,7 +106,7 @@ void MeshSystem::AddNonInstanced(const ObjectKey &key, const DirectX::XMFLOAT4X4
     obj.key = key;
     obj.instances.push_back({worldMatr, &cbSet});
     obj.emissionLightIndex = emissionLightIndex;
-    obj.sourceObject = srcObj; // Store reference to source object
+    obj.sourceObject = srcObj;
     nonInstancedObjects.push_back(std::move(obj));
 }
 
@@ -262,7 +261,7 @@ void MeshSystem::RenderInstanced(bool depthOnly, const DirectX::XMMATRIX *lightV
             DirectX::XMMATRIX local = object.key.meshBuffers->localMatrix;
             DirectX::XMMATRIX world = DirectX::XMLoadFloat4x4(&cpu.worldMatrix);
             DirectX::XMMATRIX finalMatrix = local * world;
-            DirectX::XMStoreFloat4x4(&id.worldMatrix, finalMatrix);
+            XMStoreFloat4x4(&id.worldMatrix, finalMatrix);
             gpuInstances.push_back(id);
         }
 
@@ -321,9 +320,9 @@ void MeshSystem::CreateNonInstanced(const GameObject &obj, const std::vector<Obj
 
     for (auto &key: keys) {
         if (key.materials && key.materials->opacity < 1.0f) {
-            AddTransparent(key, worldF, cbSet, &obj); // Pass pointer to obj
+            AddTransparent(key, worldF, cbSet, &obj);
         } else {
-            AddNonInstanced(key, worldF, cbSet, &obj, emissionLightIndex); // Pass pointer to obj
+            AddNonInstanced(key, worldF, cbSet, &obj, emissionLightIndex);
         }
     }
 }

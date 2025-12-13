@@ -29,13 +29,14 @@ void Graphics::PrepareSceneObjects() {
     // Non-instanced objects
     meshSystem.CreateNonInstanced(jinx, jinx.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(elysia, elysia.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(bar, bar.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(inakaya, inakaya.GetKeys(), cbSetNonInstanced);
     meshSystem.CreateNonInstanced(ground, ground.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(blackCat, blackCat.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(potion, potion.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(sqr, sqr.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(sqr2, sqr2.GetKeys(), cbSetNonInstanced);
-    meshSystem.CreateNonInstanced(maomao, maomao.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(bananaCat, bananaCat.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(hutao, hutao.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(pbrSphrCube, pbrSphrCube.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(repo, repo.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(bird, bird.GetKeys(), cbSetNonInstanced);
+    meshSystem.CreateNonInstanced(homeRobo, homeRobo.GetKeys(), cbSetNonInstanced);
 
     // Light
     meshSystem.CreateNonInstanced(spotlight, spotlight.GetKeys(), cbSetNonInstancedLight, 0);
@@ -45,15 +46,16 @@ void Graphics::PrepareSceneObjects() {
     meshSystem.CreateNonInstanced(pointlight3, pointlight1.GetKeys(), cbSetNonInstancedLight, 4);
 
     // Instanced objects
-    meshSystem.CreateInstancedGrid(cat, cat.GetKeys(), 5, 5, 5, 5, cbSetInstanced);
     meshSystem.CreateInstancedGrid(cube, cube.GetKeys(), 5, 5, 25, 5, cbSetInstanced);
 }
 
 void Graphics::Update(float deltaTime) {
-    // Update all animated game objects
     jinx.UpdateAnimation(deltaTime);
-    blackCat.UpdateAnimation(deltaTime);
-    // Add other animated objects here...
+    bananaCat.UpdateAnimation(deltaTime);
+    hutao.UpdateAnimation(deltaTime);
+    repo.UpdateAnimation(deltaTime);
+    bird.UpdateAnimation(deltaTime);
+    homeRobo.UpdateAnimation(deltaTime);
 }
 
 void Graphics::RenderDepthPass() {
@@ -469,14 +471,6 @@ bool Graphics::InitializeShaders() {
         return false;
     }
 
-    // D3D11_INPUT_ELEMENT_DESC shadowLayout[] =
-    // {
-    //     { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-    //     { "BONEIDS",  0, DXGI_FORMAT_R32G32B32A32_UINT,  0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-    //     { "WEIGHTS",  0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-    // };
-
-
     if (!vertexShader_depthOnly.Initialize(device, L"shaders/shader_vs_depthOnly.cso", layout, ARRAYSIZE(layout))) {
         ErrorLogger::Log("Vertex depth only shader is not initialized.");
         return false;
@@ -600,7 +594,7 @@ bool Graphics::InitializeScene() {
     }
 
     if (!skyBox.Initialize(device.Get(), deviceContext.Get(), shaderhndl_sky)) {
-        ErrorLogger::Log("Failed to initialize CubeMap");
+        ErrorLogger::Log("Failed to initialize SkyBox");
     }
 
     hr = cBuffers.vcbViewProj.Initialize(device.Get(), deviceContext.Get());
@@ -629,58 +623,43 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    // hr = cBuffers.boneCB.Initialize(device. Get(), deviceContext.Get());
-    // if (FAILED(hr)) {
-    //     ErrorLogger::Log(hr, "Failed to initialize bone constant buffer.");
-    //     return false;
-    // }
-    //
-    // hr = cBuffers.animInfoCB.Initialize(device.Get(), deviceContext.Get());
-    // if (FAILED(hr)) {
-    //     ErrorLogger::Log(hr, "Failed to initialize animation info constant buffer.");
-    //     return false;
-    // }
-
-
     if (!InitializeHDRRenderTarget()) {
         return false;
     }
 
-    // ..\\data\\Jinx\\jinx2.fbx
-    // ..\\data\\anim\\scene.gltf
-    if (!jinx.Initialize(R"(..\\data\\squid\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!inakaya.Initialize(R"(..\\data\\inakaya\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                          cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!bar.Initialize(R"(..\\data\\japanese-bar\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+        ErrorLogger::Log("Inakaya is not initialized.");
+    if (!bananaCat.Initialize(R"(..\\data\\banana_cat\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                         cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
+        ErrorLogger::Log("Banana Cat is not initialized.");
     if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj,
                          cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-        ErrorLogger::Log("BlackCat is not initialized.");
+        ErrorLogger::Log("Cube is not initialized.");
     if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!cat.Initialize(R"(..\\data\\cat\\cat.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj,
-                        cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
-        ErrorLogger::Log("BlackCat is not initialized.");
+        ErrorLogger::Log("Ground is not initialized.");
     if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!blackCat.Initialize(R"(..\\data\\repo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+        ErrorLogger::Log("Elysia is not initialized.");
+    if (!jinx.Initialize(R"(..\\data\\jinx\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                              cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!sqr.Initialize(R"(..\\data\\Test\\sqr.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+        ErrorLogger::Log("Jinx is not initialized.");
+    if (!hutao.Initialize(R"(..\\data\\hutao\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                         cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!sqr2.Initialize(R"(..\\data\\Test\\sqr2.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+        ErrorLogger::Log("Hu Tao is not initialized.");
+    if (!pbrSphrCube.Initialize(R"(..\\data\\pbr_sphr_cubes\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                          cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!potion.Initialize(R"(..\\data\\bots\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+        ErrorLogger::Log("PbrSphrCube is not initialized.");
+    if (!repo.Initialize(R"(..\\data\\repo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
-    if (!maomao.Initialize(R"(..\\data\\MaoMao\\MaoMao.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+        ErrorLogger::Log("R.e.p.o. is not initialized.");
+    if (!bird.Initialize(R"(..\\data\\bird\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
-        ErrorLogger::Log("BlackCat is not initialized.");
+        ErrorLogger::Log("Bird is not initialized.");
+    if (!homeRobo.Initialize(R"(..\\data\\homeRobo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+                           cBuffers.pixelCB, &meshSystem, &shaderhndl))
+        ErrorLogger::Log("Heart is not initialized.");
 
     if (!spotlight.Initialize(device.Get(), deviceContext.Get(), cBuffers.vcbWorld, cBuffers.pixelCB, &meshSystem,
                               &shaderhndl_nolight))
@@ -698,30 +677,32 @@ bool Graphics::InitializeScene() {
                                 &shaderhndl_nolight))
         ErrorLogger::Log("Light 1 is not initialized.");
 
-    spotlight.SetIntensity(4.95f);
+    spotlight.SetIntensity(5.95f);
     spotlight.SetSpecularIntensity(1.0f);
     spotlight.SetSpecularPower(32.0f);
 
-    dirlight.SetIntensity(1.0);
+    dirlight.SetIntensity(2.5);
+    dirlight.SetDirection(0.0f, -0.4f, 1.0f);
     dirlight.SetSpecularIntensity(1.0f);
     dirlight.SetSpecularPower(32.0f);
-    dirlight.SetColor(0.4f, 0.4f, 0.8f);
+    dirlight.SetColor(0.9f, 0.9f, 0.4);
 
-    pointlight1.SetIntensity(1.0f);
+    pointlight1.SetIntensity(8.0f);
     pointlight1.SetSpecularIntensity(2.0f);
     pointlight1.SetSpecularPower(128.0f);
-    pointlight1.SetColor(1.0f, 0.2f, 0.2f);
+    pointlight1.SetColor(0.9f, 0.9f, 0.5);
+    pointlight3.SetAttenuation(0.1f, 0.009f, 0.02f);
 
-    pointlight2.SetIntensity(10.0f);
+    pointlight2.SetIntensity(8.0f);
     pointlight2.SetSpecularIntensity(2.0f);
     pointlight2.SetSpecularPower(128.0f);
-    pointlight2.SetColor(1.0f, 0.2f, 0.5f);
-    pointlight2.SetAttenuation(0.2f, 0.2f, 0.2f);
+    pointlight2.SetColor(0.8f, 0.2f, 0.5f);
+    pointlight2.SetAttenuation(0.2f, 0.02f, 0.09f);
 
     pointlight3.SetIntensity(15.0f);
     pointlight3.SetSpecularIntensity(2.0f);
     pointlight3.SetSpecularPower(128.0f);
-    pointlight3.SetColor(0.0f, 1.0f, 0.2f);
+    pointlight3.SetColor(0.9f, 0.8f, 0.2);
     pointlight3.SetAttenuation(0.1f, 0.09f, 0.02f);
 
     lights.push_back(&spotlight);

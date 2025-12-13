@@ -50,18 +50,6 @@ float3 ACES_Tonemap(float3 color)
     return saturate(color);
 }
 
-
-float3 Uncharted2Tonemap(float3 x)
-{
-    float A = 0.15;
-    float B = 0.50;
-    float C = 0.10;
-    float D = 0.20;
-    float E = 0.02;
-    float F = 0.30;
-    return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
-}
-
 float3 GammaCorrection(float3 color, float gamma)
 {
     return pow(color, float3(1.0 / gamma, 1.0 / gamma, 1.0 / gamma));
@@ -85,14 +73,6 @@ float4 main(PS_INPUT input) : SV_TARGET
     else if (tonemapMode == 2)
     {
         color = ACES_Tonemap(color);
-    }
-    else if (tonemapMode == 3)
-    {
-        float W = 11.2;
-        float exposureBias = 2.0;
-        color = Uncharted2Tonemap(color * exposureBias);
-        float3 whiteScale = 1.0 / Uncharted2Tonemap(float3(W, W, W));
-        color = color * whiteScale;
     }
     color = GammaCorrection(color, gamma);
     return float4(color, 1.0);
