@@ -45,8 +45,3 @@ Here are the images for comparison:
 Also here is an example of PBR and Normal Mapping:
 
 ![PBR.png](ScreenShots/PBR.png)
-
-### Animations
-|                                                               | ||
-|----------------------------------------------------------------------|------|----------|
-| ![Anim1.gif](ScreenShots/Anim1.gif)  |  ![Anim2.gif](ScreenShots/Anim2.gif) |![Anim3.gif](ScreenShots/Anim3.gif)|
