@@ -30,12 +30,14 @@ else()
     set(DXTK_ARCH "Win32")
 endif()
 
-if (NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE Debug)
-endif()
-set(DXTK_CFG "${CMAKE_BUILD_TYPE}")
+# if (NOT CMAKE_BUILD_TYPE)
+#     set(CMAKE_BUILD_TYPE Debug)
+# endif()
+# set(DXTK_CFG "${CMAKE_BUILD_TYPE}")
 
-set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/${DXTK_CFG}/DirectXTK.lib")
+# set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/${DXTK_CFG}/DirectXTK.lib")
+
+set(DXTK_LIB "${DIRECTXTK_ROOT}/Libs/${DXTK_ARCH}/$<CONFIG>/DirectXTK.lib")
 
 add_executable(graphics-hw-kyrylova WIN32
         src/Main.cpp

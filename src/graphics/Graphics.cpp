@@ -627,37 +627,37 @@ bool Graphics::InitializeScene() {
         return false;
     }
 
-    if (!inakaya.Initialize(R"(..\\data\\inakaya\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!inakaya.Initialize(R"(..\\..\\data\\inakaya\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                          cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Inakaya is not initialized.");
-    if (!bananaCat.Initialize(R"(..\\data\\banana_cat\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!bananaCat.Initialize(R"(..\\..\\data\\banana_cat\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                         cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Banana Cat is not initialized.");
-    if (!cube.Initialize(R"(..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj,
+    if (!cube.Initialize(R"(..\\..\\data\\cube\\cube.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbViewProj,
                          cBuffers.pixelCB, &meshSystem, &shaderhndl_mesh))
         ErrorLogger::Log("Cube is not initialized.");
-    if (!ground.Initialize(R"(..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!ground.Initialize(R"(..\\..\\data\\ground\\ground.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Ground is not initialized.");
-    if (!elysia.Initialize(R"(..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!elysia.Initialize(R"(..\\..\\data\\Elysia\\Untitled.obj)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Elysia is not initialized.");
-    if (!jinx.Initialize(R"(..\\data\\jinx\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!jinx.Initialize(R"(..\\..\\data\\jinx\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                              cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Jinx is not initialized.");
-    if (!hutao.Initialize(R"(..\\data\\hutao\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!hutao.Initialize(R"(..\\..\\data\\hutao\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                         cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Hu Tao is not initialized.");
-    if (!pbrSphrCube.Initialize(R"(..\\data\\pbr_sphr_cubes\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!pbrSphrCube.Initialize(R"(..\\..\\data\\pbr_sphr_cubes\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                          cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("PbrSphrCube is not initialized.");
-    if (!repo.Initialize(R"(..\\data\\repo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!repo.Initialize(R"(..\\..\\data\\repo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("R.e.p.o. is not initialized.");
-    if (!bird.Initialize(R"(..\\data\\bird\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!bird.Initialize(R"(..\\..\\data\\bird\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Bird is not initialized.");
-    if (!homeRobo.Initialize(R"(..\\data\\homeRobo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
+    if (!homeRobo.Initialize(R"(..\\..\\data\\homeRobo\\scene.gltf)", device.Get(), deviceContext.Get(), cBuffers.vcbWorld,
                            cBuffers.pixelCB, &meshSystem, &shaderhndl))
         ErrorLogger::Log("Heart is not initialized.");
 

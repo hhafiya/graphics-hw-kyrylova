@@ -38,12 +38,12 @@ private:
     ConstantBuffer<CB_VS_vertexshader> cb_vs_sky{};
 
     std::vector<std::wstring> skyboxFiles = {
-        L"..\\\\data\\\\SkyBox\\\\px.png", // +X (right)
-        L"..\\\\data\\\\SkyBox\\\\nx.png", // -X (left)
-        L"..\\\\data\\\\SkyBox\\\\py.png", // +Y (top)
-        L"..\\\\data\\\\SkyBox\\\\ny.png", // -Y (bottom)
-        L"..\\\\data\\\\SkyBox\\\\pz.png", // +Z (front)
-        L"..\\\\data\\\\SkyBox\\\\nz.png" // -Z (back)
+        L"..\\..\\data\\SkyBox\\px.png", // +X (right)
+        L"..\\..\\data\\SkyBox\\nx.png", // -X (left)
+        L"..\\..\\data\\SkyBox\\py.png", // +Y (top)
+        L"..\\..\\data\\SkyBox\\ny.png", // -Y (bottom)
+        L"..\\..\\data\\SkyBox\\pz.png", // +Z (front)
+        L"..\\..\\data\\SkyBox\\nz.png" // -Z (back)
     };
 
     UINT indexCount = 0;
